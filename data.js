@@ -70,10 +70,12 @@ window.WB = window.WB || {};
   WB.MODES = [
     { id: 'solo', name: 'Chacun pour soi', desc: '10 combattants, aucune équipe', teams: 0, size: 1, total: 10 },
     { id: 't5', name: '2 équipes de 5', desc: '5 contre 5', teams: 2, size: 5, total: 10 },
-    { id: 't3', name: '3 équipes de 3', desc: 'Trois équipes de 3', teams: 3, size: 3, total: 9 }
+    { id: 't3', name: '3 équipes de 3', desc: 'Trois équipes de 3', teams: 3, size: 3, total: 9 },
+    { id: 'br_solo', br: true, name: 'Battle Royal Solo', desc: 'Dernier debout', teams: 0, size: 1, total: 10 },
+    { id: 'br_duo', br: true, name: 'Battle Royal Duo', desc: 'Dernier duo debout', teams: 5, size: 2, total: 10 }
   ];
-  WB.TEAM_COLORS = ['#4fb4ff', '#ff5a5a', '#5adf7a'];
-  WB.TEAM_NAMES = ['Bleus', 'Rouges', 'Verts'];
+  WB.TEAM_COLORS = ['#4fb4ff', '#ff5a5a', '#5adf7a', '#ffc83a', '#c874ff'];
+  WB.TEAM_NAMES = ['Bleus', 'Rouges', 'Verts', 'Jaunes', 'Violets'];
 
   WB.MAXLV = 10;
   // niveau de départ des capacités ramassées : monte avec le niveau du profil (1 à 3 : niv 1, 4 à 6 : niv 2, 7 à 9 : niv 3, 10 : niv 4)

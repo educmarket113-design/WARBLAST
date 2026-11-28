@@ -348,3 +348,17 @@ Identifiant interne `bolt` (fruit Carambole étoilée). Paramètres dans `WB.VP`
 - Interprétations à valider : à N4 et N5 l'orbe est un compagnon automatique (le bouton lance le marteau) ; plafond d'énergie 150 ; le sceau N5 est posé à 34 px devant le personnage.
 
 Tests : t301 (29 vérifications mécaniques, 3 passes sur 4 à 29/29, l'échec restant venant de la géométrie aléatoire des bots), t302 (rodage de 45 s sur 3 arènes avec bots en Électricité, aucune erreur, pire image d'update 13 à 22 ms), captures t300. Non testés : téléphone réel, multijoueur, temps de dessin.
+
+## Mode Battle Royal (battle.js)
+
+Choix Solo ou Duo dans le menu (carte « Battle Royal »). Arène tirée au sort, 4 minutes, sans sbires ni boss. Paramètres dans `WB.BP`.
+
+- Règle : le dernier combattant (solo) ou le dernier duo présent gagne, même sans élimination. À la fin des 4 minutes, les survivants sont classés par PV restants.
+- Effondrement : 6 étapes. Avertissement (bande rouge pointillée sur le terrain, compteur, minicarte) 10 s avant la chute, puis le sol disparaît pendant 12 s depuis les bords vers une zone finale de 700 x 520 px placée au hasard. Premier avertissement à 20 s, ensuite toutes les 33 s.
+- Hors zone : perte de 5 % des PV max par seconde, +2 % par étape (ignore le bouclier). Les objets au sol dans le vide sont supprimés.
+- Solo : mort définitive, rang affiché (« Tu termines 7e sur 10 »), pas de retour.
+- Duo : le mort laisse une âme pendant 22 s. Son coéquipier la ramasse en la touchant, puis doit la porter 6 s : l'ami revient à 50 % de PV avec ses capacités. Âme non ramassée à temps : le mort est éliminé, le coéquipier continue seul. Coéquipier tué avant l'arrivée ou pendant le portage : fin pour le duo. Flèche vers l'âme et compteurs à l'écran. Les bots vont chercher l'âme de leur coéquipier.
+- Rang : une unité (joueur ou duo) éliminée reçoit le nombre d'unités encore en vie. Bouton « Voir le résultat » pour un joueur éliminé dont le duo continue (rang calculé à ce moment selon les PV).
+- Interprétations à valider : tous les chiffres ci-dessus, résurrection illimitée tant que l'équipe vit, effondrement en rectangle qui se resserre, dégâts hors zone plutôt que chute immédiate.
+
+Tests : t400 (16 vérifications : modes, zone, dégâts hors zone, rangs, victoire, fin du temps, âme, résurrection, âme expirée, coéquipier tué, porteur tué), t406 (6 parties complètes bots contre bots, solo et duo, sans erreur, pire image 5 à 15 ms), captures du menu, de l'avertissement et du vide. Correction annexe : world.js ne plante plus quand une arène Nature n'a pas de point de départ strict (environ 1 % des cartes).

@@ -326,13 +326,23 @@
     const fr = U.playType === 'friends';
     topBar(fr ? 'Partie entre amis' : 'World Game', 'menu');
     text('Mode de jeu', X0 + 430, 76, 20, '#cfe0ff', 'center', 4);
-    WB.MODES.forEach(function (m, i) {
-      const x = X0 + 20 + i * 280;
-      button(x, 92, 262, 78, { style: sel.mode === m.id ? 'green' : 'dark', sel: sel.mode === m.id, fn: function () { sel.mode = m.id; WB.snd.play('click'); }, draw: function (cx, cy) {
+    WB.MODES.filter(function (m) { return !m.br; }).concat([{ id: 'br', name: 'Battle Royal', desc: 'Dernier debout', total: 10 }]).forEach(function (m, i) {
+      const x = X0 + 10 + i * 213;
+      button(x, 92, 203, 78, { style: sel.mode === m.id ? 'green' : 'dark', sel: sel.mode === m.id, fn: function () { sel.mode = m.id; WB.snd.play('click'); }, draw: function (cx, cy) {
         text(m.name, cx, cy - 16, 20, '#fff', 'center', 4); text(m.desc, cx, cy + 8, 13, '#cfe0ff', 'center', 3);
         const n = m.total; for (let k = 0; k < n; k++) { const tc = m.teams ? WB.TEAM_COLORS[Math.floor(k / m.size)] : '#ffd24a'; ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(cx - (n - 1) * 8 + k * 16, cy + 28, 5, 0, PI2); ctx.fill(); }
       } });
     });
+    if (sel.mode === 'br') {
+      text('Type de partie', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
+      [['solo', 'Solo', 'Chacun pour soi, mort définitive'], ['duo', 'Duo', 'Ton âme peut être ramenée par ton coéquipier']].forEach(function (o, i) {
+        const on = (sel.brType || 'solo') === o[0], x = X0 + 20 + i * 424;
+        button(x, 212, 412, 110, { style: on ? 'green' : 'dark', sel: on, fn: function () { sel.brType = o[0]; WB.snd.play('click'); }, draw: function (cx, cy) {
+          text(o[1], cx, cy - 22, 28, '#fff', 'center', 5); text(o[2], cx, cy + 12, 14, '#cfe0ff', 'center', 3); text(o[0] === 'solo' ? '10 combattants' : '5 duos de 2', cx, cy + 36, 13, '#9fb4ff', 'center', 3);
+        } });
+      });
+      text('Arène tirée au sort, 4 minutes. Le terrain s\'effondre depuis les bords : le dernier présent gagne, même sans élimination.', X0 + 430, 352, 14, '#cfe0ff', 'center', 3);
+    } else {
     text('Carte', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
     WB.ARENAS.forEach(function (a, i) {
       const x = X0 + 20 + i * 280, on = sel.arena === a.id;
@@ -348,6 +358,7 @@
       const on = (U.save.duration || 240) === d;
       button(X0 + 250 + i * 190, 380, 170, 44, { label: (d / 60) + ' min', style: on ? 'green' : 'dark', sel: on, size: 22, fn: function () { U.save.duration = d; U.commit(); WB.snd.play('click'); } });
     });
+    }
     if (fr) text('Salon ' + U.friend.code + '. Le jeu en ligne demande un serveur, absent de cette version : la partie se joue contre des bots.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
     else text('Ton niveau est ' + charLv() + ' (le même pour tous tes personnages) : ' + WB.slotCount(charLv()) + ' case' + (charLv() > 1 ? 's' : '') + ' de capacité.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
     button(W / 2 - 200, H - 86, 400, 64, { label: 'LANCER LA PARTIE', style: 'red', size: 30, fn: function () { U.startGame(); } });
@@ -357,8 +368,9 @@
   U.startGame = function () {
     const s = U.save, sp = specOf();
     WB.snd.unlock(); WB.input.reset();
-    WB.startMatch({ arena: sel.arena, mode: sel.mode, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', duration: s.duration || 240 });
-    U.matchCfg = { arena: sel.arena, mode: sel.mode }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
+    const br = sel.mode === 'br', arenaId = br ? WB.ARENAS[Math.floor(Math.random() * WB.ARENAS.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
+    WB.startMatch({ arena: arenaId, mode: modeId, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', duration: br ? 240 : (s.duration || 240) });
+    U.matchCfg = { arena: arenaId, mode: modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();
   };
 

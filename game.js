@@ -61,7 +61,7 @@
       const p = W.randomFloor(1); f.x = p.x; f.y = p.y; f.home = { x: p.x, y: p.y }; G.F.push(f); return f;
     }
     // mode Jouer entre amis : pas de sbires ni de boss, seuls les joueurs s'affrontent
-    if (!cfg.friends) { for (let i = 0; i < 10; i++) addMinion(false); for (let i = 0; i < 2; i++) addMinion(true, i); }
+    if (!cfg.friends && !mode.br) { for (let i = 0; i < 10; i++) addMinion(false); for (let i = 0; i < 2; i++) addMinion(true, i); }
     for (const h of W.spiderHomes) G.spiders.push({ x: h.x, y: h.y, hx: h.x, hy: h.y, hp: 30, r: 16, alive: true, respawn: 0, biteCd: 0, tx: h.x, ty: h.y, wt: 0, t: Math.random() * 5, ang: 0 });
     for (const f of G.F) if (f.team !== 'S' && G.score[f.team] == null) G.score[f.team] = 0;
 
@@ -235,6 +235,7 @@
         if (Math.random() < 0.3) addPickup({ kind: 'heart', x: t.x + 20, y: t.y + 10, noPick: G.t + 0.5 });
       }
       t.respawnT = t.kind === 'minion' ? 9 : t.kind === 'boss' ? 40 : 3.2;
+      if (G.br && (t.kind === 'player' || t.kind === 'bot') && WB.brOnDeath) WB.brOnDeath(t);
       if (t === G.player && G.swap) G.swap = null;
     };
 
@@ -450,6 +451,7 @@
       const n = P[Math.min(ai.pathI, P.length - 1)]; return { x: n.x - f.x, y: n.y - f.y };
     }
     function decide(f) {
+      if (G.br && WB.brDecide && WB.brDecide(f)) return;
       const ai = f.ai, sight = f.kind === 'boss' ? 520 : f.kind === 'minion' ? 380 : 540;
       let best = null, bd = 1e9;
       for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; const d0 = dist(f, t), d = (f.team !== 'S' && t.team === 'S') ? d0 * 1.5 : d0; if (d0 < sight && d < bd && G.visibleTo(f, t) && !G.grassHides(f, t)) { bd = d; best = t; } }
@@ -687,7 +689,7 @@
       G.shakeV *= Math.exp(-9 * dt);
       for (let i = G.feed.length - 1; i >= 0; i--) if (G.t - G.feed[i].t > 6) G.feed.splice(i, 1);
       // caméra
-      const tgt = G.player.alive ? G.player : (G.F.find(f => f.alive && f.kind === 'bot') || G.player);
+      const tgt = G.player.alive ? G.player : ((G.br && WB.brCamTarget && WB.brCamTarget(G)) || G.F.find(f => f.alive && f.kind === 'bot') || G.player);
       const k = Math.min(1, dt * 8); G.cam.x += (tgt.x - G.cam.x) * k; G.cam.y += (tgt.y - G.cam.y) * k;
       if (G.timeLeft <= 0 && !G.over) G.finish();
     };
@@ -709,6 +711,7 @@
       G.sfx(win ? 'win' : 'lose');
     };
     G.countdown = 3.2;
+    if (G.mode.br && WB.brStart) WB.brStart(G);
     G.cam.x = G.player.x; G.cam.y = G.player.y;
     return G;
   };
@@ -734,6 +737,8 @@
     const list = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const c = W.code(tx, ty), X = tx * TS, Y = ty * TS;
+      const gone = G.br && WB.brOut(G, X + TS / 2, Y + TS / 2);
+      if (gone && c !== 1 && c !== 4) { WB.brVoidTile(ctx, G, tx, ty, time); if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y }); else if (c === 5) ctx.drawImage(S.rock, X, Y); else if (c === 6) ctx.drawImage(S.wall2, X, Y); continue; }
       if (c === 2) { ctx.drawImage(S.water, X, Y); const ph = time * 1.4 + tx * 1.3 + ty * 0.7; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X + 32 + Math.sin(ph) * 8, Y + 32, 10 + Math.sin(ph * 1.3) * 3, 3.4, 5.9); ctx.stroke(); continue; }
       if (c === 1) { ctx.drawImage(S.wall, X, Y); continue; }
       if (c === 4) { ctx.drawImage(S.hwall, X, Y); continue; }
@@ -745,7 +750,7 @@
       else if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y });
     }
     const pl0 = G.player, inRoom = (pl0 && pl0.alive) ? W.roomAt(pl0.x, pl0.y) : 0;
-    for (const h of W.houses) if (h.tx + h.w >= tx0 && h.tx <= tx1 && h.ty + h.h >= ty0 && h.ty <= ty1) ctx.drawImage(S.hdoor, (h.tx + 2) * TS, (h.ty + 4) * TS);
+    for (const h of W.houses) if (h.tx + h.w >= tx0 && h.tx <= tx1 && h.ty + h.h >= ty0 && h.ty <= ty1 && !(G.br && WB.brOut(G, (h.tx + h.w / 2) * TS, (h.ty + h.h / 2) * TS))) ctx.drawImage(S.hdoor, (h.tx + 2) * TS, (h.ty + 4) * TS);
     // fontaines de flammes
     for (const v of W.vents) {
       if (v.x < vx0 - 60 || v.x > vx0 + vw + 60 || v.y < vy0 - 60 || v.y > vy0 + vh + 60) continue;
@@ -794,6 +799,7 @@
     // toits : ils s'effacent quand on est dans la maison
     for (const h of W.houses) {
       if (h.tx + h.w < tx0 || h.tx > tx1 || h.ty + h.h < ty0 || h.ty > ty1) continue;
+      if (G.br && WB.brOut(G, (h.tx + h.w / 2) * TS, (h.ty + h.h / 2) * TS)) continue;
       h.fade = h.fade == null ? 1 : h.fade; const tgt = inRoom === h.id ? 0 : 1; h.fade += (tgt - h.fade) * 0.25;
       if (h.fade > 0.02) { ctx.globalAlpha = h.fade; ctx.drawImage(S.houses[h.style], h.tx * TS - 12, h.ty * TS - 8); ctx.globalAlpha = 1; }
     }

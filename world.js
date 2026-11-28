@@ -200,6 +200,9 @@
       let ok = !room[ty * GW + tx]; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (!W.pass(tx + i, ty + j) || room[(ty + j) * GW + tx + i]) { ok = false; break; }
       if (ok) cands.push({ x: tx * TS + TS / 2, y: ty * TS + TS / 2 });
     }
+    if (cands.length < 24) { // carte très encombrée : on assouplit le critère (case libre seulement)
+      for (let ty = 2; ty < GH - 2; ty++) for (let tx = 2; tx < GW - 2; tx++) if (!room[ty * GW + tx] && W.pass(tx, ty)) cands.push({ x: tx * TS + TS / 2, y: ty * TS + TS / 2 });
+    }
     const spawns = [cands[Math.floor(R() * cands.length)]];
     while (spawns.length < 24) {
       let best = null, bd = -1;
