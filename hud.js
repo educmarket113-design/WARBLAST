@@ -60,6 +60,7 @@
     if (m) { const n = parseInt(m[2], 10); if (G.formPrompt && n >= 7) { G.formPrompt.ab.form = ['shark', 'golem', 'dragon'][n - 7]; G.formPrompt = null; return; } castSlot(n - 1); return; }
     if (k === ' ') throwBomb();
     else if (k === 'x' && G.swap) G.declineSwap();
+    else if (k === 'e' && WB.orbBoom) { if (!WB.orbBoom(G.player)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); }
   };
 
   function curAim(f, ab) {
@@ -190,7 +191,7 @@
       const ab0 = f.slots[i]; if (ab0 && ab0.id === 'shield' && f.sh && f.sh.L >= 4) { if (WB.shieldRelease(f)) fired++; else U.showToast('Jauge d\'énergie vide', '#ffd0a0'); continue; }
       if (ab0 && ab0.id === 'tp' && f.tp) { if (!(ab0.gap > 0)) { if (G.useSlot(f, i, G.autoAim(f, ab0))) fired++; } continue; }
       const ab = f.slots[i]; if (!ab || ab.cd > 0 || ab.gap > 0 || (ab.n != null && ab.n <= 0) || (ab.id === 'summon' && !ab.form)) continue;
-      let au = G.autoAim(f, ab); if (ab.id === 'tp' && ab.lvl === 1) au = { x: f.face.x, y: f.face.y, m: 1 }; if (!au.target && !NOTARGET_OK[ab.id] && !(ab.id === 'ice' && ab.lvl >= 5) && !(ab.id === 'wall' && ab.lvl >= 5) && !(ab.id === 'spider' && (ab.lvl >= 5 || f.mount)) && !(ab.id === 'tp' && ab.lvl !== 2)) { noTarget = true; continue; }
+      let au = G.autoAim(f, ab); if (ab.id === 'tp' && ab.lvl === 1) au = { x: f.face.x, y: f.face.y, m: 1 }; if (!au.target && !NOTARGET_OK[ab.id] && !(ab.id === 'ice' && ab.lvl >= 5) && !(ab.id === 'wall' && ab.lvl >= 5) && !(ab.id === 'spider' && (ab.lvl >= 5 || f.mount)) && !(ab.id === 'tp' && ab.lvl !== 2) && !(ab.id === 'bolt' && ab.lvl === 3)) { noTarget = true; continue; }
       if (G.useSlot(f, i, au)) fired++;
     }
     if (!fired && noTarget) U.showToast('Aucun adversaire à portée', '#ffd0a0');
@@ -392,6 +393,15 @@
     if (f.tp && f.tp.L >= 5 && f.tp.used >= 1 && f.alive && !G.over) {
       const bw = 150, bh = 34, rx = A0.x - bw / 2, ry = A0.y - R - 14 - bh - ((f.level || 1) >= 7 ? 40 : 0);
       btn(rx, ry, bw, bh, { label: 'ONDE FINALE', size: 14, style: 'gold', fn: function () { WB.tpWave(f); } });
+    }
+    // Électricité niveau 3 et plus : jauge de l'orbe et explosion électromagnétique manuelle
+    if (WB.voltInfo && f.alive && !G.over) {
+      const vi = WB.voltInfo(f);
+      if (vi) {
+        const bw = 150, bh = 34, extra = ((f.tp && f.tp.L >= 5 && f.tp.used >= 1) ? 40 : 0) + ((f.sh && f.sh.L >= 4) ? 40 : 0), rx = A0.x - bw / 2, ry = A0.y - R - 14 - bh - ((f.level || 1) >= 7 ? 40 : 0) - extra;
+        btn(rx, ry, bw, bh, { label: vi.ready ? 'EXPLOSION ' + vi.pc + ' %' : 'ORBE ' + vi.pc + ' %', size: 14, style: vi.ready ? 'gold' : 'gray', fn: function () { if (!WB.orbBoom(f)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); } });
+        const gx = rx + 4, gy = ry + bh + 3; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(gx, gy, bw - 8, 6); ctx.fillStyle = vi.ready ? '#ffffff' : '#6fb6ff'; ctx.fillRect(gx + 1, gy + 1, (bw - 10) * Math.min(1, vi.pc / 100), 4);
+      }
     }
     // bouclier niveaux 4 et 5 : libérer l'énergie absorbée
     if (f.sh && f.sh.L >= 4 && f.alive && !G.over) {

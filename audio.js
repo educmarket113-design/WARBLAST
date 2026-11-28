@@ -70,6 +70,7 @@
     src.connect(f); f.connect(g); g.connect(S.master); src.start(t0); src.stop(t0 + dur + 0.02);
   }
   let last = {};
+  const J = () => { const k = 0.88 + Math.random() * 0.24; return x => x * k * (0.97 + Math.random() * 0.06); };
   S.play = function (n, vol) {
     if (!S.ctx || !ok()) return;
     const now = performance.now(); if (last[n] && now - last[n] < 60) return; last[n] = now;
@@ -98,6 +99,32 @@
       case 'ab_summon': for (let i = 0; i < 5; i++) tone(392 * Math.pow(1.19, i), 0.2, 'triangle', 0.11, null, i * 0.07); tone(120, 0.5, 'sine', 0.18, 60, 0.1); break;
       case 'ab_cancel': tone(500, 0.3, 'sawtooth', 0.1, 120); tone(530, 0.3, 'square', 0.06, 110); noise(0.15, 0.12, 3000, 0.25); break;
       // ---- élimination, tirs, impacts ----
+      // ---- MAÎTRE DE LA FOUDRE (28/11) : une identité sonore par événement, avec de petites variations aléatoires ----
+      case 'el_light': { const j = J(); noise(0.12, 0.07, j(6500)); tone(j(2400), 0.05, 'square', 0.03, j(1500)); tone(j(3100), 0.04, 'square', 0.025, j(1900), 0.05); break; }
+      case 'el_zap': { const j = J(); noise(0.1, 0.2, j(8000)); tone(j(1800), 0.12, 'sawtooth', 0.1, j(300)); noise(0.18, 0.1, j(3000), 0.06); break; }
+      case 'el_charge': { const j = J(); tone(j(300), 0.3, 'sawtooth', 0.07, j(1400)); noise(0.3, 0.08, j(5000)); tone(j(900), 0.25, 'square', 0.03, j(2600), 0.05); break; }
+      case 'el_whip': { const j = J(); noise(0.05, 0.32, j(9000)); tone(j(2600), 0.09, 'sawtooth', 0.14, j(500)); tone(j(180), 0.2, 'sine', 0.2, 60, 0.02); noise(0.22, 0.12, j(4000), 0.05); break; }
+      case 'el_hit': { const j = J(); noise(0.14, 0.26, j(5200)); tone(j(120), 0.18, 'square', 0.2, 55); tone(j(2100), 0.08, 'sawtooth', 0.1, j(700)); break; }
+      case 'el_crack': { const j = J(); for (let i = 0; i < 4; i++) { noise(0.04, 0.09, j(7000), i * 0.06 + Math.random() * 0.03); tone(j(1500 + i * 400), 0.03, 'square', 0.03, null, i * 0.06); } break; }
+      case 'el_tp': { const j = J(); noise(0.05, 0.34, j(9500)); tone(j(2900), 0.1, 'sawtooth', 0.15, j(380)); tone(j(260), 0.22, 'sawtooth', 0.12, j(1800), 0.06); noise(0.25, 0.14, j(6000), 0.04); break; }
+      case 'el_tpimp': { const j = J(); noise(0.4, 0.34, j(1800)); tone(j(95), 0.4, 'sine', 0.34, 32); noise(0.08, 0.3, j(9000)); tone(j(1700), 0.16, 'sawtooth', 0.12, j(300), 0.03); break; }
+      case 'el_orb': { const j = J(); tone(j(220), 0.5, 'sine', 0.14, j(660)); tone(j(440), 0.4, 'triangle', 0.1, j(1320), 0.08); noise(0.35, 0.1, j(4500), 0.05); tone(j(1800), 0.2, 'square', 0.04, j(900), 0.25); break; }
+      case 'el_hum': { const j = J(); noise(0.18, 0.03, j(3000)); tone(j(110), 0.2, 'sine', 0.04, null); if (Math.random() < 0.5) tone(j(2600), 0.03, 'square', 0.02); break; }
+      case 'el_absorb': { const j = J(); tone(j(900), 0.18, 'sine', 0.13, j(260)); noise(0.12, 0.1, j(5200)); tone(j(1500), 0.08, 'triangle', 0.06, j(500), 0.04); break; }
+      case 'el_absorbs': { const j = J(); tone(j(130), 0.35, 'sawtooth', 0.1, j(70)); noise(0.3, 0.1, j(1400)); tone(j(700), 0.3, 'sine', 0.08, j(1700), 0.05); break; }
+      case 'el_rise': { const j = J(); tone(j(520), 0.14, 'sine', 0.08, j(900)); tone(j(780), 0.12, 'triangle', 0.05, null, 0.05); break; }
+      case 'el_full': { const j = J(); tone(j(880), 0.12, 'square', 0.1); tone(j(1320), 0.12, 'square', 0.1, null, 0.12); tone(j(1760), 0.35, 'triangle', 0.12, j(2200), 0.24); noise(0.3, 0.07, j(6000), 0.2); break; }
+      case 'el_boom': { const j = J(); noise(0.8, 0.4, j(900)); tone(j(80), 0.8, 'sine', 0.4, 26); noise(0.1, 0.34, j(9000)); for (let i = 0; i < 4; i++) { noise(0.05, 0.14, j(8000), 0.08 + i * 0.07); tone(j(2200 - i * 300), 0.1, 'sawtooth', 0.07, j(400), 0.08 + i * 0.07); } tone(j(60), 1.0, 'sawtooth', 0.12, 25, 0.15); break; }
+      case 'el_hcharge': { const j = J(); tone(j(48), 0.8, 'sawtooth', 0.2, j(95)); tone(j(72), 0.8, 'sine', 0.2, j(140)); noise(0.8, 0.06, j(900)); break; }
+      case 'el_hcharge2': { const j = J(); for (let i = 0; i < 6; i++) { noise(0.05, 0.05 + i * 0.015, j(6500), i * 0.07); tone(j(1400 + i * 260), 0.04, 'square', 0.02 + i * 0.006, null, i * 0.07); } break; }
+      case 'el_metal': { const j = J(); noise(0.08, 0.4, j(5200)); tone(j(150), 0.3, 'square', 0.3, 40); tone(j(620), 0.55, 'sine', 0.14, j(560), 0.01); tone(j(930), 0.45, 'sine', 0.08, j(880), 0.01); tone(j(1480), 0.3, 'sine', 0.05, null, 0.01); break; }
+      case 'el_thunder': { const j = J(); noise(0.1, 0.38, j(9000)); noise(1.5, 0.34, j(500), 0.12); tone(j(55), 1.4, 'sine', 0.32, 22, 0.1); noise(1.0, 0.2, j(260), 0.5); tone(j(38), 1.2, 'sawtooth', 0.08, 20, 0.45); break; }
+      case 'el_sky': { const j = J(); noise(0.04, 0.34, j(9500)); tone(j(3000), 0.08, 'sawtooth', 0.15, j(300)); noise(0.3, 0.16, j(2200), 0.04); tone(j(70), 0.3, 'sine', 0.2, 30, 0.03); break; }
+      case 'el_reson': { const j = J(); tone(j(430), 1.1, 'sine', 0.07, j(400)); tone(j(645), 1.0, 'sine', 0.045, j(620), 0.02); tone(j(1290), 0.9, 'sine', 0.025, null, 0.02); break; }
+      case 'el_print': { const j = J(); tone(j(70), 0.9, 'sine', 0.3, 35); tone(j(140), 0.8, 'triangle', 0.1, j(70), 0.05); tone(j(280), 0.7, 'sine', 0.07, j(560), 0.1); noise(0.5, 0.1, j(1200)); break; }
+      case 'el_mag': { const j = J(); tone(j(200), 0.35, 'sine', 0.12, j(520)); tone(j(205), 0.35, 'sine', 0.1, j(530)); noise(0.2, 0.07, j(3500), 0.05); break; }
+      case 'el_shock': { const j = J(); noise(0.07, 0.17, j(6800)); tone(j(1300), 0.07, 'square', 0.06, j(350)); tone(j(95), 0.1, 'square', 0.08, 55); break; }
+      case 'el_vanish': { const j = J(); tone(j(900), 0.5, 'sine', 0.1, j(180)); noise(0.35, 0.09, j(4500)); tone(j(1500), 0.3, 'triangle', 0.05, j(300), 0.05); break; }
       case 'kill': tone(330, 0.09, 'square', 0.14); tone(495, 0.09, 'square', 0.14, null, 0.08); tone(660, 0.18, 'square', 0.14, 990, 0.16); noise(0.08, 0.15, 4000); break;
       case 'ko': tone(260, 0.3, 'sawtooth', 0.1, 70); noise(0.15, 0.12, 900); break;
       case 'shot': noise(0.08, 0.14, 4500); tone(700, 0.1, 'square', 0.07, 300); break;

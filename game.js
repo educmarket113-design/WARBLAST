@@ -817,6 +817,7 @@
   function drawFighter(ctx, f, G, time) {
     const me = G.player, st = f.st; let alpha = 1; if (f.cl && f.cl.skel && WB.drawSkelUnit) { WB.drawSkelUnit(ctx, f, G, time); return; } if (f.necForm && WB.drawDeathKing) { WB.drawDeathKing(ctx, f, G, time); return; } if (f.clone && f.clone.abs && WB.drawAbsorber) { WB.drawAbsorber(ctx, f, G, time); return; } if (f.ghost) return;
     if (st.invis > 0) alpha = (f.team === me.team) ? 0.35 : 0.05;
+    if (f.vtp) alpha = 0;   // transformation en éclair (Électricité niveau 2) : le corps disparaît
     if (st.invuln > 0 && Math.floor(time * 12) % 2) alpha *= 0.5;
     if (f === me && G.inGrass && G.inGrass(f)) alpha *= 0.72;
     const R = f.r * f.scale, jh = f.jumpH || 0;

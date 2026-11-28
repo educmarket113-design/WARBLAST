@@ -334,3 +334,17 @@ VOLEUR (`thief.js`, remplace l'ancien « avale et recrache »), passif, sans bou
 GOLEMS : nouvelle construction visuelle (`invoc_art.js`) : tête, épaules, torse, deux bras séparés du corps avec coude et poignet, mains à doigts, bassin, deux jambes avec genoux et pieds distincts. Échelles réduites (0,7 / 1,1 / 1,5 / 2,0 au lieu de 0,85 / 1,55 / 2,1 / 2,9). PV, dégâts et comportements inchangés.
 
 SESSIONS D'INVOCATION (`WB.SES` dans `invoc.js`) : chaque élément porte propriétaire, capacité d'origine, numéro de session, état et durée. Dragon : chaque activation ajoute un dragon sans retirer les autres, 5 au maximum par joueur ; à la 6e activation les 5 anciens (de ce joueur seulement) rentrent sous terre, puis le nouveau apparaît. Chaque dragon garde sa durée. Requin (instantané), tourelle (plafond propre) et les autres capacités ne sont pas touchés.
+
+## Électricité (Maître de la foudre), volt.js
+
+Identifiant interne `bolt` (fruit Carambole étoilée). Paramètres dans `WB.VP`. Cible : ennemi vivant le plus proche dans le rayon de détection, jamais un allié ni un mort, pas de lancer sans cible pour les attaques. Chaque coup ne touche qu'une fois par cible et par phase.
+
+- N1 Fouet électrique : arcs bleu/blanc entrelacés qui s'enroulent autour de la cible, dégâts, paralysie courte et ralentissement, puis désintégration.
+- N2 Téléportation de foudre : sans visée, trajectoire visible, explosion à l'arrivée (46 + 8 par niveau sur la cible, 22 + 4 par niveau aux ennemis à 125 px), protection de 0,32 s.
+- N3 Orbe magnétique : sphère à distance latérale (54 px), détection 520, absorption 175. Absorbe projectiles, bombes, missiles, dagues, feu et énergie ennemis ; jamais ceux du propriétaire ni des alliés. Golems et tourelles ennemis sont attirés et drainés (5 % des PV max toutes les 0,25 s) et convertis en charge. Jauge visible, signal à 100 %, plafond 150. Explosion manuelle (bouton ORBE/EXPLOSION ou touche E) : 30 + 0,8 × énergie dans 280 px, la jauge est remise à zéro, l'orbe se dissipe, recharge 8 s.
+- N4 Marteau de Thor : cible requise dans 380 px, rayon d'impact 190 (contre 5 de base 12). Quatre phases : préparation, charge, impact avec fissures, foudres du ciel synchronisées. Sol 44 puis ciel 42, un coup chacun par ennemi. Recharge 9 s.
+- N5 : même marteau amélioré (rayon 250, sol 58, ciel 52, 8 éclairs, recharge 11 s) et empreinte magnétique : sceau runique autonome, 10 s, attire (120 px/s) et ralentit les ennemis dans 200 px, 9 dégâts toutes les 0,4 s, 3 empreintes maximum par propriétaire, impulsion finale sans dégâts. Le marteau revient dans la main.
+- Interactions : l'orbe absorbe les décharges du marteau et de l'empreinte du propriétaire une seule fois, avec de petites valeurs, sans boucle ni double comptage.
+- Interprétations à valider : à N4 et N5 l'orbe est un compagnon automatique (le bouton lance le marteau) ; plafond d'énergie 150 ; le sceau N5 est posé à 34 px devant le personnage.
+
+Tests : t301 (29 vérifications mécaniques, 3 passes sur 4 à 29/29, l'échec restant venant de la géométrie aléatoire des bots), t302 (rodage de 45 s sur 3 arènes avec bots en Électricité, aucune erreur, pire image d'update 13 à 22 ms), captures t300. Non testés : téléphone réel, multijoueur, temps de dessin.
