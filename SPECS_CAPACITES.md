@@ -362,3 +362,54 @@ Choix Solo ou Duo dans le menu (carte « Battle Royal »). Arène tirée au sort
 - Interprétations à valider : tous les chiffres ci-dessus, résurrection illimitée tant que l'équipe vit, effondrement en rectangle qui se resserre, dégâts hors zone plutôt que chute immédiate.
 
 Tests : t400 (16 vérifications : modes, zone, dégâts hors zone, rangs, victoire, fin du temps, âme, résurrection, âme expirée, coéquipier tué, porteur tué), t406 (6 parties complètes bots contre bots, solo et duo, sans erreur, pire image 5 à 15 ms), captures du menu, de l'avertissement et du vide. Correction annexe : world.js ne plante plus quand une arène Nature n'a pas de point de départ strict (environ 1 % des cartes).
+
+---
+
+# Road Game : campagne scénarisée (niveau 1 jouable)
+
+Spécification reçue le 29/11 (partie 13, exigences techniques, coupée dans le fichier). Fichiers : `roadmap.js` (cartes), `roadfoe.js` (ennemis, IA, attaques), `roaddraw.js` (dessin, ambiance), `road.js` (sagas, missions, réanimation), `roadui.js` (HUD, écrans, récompenses).
+
+## Architecture des sagas
+- Campagne principale (20 niveaux, seul le niveau 1 est jouable), Sept Péchés, Roi Singe, 12 Zodiaques (13e dieu payant prévu), sagas à venir : enregistrées dans `WB.SAGAS`. Les quatre dernières affichent leur condition d'accès et « Bientôt ».
+- Sauvegarde du compte : `save.road = { done, unlocked, arenas, best, freeUsed, pending }`.
+- Un seul boss suprême gratuit à vie (`freeUsed`) : choix « Le garder » ou « Plus tard » (`pending`). Ensuite les autres boss sont payants (800 pièces pour le Seigneur de la Foudre).
+- Le mini-boss se débloque en le tuant (jamais en boutique). Les personnages spéciaux n'ont pas encore de moteur jouable : seul le déblocage est enregistré.
+
+## Niveau 1 : Le Royaume de la Foudre
+- Acte 1 « Le village disparu » : explorer, patrouilles, fragment 1 (maison en ruines), fragment 2 (tour gardée par des archers, pont au-dessus du gouffre), fragment 3 (3 vagues), assemblage de la clé, Gardien des Tempêtes (recule à 35 % de PV), entrée de la prison. Trois coffres secrets dans les maisons.
+- Acte 2 « Le prisonnier aux secrets » : gardes du hall, 3 générateurs (ennemis destructibles), mécanisme qui ouvre la grande barrière, libération du prisonnier, escorte jusqu'à la zone sûre (3 embuscades dont le Gardien rang 2), révélation du cœur électrique. Échec si le prisonnier tombe.
+- Acte 3 « Le cœur électrique » : défenses extérieures, 3 générateurs, 3 vagues, 3 consoles qui coupent les 3 barrières, Gardien rang 3 (à tuer : débloque le personnage), puis fondu vers la salle du cœur.
+- Salle du boss (arène circulaire, 8 piliers, cœur électrique au centre, symboles au sol, énergie dans les murs) : Seigneur de la Foudre, barre de vie à 3 paliers, entrée avec éclair, cinématique de défaite (le cœur perd son énergie, l'orage tombe). Victoire : arène « salle du cœur » débloquée, boss gratuit proposé.
+
+## Ennemis (vraies entités, touchées par toutes les capacités)
+| Ennemi | Anticipation | Attaque | Particularité |
+|---|---|---|---|
+| Soldat électrique | bras levé, arcs | décharges courtes rapides | rapide |
+| Archer de foudre | arc chargé, ligne de visée | projectile électrique à traînée | garde ses distances |
+| Brute du tonnerre | poings levés, cercle jaune | coup au sol, onde de choc | lent, lourd |
+| Mage des tempêtes | noyau qui grossit | zones électriques annoncées par un cercle pointillé | |
+| Gardien blindé | | coup frontal | bouclier : réduit de moitié les coups de face, renvoie une décharge, réduit de 30 % les dégâts des sbires proches |
+| Gardien des Tempêtes (mini-boss) | s'abaisse, veines d'armure qui brillent, cône rouge de direction | Charge électrique : direction figée 0,3 s avant la ruée, traînée, explosion à l'impact, étourdi après | rang 1, 2, 3 : plus gros, plus de PV, charge plus rapide (seule la Charge est définie, les rangs ne changent que les valeurs) |
+
+## Seigneur de la Foudre : exactement 5 attaques
+1. Éclair perforant : visée en pointillé puis rouge (verrouillée), rayon rapide.
+2. Pluie de foudre : cercles d'avertissement au sol, impacts successifs.
+3. Chaînes électriques : chaînes ondulantes, paralysie brève.
+4. Explosion de tonnerre : marteau levé, cercle de zone, onde circulaire, fissures, léger tremblement.
+5. Jugement céleste : longue préparation, ciel assombri, éclairs convergents, zone rouge nette, éclair géant (esquivable).
+Déplacement spécial : éclair-téléportation. Phases de comportement à 66 % et 33 % de PV (cadence plus rapide). Valeurs dans `WB.FOE.seigneur`.
+
+## Coop (jusqu'à 4)
+- Coop locale uniquement : le joueur plus jusqu'à 3 alliés IA. Pas de réseau.
+- Un allié à terre est relevé en restant à moins de 90 px pendant 2,6 s (retour à 50 % de PV). Les alliés IA vont relever un tombé quand aucun ennemi n'est proche et suivent le joueur.
+- PV des ennemis x(1 + 0,55 par joueur en plus). Les missions restent faisables en solo. Défaite si tout le groupe est à terre.
+
+## Récompenses
+- XP de compte Road Game : 3 par ennemi, 8 par générateur, 12 par secret, 25 par recul de mini-boss, 60 par mini-boss tué, 250 pour le boss, 6 par étape, 60 pour une mission réussie (40 % en cas d'échec). Nettement supérieure aux autres modes.
+- Pièces : ramassées plus 40 en cas de victoire.
+
+## Limites connues
+- Pas de réseau : la coop est locale avec IA.
+- Personnages spéciaux (Gardien, Seigneur) non jouables : pas de spécification de capacités.
+- Partie 13 du cahier des charges coupée.
+- Pas de test sur téléphone réel.

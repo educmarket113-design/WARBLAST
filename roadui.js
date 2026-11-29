@@ -1,0 +1,197 @@
+'use strict';
+// Road Game : objets de mission, HUD, écrans, résultats
+window.WB = window.WB || {};
+(function (WB) {
+  const U = WB.ui, TAU = Math.PI * 2, TS = 64;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function glow(ctx, x, y, r, col, a) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+  const GB = 'rgba(120,200,255,A)', GG = 'rgba(255,214,120,A)', GR = 'rgba(125,255,154,A)';
+
+  // ---------- objets du monde ----------
+  WB.roadObjDraw = function (ctx, G, time, layer) {
+    const R = G.road, W = G.world; if (!R) return;
+    if (layer === 'ground') {
+      if (W.mapId === 'hall') hallGround(ctx, W, time, R);
+      if (W.mapId === 'prison' && W.pts.mech) { const m = W.pts.mech; ctx.save(); ctx.fillStyle = '#2d3648'; ctx.fillRect(m.x - 22, m.y - 10, 44, 20); ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2; ctx.strokeRect(m.x - 22, m.y - 10, 44, 20); ctx.strokeStyle = R.gateOpen ? '#7dff9a' : '#ff8a6a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(m.x, m.y + 4); ctx.lineTo(m.x + (R.gateOpen ? 16 : -16), m.y - 18); ctx.stroke(); glow(ctx, m.x, m.y, 40, R.gateOpen ? GR : 'rgba(255,120,80,A)', 0.4); ctx.restore(); }
+      for (const o of R.objs) drawObj(ctx, o, time);
+      for (const m of R.marks) { const a = 0.35 + 0.25 * Math.sin(time * 5); ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,' + a + ')'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 20; ctx.beginPath(); ctx.arc(m.x, m.y, 44 + Math.sin(time * 4) * 4, 0, TAU); ctx.stroke(); ctx.restore(); }
+      for (const r of R.rings) { ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke(); ctx.strokeStyle = r.rev ? '#7dff9a' : '#ffd24a'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(r.p, 0, 1)); ctx.stroke(); ctx.restore(); }
+    } else if (layer === 'top') {
+      if (W.mapId === 'hall') heartDraw(ctx, W, time, R);
+      for (const o of R.objs) if (o.type === 'frag' && !o.taken && !o.hidden) { const b = Math.sin(time * 3 + o.id) * 5; ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, o.x, o.y - 18 + b, 34, GG, 0.5); ctx.restore(); }
+    }
+  };
+  function drawObj(ctx, o, time) {
+    ctx.save(); ctx.translate(o.x, o.y);
+    if (o.type === 'frag' && !o.taken && !o.hidden) {
+      const b = Math.sin(time * 3 + o.id) * 5; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 12, 14, 5, 0, 0, TAU); ctx.fill(); ctx.translate(0, -18 + b); ctx.rotate(Math.sin(time * 2 + o.id) * 0.15);
+      ctx.fillStyle = '#e7b94a'; ctx.strokeStyle = '#7a5a10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(10, -2); ctx.lineTo(5, 14); ctx.lineTo(-6, 12); ctx.lineTo(-10, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ec8ff'; ctx.beginPath(); ctx.arc(0, -2, 4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(0, -2); ctx.lineTo(4, 4); ctx.stroke();
+    } else if (o.type === 'chest') {
+      ctx.fillStyle = '#5a3a1a'; ctx.strokeStyle = '#1b1008'; ctx.lineWidth = 2.4; ctx.fillRect(-16, -6, 32, 18); ctx.strokeRect(-16, -6, 32, 18);
+      ctx.fillStyle = '#7a5226'; if (o.open) { ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(-14, -22); ctx.lineTo(14, -22); ctx.lineTo(16, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(0, -6, 16, Math.PI, 0); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#e7b94a'; ctx.fillRect(-3, -4, 6, 8); if (!o.open) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -6, 30, GG, 0.25 + 0.15 * Math.sin(time * 3)); }
+    } else if (o.type === 'console') {
+      ctx.fillStyle = '#2d3648'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.4; ctx.fillRect(-18, -4, 36, 22); ctx.strokeRect(-18, -4, 36, 22); ctx.fillStyle = '#47536e'; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-12, -22); ctx.lineTo(12, -22); ctx.lineTo(18, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = o.on ? '#7dff9a' : '#ff8a6a'; ctx.fillRect(-8, -18, 16, 10); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -12, 34, o.on ? GR : 'rgba(255,120,80,A)', 0.45);
+    } else if (o.type === 'zone') {
+      ctx.strokeStyle = 'rgba(125,255,154,' + (0.35 + 0.15 * Math.sin(time * 3)) + ')'; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.lineDashOffset = -time * 24; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(125,255,154,.07)'; ctx.fill();
+    } else if (o.type === 'cell') {
+      ctx.strokeStyle = '#8a93a8'; ctx.lineWidth = 4; if (!o.open) for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 14, -32); ctx.lineTo(i * 14, 32); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(-28, -32); ctx.lineTo(-28, 32); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  function hallGround(ctx, W, time, R) {
+    const c = W.pts.center, p = R.heart == null ? 1 : R.heart; ctx.save(); ctx.translate(c.x, c.y);
+    for (const [r, w, a] of [[17 * TS - 20, 4, 0.35], [11 * TS, 3, 0.25], [6.5 * TS, 3, 0.3], [4 * TS, 5, 0.4]]) { ctx.strokeStyle = 'rgba(100,190,255,' + a * (0.4 + 0.6 * p) + ')'; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,214,120,' + 0.35 * (0.4 + 0.6 * p) + ')'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + 0.2; ctx.save(); ctx.rotate(a); ctx.translate(8.8 * TS, 0); ctx.beginPath(); ctx.moveTo(-14, -10); ctx.lineTo(0, 12); ctx.lineTo(14, -10); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.restore(); }
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.strokeStyle = 'rgba(110,200,255,' + 0.3 * p + ')'; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4 * TS, Math.sin(a) * 4 * TS); ctx.lineTo(Math.cos(a) * 6.5 * TS, Math.sin(a) * 6.5 * TS); ctx.stroke(); }
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 4.5 * TS, GB, 0.18 * p); ctx.restore();
+    // énergie bleue dans les murs
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 28; i++) { const a = i * TAU / 28, fl = 0.3 + 0.3 * Math.sin(time * 3 + i * 1.7); ctx.strokeStyle = 'rgba(90,170,255,' + fl * (0.3 + 0.7 * p) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, 17.4 * TS, a, a + 0.07); ctx.stroke(); } ctx.restore();
+  }
+  function heartDraw(ctx, W, time, R) {
+    const c = W.pts.center, p = R.heart == null ? 1 : R.heart, beat = 1 + 0.08 * Math.sin(time * (2 + 5 * p)) * p; ctx.save(); ctx.translate(c.x, c.y - 10);
+    ctx.fillStyle = '#10141f'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 30, 74, 28, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 150 * beat, GB, 0.5 * p + 0.05); ctx.globalCompositeOperation = 'source-over';
+    ctx.scale(beat, beat); const g = ctx.createRadialGradient(-10, -14, 4, 0, 0, 56); g.addColorStop(0, p > 0.05 ? '#ffffff' : '#555a68'); g.addColorStop(0.4, p > 0.05 ? '#7fd0ff' : '#2b3040'); g.addColorStop(1, p > 0.05 ? '#1b4fb0' : '#171a24');
+    ctx.fillStyle = g; ctx.strokeStyle = '#0b2a66'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 46); ctx.bezierCurveTo(-74, 6, -52, -52, 0, -22); ctx.bezierCurveTo(52, -52, 74, 6, 0, 46); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,' + 0.7 * p + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-30, -6); ctx.lineTo(-12, 8); ctx.lineTo(-20, 24); ctx.moveTo(26, -10); ctx.lineTo(10, 4); ctx.lineTo(18, 22); ctx.stroke();
+    if (p > 0.1) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; WB.roadZig(ctx, Math.cos(a) * 30, Math.sin(a) * 20, Math.cos(a) * 110, Math.sin(a) * 80 - 10, time + i, 14, 1.8 * p + 0.4); } }
+    ctx.restore();
+  }
+
+  // ---------- HUD de campagne ----------
+  WB.roadHud = function (ctx, G, W, H, f) {
+    const R = G.road, T = U.text, P = U.panel, v = G.view; if (!R) return;
+    // objectif
+    if (R.step) {
+      const w = Math.min(330, W - 320); P(60, 70, w, R.step.sub ? 66 : 48, { r: 12, stroke: R.objFlash > 0 ? '#ffd24a' : 'rgba(140,170,255,.35)' });
+      T('OBJECTIF', 72, 83, 10, '#9fb4ff', 'left', 2); T(R.step.txt, 72, 100, 14, '#fff', 'left', 3);
+      if (R.step.sub) T(R.step.sub(), 72, 122, 12, '#ffe9a8', 'left', 3);
+    }
+    // alliés (coop)
+    const al = G.F.filter(p => p.team === 0 && p !== G.player && (p.kind === 'bot')); al.forEach((p, i) => { const y = 148 + i * 22; P(60, y - 9, 160, 20, { r: 8, fill: 'rgba(0,0,0,.5)' }); T(p.name.slice(0, 9), 66, y, 10, '#fff', 'left', 2); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(122, y - 4, 90, 8); ctx.fillStyle = p.alive ? '#46d160' : '#ff4a4a'; ctx.fillRect(122, y - 4, 90 * (p.alive ? clamp(p.hp / p.maxhp, 0, 1) : (R.rev[p.id] || 0)), 8); });
+    // prisonnier
+    if (R.npc && R.npc.alive && R.escort) { const y = 148 + al.length * 22; P(60, y - 9, 160, 20, { r: 8, fill: 'rgba(0,0,0,.5)' }); T('Prisonnier', 66, y, 10, '#ffd24a', 'left', 2); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(122, y - 4, 90, 8); ctx.fillStyle = '#ffd24a'; ctx.fillRect(122, y - 4, 90 * clamp(R.npc.hp / R.npc.maxhp, 0, 1), 8); }
+    // fragments de clé
+    if (R.actDef === 'village') for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < R.frags ? 1 : 0.25; WB.drawIcon(ctx, 'trophy', W / 2 - 40 + i * 40, 80, 24); } ctx.globalAlpha = 1;
+    // barre du boss
+    const b = R.boss; if (b && b.alive) {
+      const bw = Math.min(440, W - 400), x = W / 2 - bw / 2, y = 14, p = clamp(b.hp / b.maxhp, 0, 1);
+      P(x - 8, y - 4, bw + 16, 44, { r: 12, fill: 'rgba(14,10,24,.88)', stroke: b.road.cls === 'seigneur' ? '#e7b94a' : '#6ec8ff' });
+      T(R.bossName || b.name, W / 2, y + 8, 15, b.road.cls === 'seigneur' ? '#ffe27a' : '#cfe9ff', 'center', 4);
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; U.rr(ctx, x, y + 20, bw, 12, 6); ctx.fill(); ctx.fillStyle = p > 0.66 ? '#ff5a4a' : p > 0.33 ? '#ff8a3a' : '#ffd24a'; if (p > 0) { U.rr(ctx, x, y + 20, Math.max(8, bw * p), 12, 6); ctx.fill(); }
+      if (b.road.cls === 'seigneur') { ctx.fillStyle = '#05070b'; for (const q of [0.33, 0.66]) ctx.fillRect(x + bw * q - 1, y + 20, 2, 12); }
+    }
+    // flèche vers l'objectif
+    if (v && R.marks.length && f.alive) { let m = null, bd = 1e9; for (const q of R.marks) { const d = dist(q, f); if (d < bd) { bd = d; m = q; } }
+      if (m) { const sx = (m.x - v.x0) / v.w * W, sy = (m.y - v.y0) / v.h * H; if (sx < 20 || sx > W - 20 || sy < 20 || sy > H - 20) { const cx = W / 2, cy = H / 2, a = Math.atan2(sy - cy, sx - cx), r = Math.min(W, H) / 2 - 40, ax = cx + Math.cos(a) * r * (W / H > 1 ? 1.5 : 1), ay = cy + Math.sin(a) * r; const px = clamp(ax, 40, W - 40), py = clamp(ay, 90, H - 40); ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); T(Math.round(bd / TS) + ' m', px, py + 20, 11, '#ffe9a8', 'center', 3); } } }
+    // bannière
+    if (R.banner) { const bn = R.banner, a = Math.min(1, bn.t * 3, (bn.dur - bn.t) * 2); ctx.globalAlpha = clamp(a, 0, 1); T(bn.txt, W / 2, H * 0.25, 40, '#ffd24a', 'center', 8); if (bn.sub) T(bn.sub, W / 2, H * 0.25 + 38, 20, '#fff', 'center', 5); ctx.globalAlpha = 1; }
+    // dialogue
+    if (R.dlg.length) { const d = R.dlg[0], dw = Math.min(400, W * 0.5 - 70), dx = 66, a = Math.min(1, d.t * 4, (d.dur - d.t) * 3); ctx.globalAlpha = clamp(a, 0, 1); P(dx, H - 112, dw, 78, { r: 14, fill: 'rgba(8,10,26,.9)', stroke: 'rgba(255,214,120,.6)' }); T(d.who, dx + 14, H - 96, 12, '#ffd24a', 'left', 3); wrap(ctx, d.txt, dx + 14, H - 78, dw - 28, 16); ctx.globalAlpha = 1; }
+    // à terre
+    if (!f.alive && !G.over) { const al2 = G.F.some(p => p.team === 0 && p.alive && p !== f); P(W / 2 - 170, H * 0.3, 340, 70, { fill: 'rgba(40,6,10,.8)', stroke: '#ff6a6a' }); T('À terre', W / 2, H * 0.3 + 22, 26, '#ff8a8a', 'center', 5); T(al2 ? 'Un allié peut te relever (' + Math.round((R.rev[f.id] || 0) * 100) + ' %)' : 'Plus personne pour te relever', W / 2, H * 0.3 + 50, 15, '#fff', 'center', 4); }
+    // cinéma
+    if (R.cine) { ctx.fillStyle = '#000'; const k = Math.min(1, R.cine.t * 2) * H * 0.1; ctx.fillRect(0, 0, W, k); ctx.fillRect(0, H - k, W, k); }
+    if (R.trans) { ctx.fillStyle = 'rgba(0,0,10,' + Math.min(1, R.trans.t / 1.2) + ')'; ctx.fillRect(0, 0, W, H); }
+  };
+  function wrap(ctx, s, x, y, w, lh) { ctx.font = 'bold 13px sans-serif'; const words = s.split(' '); let line = '', yy = y; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { U.text(line, x, yy, 13, '#fff', 'left', 3); yy += lh; line = wd; } else line = t; } U.text(line, x, yy, 13, '#fff', 'left', 3); }
+  WB.roadMini = function (ctx, G, mx, my, mp) {
+    const R = G.road, kx = mp.w / WB.WW, ky = mp.h / WB.WH; if (!R) return;
+    for (const m of R.marks) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(mx + m.x * kx, my + m.y * ky, 4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
+    for (const o of G.road.foes) if (o.alive) { ctx.fillStyle = o.road.cls === 'gardien' || o.road.cls === 'seigneur' ? '#ff3a3a' : '#c04040'; ctx.fillRect(mx + o.x * kx - 1.5, my + o.y * ky - 1.5, 3, 3); }
+  };
+
+  // ---------- lancement ----------
+  U.roadLaunch = function (o) {
+    const s = U.save, sp = U.specOf(), cfg = Object.assign({ road: true, mode: 'road', arena: 'donjon', name: s.name, spec: sp, playerLevel: U.charLv(), ranked: false, friends: true, duration: 240, seed: 9, party: 1 }, o);
+    WB.snd.unlock(); WB.input.reset(); WB.startMatch(cfg); U.matchCfg = { arena: 'donjon', mode: 'road' }; U.roadCfg = o;
+    U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = []; U.buildMini(); U.go('game'); WB.sdk.hideBanner();
+  };
+  U.roadTransition = function (G) {
+    const R = G.road, ps = G.F.filter(f => f.team === 0 && (f.kind === 'player' || f.kind === 'bot'));
+    const carry = { slots: ps.map(p => p.slots.map(s => s ? { id: s.id, lvl: s.lvl } : null)), hp: ps[0] ? ps[0].hp / ps[0].maxhp : 1, stats: R.stats, xp: R.xp, coins: G.coinsGot, unlock: R.newUnlock };
+    U.roadLaunch({ map: 'hall', act: 'a3', part: 2, party: R.party, carry: carry });
+  };
+  U.roadActStart = function (lvl, act, party) {
+    const L = WB.ROAD_LEVELS[lvl - 1], d = WB.roadSave();
+    if (act === 'boss') U.roadLaunch({ map: 'hall', act: 'a3', part: 2, party: party, replay: true });
+    else if (act === 'mini') U.roadLaunch({ map: 'village', act: 'mini', party: party, tier: d.done['1.a3'] ? 3 : 1 });
+    else U.roadLaunch({ map: L.acts.find(a => a.id === act).map, act: act, party: party });
+  };
+
+  // ---------- récompenses ----------
+  WB.roadRewards = function (G) {
+    const R = G.results, s = U.save, r = WB.roadSave(), cfg = G.cfg; if (U.rewardDone) return; U.rewardDone = true;
+    const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
+    if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && R.boss) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.unlocked.seigneur && !r.freeUsed) r.pending = 'seigneur'; } }
+    s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
+    while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
+    if (s.level >= WB.MAXLV) s.lvKills = 0;
+    U.rew = { coins: coins, tro: 0, up: up, unlock: unlock }; if (up) { WB.snd.play('levelup'); U.showToast('Niveau ' + s.level + ' atteint !', '#ffe27a'); } U.commit();
+  };
+  WB.roadResults = function (ctx, G, time) {
+    const W = U.VW, H = U.VH, R = G.results, T = U.text, P = U.panel, B = U.button, rw = U.rew || { coins: 0, up: 0 };
+    ctx.fillStyle = 'rgba(4,6,20,.82)'; ctx.fillRect(0, 0, W, H);
+    T(R.win ? 'MISSION ACCOMPLIE' : 'MISSION ÉCHOUÉE', W / 2, 52, 44, R.win ? '#ffd24a' : '#ff8a8a', 'center', 8);
+    if (R.fail) T(R.fail, W / 2, 92, 17, '#ffb0b0', 'center', 4);
+    const pw = Math.min(560, W - 40), x0 = W / 2 - pw / 2; P(x0, 112, pw, 250, { r: 14 });
+    const rows = [['Ennemis vaincus', R.stats.kills || 0], ['Générateurs détruits', R.stats.gens || 0], ['Secrets trouvés', R.stats.secrets || 0], ['Pièces gagnées', '+' + rw.coins], ['XP de compte (Road Game)', '+' + R.xp]];
+    rows.forEach((q, i) => { T(q[0], x0 + 28, 142 + i * 34, 17, '#cfe0ff', 'left', 3); T(String(q[1]), x0 + pw - 28, 142 + i * 34, 19, '#ffe27a', 'right', 4); });
+    if (rw.up) T('Niveau du compte : ' + U.save.level, W / 2, 318, 18, '#9dffb0', 'center', 4);
+    if (R.unlocks && R.unlocks.length) T('Débloqué : ' + R.unlocks.join(', '), W / 2, 344, 17, '#ffd24a', 'center', 4);
+    const r = WB.roadSave(); const by = 380;
+    if (R.win && r.pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.go('roadfree'); } });
+    else B(W / 2 - 150, by, 300, 56, { label: R.win ? 'Continuer' : 'Réessayer', style: R.win ? 'green' : 'red', size: 22, fn: function () { if (R.win) U.go('roadlvl'); else U.roadLaunch(U.roadCfg); } });
+    B(W / 2 - 150, by + 66, 300, 50, { label: R.win ? 'Rejouer' : 'Retour', style: 'blue', size: 18, fn: function () { if (R.win) U.roadLaunch(U.roadCfg); else U.go('roadlvl'); } });
+  };
+
+  // ---------- écrans ----------
+  const sc = U.screens, T = U.text, P = U.panel, B = U.button; let sagaSel = 'main', party = 1;
+  const ctx = () => U.ctx;
+  sc.road = function (time) {
+    const W = U.VW, H = U.VH, c = ctx(); U.bg(time); U.topBar('Road Game', 'menu'); const d = WB.roadSave();
+    WB.SAGAS.forEach(function (sg, i) { const y = 74 + i * 66; B(16, y, 230, 58, { style: sagaSel === sg.id ? 'green' : 'dark', sel: sagaSel === sg.id, fn: function () { sagaSel = sg.id; WB.snd.play('click'); }, draw: function (cx, cy) { T(sg.name, cx, cy - 9, 15, '#fff', 'center', 3); T(sg.open ? sg.desc : (WB.roadUnlockedSaga(sg.id) ? 'Disponible bientôt' : 'Verrouillée'), cx, cy + 14, 12, sg.open ? '#9dffb0' : '#ffb0b0', 'center', 3); } }); });
+    B(16, H - 74, 230, 54, { label: 'COLLECTION', style: 'gold', size: 20, fn: function () { U.go('roadcoll'); } });
+    const x0 = 262, w = W - x0 - 16; P(x0, 74, w, H - 94, { r: 14 });
+    const sg = WB.SAGAS.find(s => s.id === sagaSel);
+    T(sg.name, x0 + w / 2, 100, 24, '#fff', 'center', 5);
+    if (sg.id === 'main') {
+      const cols = 5, cw = (w - 40) / cols, ch = 74;
+      WB.ROAD_LEVELS.forEach(function (L, i) { const cx = x0 + 20 + (i % cols) * cw, cy = 126 + Math.floor(i / cols) * (ch + 8), done = d.done[L.n + '.a3'];
+        B(cx, cy, cw - 8, ch, { style: L.ready ? (done ? 'gold' : 'green') : 'gray', off: !L.ready, fn: function () { if (L.ready) { U.roadLevel = L.n; U.go('roadlvl'); } }, draw: function (mx, my) { T('Niveau ' + L.n, mx, my - 18, 14, '#fff', 'center', 3); T(L.ready ? 'Foudre' : 'Bientôt', mx, my + 6, 13, L.ready ? '#fff' : '#9aa0b8', 'center', 3); if (L.ready) T(done ? 'Terminé' : 'Disponible', mx, my + 26, 11, '#ffe9a8', 'center', 3); } }); });
+    } else { T(sg.desc, x0 + w / 2, 140, 16, '#cfe0ff', 'center', 3); T('Condition d\'accès : ' + sg.req, x0 + w / 2, 190, 15, '#ffe9a8', 'center', 3); if (sg.chars) T(sg.chars, x0 + w / 2, 222, 14, '#9fb4ff', 'center', 3); T('Contenu en préparation : l\'architecture est en place, les niveaux arrivent plus tard.', x0 + w / 2, 270, 13, '#9aa0b8', 'center', 3); }
+    U.drawToast();
+  };
+  sc.roadlvl = function (time) {
+    const W = U.VW, H = U.VH, L = WB.ROAD_LEVELS[(U.roadLevel || 1) - 1], d = WB.roadSave(); U.bg(time); U.topBar('Niveau ' + L.n + ' : ' + L.name, 'road');
+    P(16, 74, W - 32, 74, { r: 12 }); T(L.story, W / 2, 96, 14, '#cfe0ff', 'center', 3); T('Mini-boss : ' + L.mini + '    Boss : ' + L.boss, W / 2, 124, 14, '#ffe9a8', 'center', 3);
+    T('Groupe', 90, 170, 16, '#fff', 'center', 4);
+    for (let n = 1; n <= 4; n++) B(150 + (n - 1) * 70, 150, 62, 40, { style: party === n ? 'green' : 'dark', sel: party === n, label: n === 1 ? 'Solo' : String(n), size: 16, fn: function () { party = n; WB.snd.play('click'); } });
+    T(party === 1 ? 'Solo' : 'Coop local : les ' + (party - 1) + ' allié(s) sont joués par l\'IA. Ennemis plus résistants selon la taille du groupe.', 450, 170, 12, '#9fb4ff', 'left', 3);
+    const items = L.acts.map(a => ({ id: a.id, t: a.name + ' : ' + a.sub, ok: a.id === 'a1' || (a.id === 'a2' && d.done['1.a1']) || (a.id === 'a3' && d.done['1.a2']), done: d.done[L.n + '.' + a.id] }));
+    items.push({ id: 'mini', t: 'Mini-boss : ' + L.mini, ok: !!d.done['1.a1'], done: !!d.unlocked.gardien }); items.push({ id: 'boss', t: 'Boss : ' + L.boss, ok: !!d.done['1.a3'], done: !!d.unlocked.seigneur || !!d.arenas.storm_hall });
+    items.forEach(function (it, i) { const y = 204 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(it.ok ? (it.done ? 'Terminé : rejouable' : 'Prêt') : 'Verrouillé', x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });
+    U.drawToast();
+  };
+  sc.roadcoll = function (time) {
+    const W = U.VW, H = U.VH, d = WB.roadSave(), s = U.save; U.bg(time); U.topBar('Collection Road Game', 'road');
+    const rows = [{ n: 'Le Gardien des Tempêtes', k: 'gardien', d: 'Mini-boss exclusif du niveau 1. Débloqué en le vainquant, jamais en boutique.' }, { n: 'Le Seigneur de la Foudre', k: 'seigneur', d: 'Boss suprême du niveau 1. Un seul déblocage gratuit à vie parmi tous les boss, les autres sont payants.', boss: true }];
+    rows.forEach(function (q, i) { const y = 80 + i * 96, w = Math.min(700, W - 40), x = W / 2 - w / 2; P(x, y, w, 86, { r: 12 }); T(q.n, x + 20, y + 22, 18, '#fff', 'left', 4); T(q.d, x + 20, y + 48, 12, '#9fb4ff', 'left', 3); const got = d.unlocked[q.k];
+      T(got ? 'Débloqué' : 'Verrouillé', x + 20, y + 70, 13, got ? '#9dffb0' : '#ffb0b0', 'left', 3);
+      if (q.boss && !got) { if (d.pending) B(x + w - 230, y + 24, 210, 44, { label: 'Choisir (gratuit)', style: 'gold', size: 16, fn: function () { U.go('roadfree'); } }); else if (d.done['1.a3'] || d.arenas.storm_hall) B(x + w - 230, y + 24, 210, 44, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'green', size: 16, off: s.coins < WB.ROAD_PRICE.seigneur, icon: 'coin', fn: function () { if (s.coins >= WB.ROAD_PRICE.seigneur) { s.coins -= WB.ROAD_PRICE.seigneur; d.unlocked.seigneur = 1; U.commit(); WB.snd.play('coin'); } } }); } });
+    const y = 80 + 2 * 96, w = Math.min(700, W - 40), x = W / 2 - w / 2; P(x, y, w, 70, { r: 12 }); T('Arène : la salle du cœur électrique', x + 20, y + 22, 17, '#fff', 'left', 4); T(d.arenas.storm_hall ? 'Débloquée, disponible dans le Road Game (rejouable)' : 'Verrouillée : bats le Seigneur de la Foudre', x + 20, y + 48, 12, d.arenas.storm_hall ? '#9dffb0' : '#ffb0b0', 'left', 3);
+    T('Les personnages spéciaux n\'ont pas encore de moteur de jeu jouable : seul leur déblocage est enregistré.', W / 2, H - 28, 12, '#9aa0b8', 'center', 3); U.drawToast();
+  };
+  sc.roadfree = function (time) {
+    const W = U.VW, H = U.VH, d = WB.roadSave(); U.bg(time); U.topBar('Boss suprême débloquable', 'road');
+    P(W / 2 - 300, 90, 600, 250, { r: 16 }); T('Le Seigneur de la Foudre est vaincu', W / 2, 124, 22, '#ffd24a', 'center', 5);
+    T('Tu as droit à un seul boss suprême gratuit pour toute la vie du compte.', W / 2, 168, 15, '#fff', 'center', 3); T('Tu peux le garder maintenant, ou attendre un boss que tu préfères plus tard.', W / 2, 192, 15, '#fff', 'center', 3); T('Les autres boss seront payants.', W / 2, 216, 15, '#ffe9a8', 'center', 3);
+    B(W / 2 - 270, 250, 260, 64, { label: 'Le garder', sub: 'gratuit, définitif', style: 'green', size: 22, fn: function () { d.unlocked.seigneur = 1; d.freeUsed = true; d.pending = null; U.commit(); WB.snd.play('levelup'); U.showToast('Le Seigneur de la Foudre est à toi', '#ffe27a'); U.go('roadcoll'); } });
+    B(W / 2 + 10, 250, 260, 64, { label: 'Plus tard', sub: 'garder mon choix', style: 'blue', size: 22, fn: function () { U.go('roadlvl'); } }); U.drawToast();
+  };
+})(window.WB);

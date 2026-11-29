@@ -17,10 +17,10 @@
   };
 
   WB.startMatch = function (cfg) {
-    const W = WB.makeWorld(cfg.arena, (Math.random() * 1e9) | 0);
+    const W = cfg.road ? WB.makeRoadWorld(cfg.map, cfg.seed || 9) : WB.makeWorld(cfg.arena, (Math.random() * 1e9) | 0);
     const G = WB.G = {
       cfg: cfg, world: W, F: [], pickups: [], projs: [], fxs: [], walls: [], turrets: [], clowns: [], holes: [], hands: [], timers: [], spiders: [], feed: [],
-      t: 0, timeLeft: cfg.duration || MATCH_TIME, score: {}, over: false, shakeV: 0, cam: { x: 0, y: 0 }, player: null, swap: null, spawnT: 0, heartT: 0, coinsGot: 0,
+      t: 0, timeLeft: cfg.road ? 1e9 : (cfg.duration || MATCH_TIME), score: {}, over: false, shakeV: 0, cam: { x: 0, y: 0 }, player: null, swap: null, spawnT: 0, heartT: 0, coinsGot: 0,
       mode: WB.MODES.find(m => m.id === cfg.mode), results: null, paused: false, started: false, countdown: 3.2
     };
     let idc = 1;
@@ -37,9 +37,10 @@
       };
     }
     function hpFor(lv) { return 300 + 30 * (lv - 1); }
+    G.mkFighter = mkFighter;
 
     // ---- création des combattants ----
-    const mode = G.mode, names = shuffle(WB.NAMES.filter(n => n !== cfg.name)), total = mode.total, plv = cfg.playerLevel || 1;
+    const mode = G.mode, names = shuffle(WB.NAMES.filter(n => n !== cfg.name)), total = mode.road ? (cfg.party || 1) : mode.total, plv = cfg.playerLevel || 1;
     const teamOf = i => mode.teams ? Math.floor(i / mode.size) : i;
     for (let i = 0; i < total; i++) {
       const isP = i === 0, lv = isP ? plv : clamp(plv + Math.floor(rnd(-1, 2.01)), 1, WB.MAXLV);
@@ -61,7 +62,7 @@
       const p = W.randomFloor(1); f.x = p.x; f.y = p.y; f.home = { x: p.x, y: p.y }; G.F.push(f); return f;
     }
     // mode Jouer entre amis : pas de sbires ni de boss, seuls les joueurs s'affrontent
-    if (!cfg.friends && !mode.br) { for (let i = 0; i < 10; i++) addMinion(false); for (let i = 0; i < 2; i++) addMinion(true, i); }
+    if (!cfg.friends && !mode.br && !mode.road) { for (let i = 0; i < 10; i++) addMinion(false); for (let i = 0; i < 2; i++) addMinion(true, i); }
     for (const h of W.spiderHomes) G.spiders.push({ x: h.x, y: h.y, hx: h.x, hy: h.y, hp: 30, r: 16, alive: true, respawn: 0, biteCd: 0, tx: h.x, ty: h.y, wt: 0, t: Math.random() * 5, ang: 0 });
     for (const f of G.F) if (f.team !== 'S' && G.score[f.team] == null) G.score[f.team] = 0;
 
@@ -198,7 +199,7 @@
       G.fx('ring', x, y, { r: 60, col: '#ff7a1c', life: 0.5, w: 7 }); G.fx('burst', x, y, { col: '#ff9a3c', n: 16, life: 0.6 }); G.sfx('fire');
     };
     function addPickup(p) { p.t = 0; p.noPick = p.noPick || 0; G.pickups.push(p); return p; }
-    G.addPickup = addPickup;
+    G.addPickup = addPickup; G.levelAbility = levelAbility;
     G.kill = function (t, src, ab) {
       if (!t.alive) return;
       if (t.swallow) G.spit(t); let killer = src; if (killer && (killer.kind === 'thrall' || killer.kind === 'golem') && killer.owner) killer = killer.owner; else if (killer && killer.thrall && killer.thrall.owner) killer = killer.thrall.owner;
@@ -207,6 +208,7 @@
       const slots = t.slots.slice(), necro = t.necro;
       { const pl = G.player; if (pl) { if (killer === pl && t !== pl) G.sfx('kill'); else if (t === pl) G.sfx('ko'); else if (Math.hypot(pl.x - t.x, pl.y - t.y) < 500) G.sfx('ko', 0.5); } }
       t.alive = false; t.hp = 0; t.st = {}; t.dots = []; t.dash = null; t.deaths++; t.vx = t.vy = t.kx = t.ky = 0;
+      if (t.road && WB.roadKill && WB.roadKill(t, killer, ab)) return;
       G.fx('burst', t.x, t.y, { col: '#fff', n: 14, life: 0.6 }); G.fx('ring', t.x, t.y, { r: 50, col: '#fff', life: 0.4, w: 4 });
       if (t.kind === 'thrall' || t.kind === 'golem') { G.fx('burst', t.x, t.y, { col: '#aaa', n: 14, life: 0.6 }); const i = G.F.indexOf(t); if (i >= 0) G.F.splice(i, 1); if (t.owner) t.owner.thralls = t.owner.thralls.filter(x => x !== t); return; }
       if (t.kind === 'player' || t.kind === 'bot') {
@@ -224,6 +226,7 @@
         G.feed.unshift({ a: nm, b: t.name, ca: killer ? (killer.team === 'S' ? '#bbb' : WB.TEAM_COLORS[killer.team] || '#fff') : '#bbb', t: G.t, cb: t.team === 'S' ? '#ff8a8a' : '#fff' });
         if (G.feed.length > 5) G.feed.pop();
       }
+      if (G.road && (t.kind === 'player' || t.kind === 'bot')) { t.respawnT = 1e9; if (WB.roadOnDown) WB.roadOnDown(t); if (t === G.player && G.swap) G.swap = null; return; }
       // butin
       const coins = t.kind === 'boss' ? 8 : isFighter ? 3 : 1;
       for (let i = 0; i < coins; i++) addPickup({ kind: 'coin', x: t.x + rnd(-26, 26), y: t.y + rnd(-26, 26), noPick: G.t + 0.4 });
@@ -236,6 +239,7 @@
       }
       t.respawnT = t.kind === 'minion' ? 9 : t.kind === 'boss' ? 40 : 3.2;
       if (G.br && (t.kind === 'player' || t.kind === 'bot') && WB.brOnDeath) WB.brOnDeath(t);
+      if (G.road && (t.kind === 'player' || t.kind === 'bot') && WB.roadOnDown) WB.roadOnDown(t);
       if (t === G.player && G.swap) G.swap = null;
     };
 
@@ -399,6 +403,7 @@
       }
     }
     function spawnPickups(dt) {
+      if (G.mode.road) return;
       houseChestTick(dt);
       G.spawnT -= dt; if (G.spawnT > 0) return; G.spawnT = 0.8;
       let b = 0, h = 0, c = 0, ch = 0; for (const p of G.pickups) { if (p.kind === 'bloc') b++; else if (p.kind === 'heart') h++; else if (p.kind === 'chest') ch++; else c++; }
@@ -408,8 +413,8 @@
       if (h < 10 && Math.random() < 0.5) { const p = place(); addPickup({ kind: 'heart', x: p.x, y: p.y }); }
       if (c < 70) { const p = place(); addPickup({ kind: 'coin', x: p.x, y: p.y }); }
     }
-    houseChestTick(0);
-    for (let i = 0; i < 28; i++) { const p = W.randomFloor(0); addPickup({ kind: 'bloc', mystery: i % 7 === 3, id: WB.randomAbility(), lvl: 1, x: p.x, y: p.y }); }
+    if (!G.mode.road) houseChestTick(0);
+    if (!G.mode.road) for (let i = 0; i < 28; i++) { const p = W.randomFloor(0); addPickup({ kind: 'bloc', mystery: i % 7 === 3, id: WB.randomAbility(), lvl: 1, x: p.x, y: p.y }); }
     for (let i = 0; i < 9; i++) { const p = W.randomFloor(0); addPickup({ kind: 'chest', x: p.x, y: p.y }); }
     for (let i = 0; i < 10; i++) { const p = W.randomFloor(0); addPickup({ kind: 'heart', x: p.x, y: p.y }); }
     for (let i = 0; i < 45; i++) { const p = W.randomFloor(0); addPickup({ kind: 'coin', x: p.x, y: p.y }); }
@@ -499,6 +504,8 @@
       if (casts === 0 && (f.bombs > 0 || f.dome) && f.bombCd <= 0 && d > 110 && d < 390 && Math.random() < 0.5) G.throwBomb(f, aimAt(f, t, null, { range: () => 400 }));
     }
     function aiThink(f, dt) {
+      if (f.road && WB.roadAI) { WB.roadAI(f, dt); return; }
+    if (G.road && f.kind === 'bot' && WB.roadAllyAI && WB.roadAllyAI(f, dt)) return;
       const ai = f.ai; if (f.cl && f.cl.own) return; if (f.iv && WB.invAI && WB.invAI(f, dt)) return; ai.thinkT -= dt; ai.wanderT -= dt;
       if (!G.started) { f.want.x = f.want.y = 0; return; }
       if (ai.thinkT <= 0) { ai.thinkT = f.kind === 'minion' ? 0.4 + Math.random() * 0.2 : 0.22 + Math.random() * 0.12; decide(f); if (ai.target) aiAttack(f); }
@@ -584,8 +591,8 @@
         G.damage(t, 22 + 6 * (f.shieldL || 1), f, 'shield'); G.knock(t, (t.x - f.x) / (dist(f, t) || 1), (t.y - f.y) / (dist(f, t) || 1), 320);
       }
       if (st.invis > 0 && f.invisHit) for (const t of G.F) if (t.alive && t.team !== f.team && !(t.st.jump || t.ghost) && !f.invisHit.has(t.id) && dist(f, t) < f.r + t.r + 6) { f.invisHit.add(t.id); G.damage(t, f.invisDmg || 30, f, 'invis'); G.fx('burst', t.x, t.y, { col: '#cfd8ff', n: 8, life: 0.4 }); }
-      if (f.kind === 'player' || f.kind === 'bot' || f.kind === 'minion' || f.kind === 'thrall') collect(f);
-      if (f.kind === 'boss') collect(f);
+      if (!f.road && (f.kind === 'player' || f.kind === 'bot' || f.kind === 'minion' || f.kind === 'thrall')) collect(f);
+      if (f.kind === 'boss' && !f.road) collect(f);
     }
 
     // ---- boucle de mise à jour ----
@@ -689,7 +696,7 @@
       G.shakeV *= Math.exp(-9 * dt);
       for (let i = G.feed.length - 1; i >= 0; i--) if (G.t - G.feed[i].t > 6) G.feed.splice(i, 1);
       // caméra
-      const tgt = G.player.alive ? G.player : ((G.br && WB.brCamTarget && WB.brCamTarget(G)) || G.F.find(f => f.alive && f.kind === 'bot') || G.player);
+      const tgt = (G.road && G.road.camT) || G.player.alive ? ((G.road && G.road.camT) || G.player) : ((G.br && WB.brCamTarget && WB.brCamTarget(G)) || G.F.find(f => f.alive && f.kind === 'bot') || G.player);
       const k = Math.min(1, dt * 8); G.cam.x += (tgt.x - G.cam.x) * k; G.cam.y += (tgt.y - G.cam.y) * k;
       if (G.timeLeft <= 0 && !G.over) G.finish();
     };
@@ -712,6 +719,7 @@
     };
     G.countdown = 3.2;
     if (G.mode.br && WB.brStart) WB.brStart(G);
+    if (G.mode.road && WB.roadStart) WB.roadStart(G);
     G.cam.x = G.player.x; G.cam.y = G.player.y;
     return G;
   };
@@ -725,7 +733,7 @@
     const m = h % 19; return m === 0 ? 4 : (m % 4);
   }
   WB.renderWorld = function (ctx, cw, ch, G, time) {
-    const W = G.world, S = W.sprites, z = ch / 560;
+    const W = G.world, S = W.sprites, z = ch / 560 * ((G.road && G.road.zoom) || 1);
     const vw = cw / z, vh = ch / z;
     let cx = clamp(G.cam.x, vw / 2 - 40, WW - vw / 2 + 40), cy = clamp(G.cam.y, vh / 2 - 40, WH - vh / 2 + 40);
     if (vw > WW) cx = WW / 2; if (vh > WH) cy = WH / 2;
@@ -739,6 +747,7 @@
       const c = W.code(tx, ty), X = tx * TS, Y = ty * TS;
       const gone = G.br && WB.brOut(G, X + TS / 2, Y + TS / 2);
       if (gone && c !== 1 && c !== 4) { WB.brVoidTile(ctx, G, tx, ty, time); if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y }); else if (c === 5) ctx.drawImage(S.rock, X, Y); else if (c === 6) ctx.drawImage(S.wall2, X, Y); continue; }
+      if (c === 2 && S.storm) { WB.roadChasm(ctx, X, Y, time, tx, ty); continue; }
       if (c === 2) { ctx.drawImage(S.water, X, Y); const ph = time * 1.4 + tx * 1.3 + ty * 0.7; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X + 32 + Math.sin(ph) * 8, Y + 32, 10 + Math.sin(ph * 1.3) * 3, 3.4, 5.9); ctx.stroke(); continue; }
       if (c === 1) { ctx.drawImage(S.wall, X, Y); continue; }
       if (c === 4) { ctx.drawImage(S.hwall, X, Y); continue; }
@@ -821,6 +830,7 @@
   };
 
   function drawFighter(ctx, f, G, time) {
+    if (f.road && WB.roadDrawFoe) { WB.roadDrawFoe(ctx, f, G, time); return; }
     const me = G.player, st = f.st; let alpha = 1; if (f.cl && f.cl.skel && WB.drawSkelUnit) { WB.drawSkelUnit(ctx, f, G, time); return; } if (f.necForm && WB.drawDeathKing) { WB.drawDeathKing(ctx, f, G, time); return; } if (f.clone && f.clone.abs && WB.drawAbsorber) { WB.drawAbsorber(ctx, f, G, time); return; } if (f.ghost) return;
     if (st.invis > 0) alpha = (f.team === me.team) ? 0.35 : 0.05;
     if (f.vtp) alpha = 0;   // transformation en éclair (Électricité niveau 2) : le corps disparaît

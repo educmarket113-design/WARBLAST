@@ -244,7 +244,7 @@
 
   // ---------- récompenses ----------
   function applyRewards() {
-    const G = WB.G, R = G.results, s = U.save; if (U.rewardDone) return; U.rewardDone = true;
+    const G = WB.G, R = G.results, s = U.save; if (G.cfg.road) { WB.roadRewards(G); return; } if (U.rewardDone) return; U.rewardDone = true;
     const coins = R.coins + (R.win ? 20 : 5), tro = G.cfg.ranked ? (R.win ? 3 : 0) + (R.rank <= 3 ? 1 : 0) + Math.floor(R.coins / 6) : 0;
     s.coins += coins; s.trophies += tro; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     // le niveau du profil monte avec les éliminations faites dans l'intervalle du niveau en cours (les kills des niveaux précédents ne comptent plus)
@@ -292,8 +292,9 @@
     WB.drawIcon(ctx, 'coin', 216, 49, 15); text(String(G.coinsGot), 228, 50, 14, '#ffe27a', 'left', 3);
     // temps et scores
     const tl = Math.max(0, Math.ceil(G.timeLeft)), mmn = Math.floor(tl / 60), ss = tl % 60;
-    panel(W / 2 - 42, 8, 84, 32, { r: 16 }); text(mmn + ':' + (ss < 10 ? '0' : '') + ss, W / 2, 25, 20, tl <= 20 ? '#ff7a7a' : '#fff', 'center', 3);
-    if (mm.br && WB.brHud) WB.brHud(ctx, G, W, H, f);
+    if (!mm.road) { panel(W / 2 - 42, 8, 84, 32, { r: 16 }); text(mmn + ':' + (ss < 10 ? '0' : '') + ss, W / 2, 25, 20, tl <= 20 ? '#ff7a7a' : '#fff', 'center', 3); }
+    if (mm.road) { if (WB.roadHud) WB.roadHud(ctx, G, W, H, f); }
+    else if (mm.br && WB.brHud) WB.brHud(ctx, G, W, H, f);
     else if (mm.teams) {
       const n = mm.teams, w = 56, x0 = W / 2 - n * w / 2;
       for (let t = 0; t < n; t++) { panel(x0 + t * w + 2, 44, w - 4, 26, { r: 13, stroke: WB.TEAM_COLORS[t] }); text(String(G.score[t] || 0), x0 + t * w + w / 2, 58, 16, WB.TEAM_COLORS[t], 'center', 3); }
@@ -304,7 +305,7 @@
     // minicarte
     const mp = U.mini;
     if (mp) {
-      const mx = W - mp.w - 10, my = 10; panel(mx - 4, my - 4, mp.w + 8, mp.h + 8, { r: 8, fill: 'rgba(0,0,0,.6)' }); ctx.drawImage(mp.cv, mx, my); if (mm.br && WB.brMini) WB.brMini(ctx, G, mx, my, mp);
+      const mx = W - mp.w - 10, my = 10; panel(mx - 4, my - 4, mp.w + 8, mp.h + 8, { r: 8, fill: 'rgba(0,0,0,.6)' }); ctx.drawImage(mp.cv, mx, my); if (mm.br && WB.brMini) WB.brMini(ctx, G, mx, my, mp); if (mm.road && WB.roadMini) WB.roadMini(ctx, G, mx, my, mp);
       const kx = mp.w / WB.WW, ky = mp.h / WB.WH;
       for (const o of G.F) {
         if (!o.alive) continue; let col = null, r = 2.6;
@@ -435,9 +436,9 @@
     if (!G.started) { const n = Math.ceil(G.countdown); text(n > 0 ? String(n) : 'GO', W / 2, H * 0.36, 90, '#fff', 'center', 10); }
     else if (G.t < 0.8) { ctx.globalAlpha = 1 - G.t / 0.8; text('GO !', W / 2, H * 0.36, 90, '#ffd24a', 'center', 10); ctx.globalAlpha = 1; }
     if (f.thrall && f.alive && !G.over) { const th = f.thrall; panel(W / 2 - 150, H * 0.2, 300, 58, { fill: 'rgba(8,40,28,.82)', stroke: '#8affc8' }); WB.drawIcon(ctx, 'necro', W / 2 - 120, H * 0.2 + 29, 30); text(th.phase === 1 ? 'Tu es possédé' : 'Esclave pour de bon', W / 2 + 10, H * 0.2 + 18, 18, '#8affc8', 'center', 4); text(th.phase === 1 ? 'Survis ' + Math.ceil(th.t) + ' s pour te libérer' : 'Tu ne peux plus te libérer', W / 2 + 10, H * 0.2 + 40, 13, '#fff', 'center', 3); }
-    if (!f.alive && !G.over) { panel(W / 2 - 150, H * 0.3, 300, 70, { fill: 'rgba(40,6,10,.8)', stroke: '#ff6a6a' }); text('Éliminé', W / 2, H * 0.3 + 22, 26, '#ff8a8a', 'center', 5); text(G.br ? (G.br.souls.some(function (q) { return q.o === f; }) ? 'Ton âme peut être ramenée' : 'Plus de retour possible') : 'Retour dans ' + Math.max(1, Math.ceil(f.respawnT)) + ' s', W / 2, H * 0.3 + 50, 17, '#fff', 'center', 4); }
+    if (!f.alive && !G.over && !G.road) { panel(W / 2 - 150, H * 0.3, 300, 70, { fill: 'rgba(40,6,10,.8)', stroke: '#ff6a6a' }); text('Éliminé', W / 2, H * 0.3 + 22, 26, '#ff8a8a', 'center', 5); text(G.br ? (G.br.souls.some(function (q) { return q.o === f; }) ? 'Ton âme peut être ramenée' : 'Plus de retour possible') : 'Retour dans ' + Math.max(1, Math.ceil(f.respawnT)) + ' s', W / 2, H * 0.3 + 50, 17, '#fff', 'center', 4); }
     if (G.over) { text('Fin du combat', W / 2, H * 0.36, 52, '#ffd24a', 'center', 8); }
-    if (lastType === 'mouse' && G.t < 12) text('ZQSD bouger   Souris viser   Clic bombe   1 à 6 capacités   P pause', W / 2, H - 100, 14, 'rgba(255,255,255,.75)', 'center', 4);
+    if (lastType === 'mouse' && G.t < 12 && !G.road) text('ZQSD bouger   Souris viser   Clic bombe   1 à 6 capacités   P pause', W / 2, H - 100, 14, 'rgba(255,255,255,.75)', 'center', 4);
   }
 
   function pauseMenu(ctx) {
@@ -450,6 +451,7 @@
 
   function results(ctx, G, time) {
     const W = U.VW, H = U.VH, R = G.results; if (!R) return;
+    if (R.road) { WB.roadResults(ctx, G, time); return; }
     ctx.fillStyle = 'rgba(4,6,20,.78)'; ctx.fillRect(0, 0, W, H);
     const pw = Math.min(820, W - 24), x0 = W / 2 - pw / 2;
     text(R.win ? 'VICTOIRE' : 'DÉFAITE', W / 2, 46, 52, R.win ? '#ffd24a' : '#ff8a8a', 'center', 9);

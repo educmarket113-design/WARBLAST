@@ -81,7 +81,7 @@
   function defaults() {
     const chars = {};
     for (let i = 0; i < WB.CHARS.length; i++) chars[i] = { lvl: 1, xp: 0 };
-    return { v: 2, level: 1, coins: 0, trophies: 0, lvKills: 0, spec: WB.defaultSpec(), chars: chars, owned: {}, sound: true, music: true, sfxVol: 1, musVol: 0.6, duration: 240, stats: { matches: 0, kills: 0, wins: 0 }, name: 'Joueur' };
+    return { v: 2, level: 1, coins: 0, trophies: 0, lvKills: 0, spec: WB.defaultSpec(), chars: chars, owned: {}, sound: true, music: true, sfxVol: 1, musVol: 0.6, duration: 240, stats: { matches: 0, kills: 0, wins: 0 }, name: 'Joueur', road: { done: {}, unlocked: {}, arenas: {}, best: {}, freeUsed: false, pending: null } };
   }
   WB.defaultSave = defaults;
 
@@ -99,6 +99,7 @@
     r.sfxVol = Math.min(1, Math.max(0, r.sfxVol == null ? 1 : +r.sfxVol)); r.musVol = Math.min(1, Math.max(0, r.musVol == null ? 0.6 : +r.musVol)); r.music = r.music !== false;
     r.stats = Object.assign({ matches: 0, kills: 0, wins: 0 }, d.stats || {});
     r.owned = d.owned || {};
+    r.road = Object.assign({ done: {}, unlocked: {}, arenas: {}, best: {}, freeUsed: false, pending: null }, d.road || {});
     return r;
   }
 

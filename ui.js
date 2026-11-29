@@ -221,6 +221,7 @@
     const bx = Math.max(16, W / 2 - 430);
     button(bx, 80, 230, 76, { label: 'JOUER', sub: 'World Game', style: 'green', size: 32, fn: function () { U.playType = 'world'; U.go('play'); } });
     button(bx, 170, 230, 58, { label: 'ENTRE AMIS', style: 'blue', size: 24, fn: function () { U.playType = 'friends'; if (!U.friend.code) U.friend.code = 'WB-' + Math.random().toString(36).slice(2, 6).toUpperCase(); U.go('play'); } });
+    button(bx, 314, 230, 58, { label: 'ROAD GAME', sub: 'Campagne', style: 'red', size: 22, fn: function () { U.go('road'); } });
     button(bx, 242, 230, 58, { label: 'PERSONNAGE', style: 'gold', size: 24, fn: function () { U.go('char'); } });
     // boutons droite
     const rx = Math.min(W - 16 - 230, W / 2 + 200);
@@ -232,6 +233,7 @@
     drawToast();
   };
 
+  U.screens = screens; U.bg = bg; U.topBar = topBar; U.specOf = specOf; U.charLv = charLv;
   U.rewardCoins = function (n, placement) {
     WB.sdk.showRewarded(placement, function (ok) {
       if (ok) { U.save.coins += n; U.commit(); U.showToast('+' + n + ' pièces', '#ffe27a'); WB.snd.play('coin'); }
@@ -326,7 +328,7 @@
     const fr = U.playType === 'friends';
     topBar(fr ? 'Partie entre amis' : 'World Game', 'menu');
     text('Mode de jeu', X0 + 430, 76, 20, '#cfe0ff', 'center', 4);
-    WB.MODES.filter(function (m) { return !m.br; }).concat([{ id: 'br', name: 'Battle Royal', desc: 'Dernier debout', total: 10 }]).forEach(function (m, i) {
+    WB.MODES.filter(function (m) { return !m.br && !m.hidden; }).concat([{ id: 'br', name: 'Battle Royal', desc: 'Dernier debout', total: 10 }]).forEach(function (m, i) {
       const x = X0 + 10 + i * 213;
       button(x, 92, 203, 78, { style: sel.mode === m.id ? 'green' : 'dark', sel: sel.mode === m.id, fn: function () { sel.mode = m.id; WB.snd.play('click'); }, draw: function (cx, cy) {
         text(m.name, cx, cy - 16, 20, '#fff', 'center', 4); text(m.desc, cx, cy + 8, 13, '#cfe0ff', 'center', 3);

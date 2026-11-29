@@ -71,6 +71,7 @@ window.WB = window.WB || {};
     { id: 'solo', name: 'Chacun pour soi', desc: '10 combattants, aucune équipe', teams: 0, size: 1, total: 10 },
     { id: 't5', name: '2 équipes de 5', desc: '5 contre 5', teams: 2, size: 5, total: 10 },
     { id: 't3', name: '3 équipes de 3', desc: 'Trois équipes de 3', teams: 3, size: 3, total: 9 },
+    { id: 'road', road: true, hidden: true, name: 'Road Game', desc: 'Campagne', teams: 1, size: 4, total: 1 },
     { id: 'br_solo', br: true, name: 'Battle Royal Solo', desc: 'Dernier debout', teams: 0, size: 1, total: 10 },
     { id: 'br_duo', br: true, name: 'Battle Royal Duo', desc: 'Dernier duo debout', teams: 5, size: 2, total: 10 }
   ];
