@@ -46,7 +46,8 @@
     if (v === U.paused) return; U.paused = v; I.reset(); sticks.move = null;
     if (G.started) WB.sdk.msg(v ? 'gameplay_stopped' : 'gameplay_started');
   };
-  document.addEventListener('visibilitychange', function () { if (document.hidden) U.setPause(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { U.setPause(true); WB.snd && WB.snd.suspend && WB.snd.suspend(true); } else { WB.snd && WB.snd.suspend && WB.snd.suspend(false); } });
+  window.addEventListener('blur', function () { U.setPause(true); });
 
   // ---------- clavier ----------
   U.chainMode = false; U.chainSel = [];

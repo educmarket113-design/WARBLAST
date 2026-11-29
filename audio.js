@@ -13,6 +13,8 @@
     } catch (e) {}
     if (mTheme) { const t = mTheme; mTheme = null; S.music(t); }
   };
+  // onglet caché : on suspend le contexte audio, au retour on le reprend
+  S.suspend = function (v) { try { if (!S.ctx) return; if (v) S.ctx.suspend(); else S.ctx.resume(); } catch (e) {} };
   S.setEnabled = function (v) { S.on = !!v; };
   // ---------- musique de fond synthétisée (menu calme, combat rythmé) ----------
   S.musicOn = true; S.musicVol = 0.6; S.sfxVol = 1;

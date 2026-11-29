@@ -413,3 +413,28 @@ Déplacement spécial : éclair-téléportation. Phases de comportement à 66 % 
 - Personnages spéciaux (Gardien, Seigneur) non jouables : pas de spécification de capacités.
 - Partie 13 du cahier des charges coupée.
 - Pas de test sur téléphone réel.
+
+
+---
+
+## Journal de décisions et audit technique (29/11/2026)
+
+Statuts utilisés : CONFIRMÉ, À VALIDER, CONTRAINTE TECHNIQUE À VÉRIFIER (cahier des charges Road Game v1.0).
+
+### Audit technique (lot 1, fait et testé)
+- PlatformAdapter : `WB.sdk` (sdk.js) isole tous les appels Playgama Bridge. Sans SDK le jeu tourne en mode développement, sans aucune simulation (`WB.sdk.mode()` renvoie « dev (SDK absent, aucune simulation) »). Ajout : démarrage en muet si `platform.isAudioEnabled === false`.
+- Sauvegarde : version 3 (`v`, horodatage `ts`), migration des anciennes versions, choix de la plus récente entre locale et cloud, copie de secours `wb_save_v1_bak` (dernier état valide) utilisée si la principale est illisible, écriture immédiate à la fermeture ou au changement d'onglet (`WB.sdk.flush`). Statut lisible dans `WB.sdk.saveStatus` (neuve, locale, cloud, secours).
+- Pause : le jeu se met en pause quand l'onglet est caché ou que la fenêtre perd le focus ; le contexte audio est suspendu onglet caché et repris au retour.
+- Audio : volumes musique et effets séparés déjà présents ; pas de voix dans le jeu, donc pas de volume voix. Ambiances par royaume : absentes (musique unique menu/combat).
+- Tests réels : migration v1 vers v3, écriture + copie de secours, corruption de la principale (secours utilisé), tout corrompu (partie neuve sans plantage), blur en partie (pause), régression coop/réanimation/défaite/escorte (r8).
+
+### Vérification de la documentation Playgama (lot 2, sources lues le 29/11/2026)
+- Bridge SDK : modules documentés `platform`, `storage`, `payments`, `leaderboards`, `multiplayer` (bêta), `advertisement`, `player` (wiki.playgama.com/playgama/bridge-sdk/api). Hors plateforme prise en charge, y compris en local, Bridge utilise une plateforme factice qui renvoie des valeurs sûres (getting-started).
+- Achats intégrés en argent réel : disponibles sur Playgama.com depuis le SDK v1.21 (blog Playgama). Test à faire avec `payments.isSupported` ; `getPurchases()` à chaque lancement ; achats consommables à consommer. Noms exacts des méthodes d'achat et conditions (commission, pays, âge) NON lus : CONTRAINTE TECHNIQUE À VÉRIFIER avant toute boutique réelle.
+- Sauvegarde cloud : fonctionne sur Playgama.com sans configuration supplémentaire ; détails techniques non lus. La doc recommande une lecture groupée au démarrage et une écriture groupée seulement aux progressions importantes (le jeu écrit déjà après 300 ms de calme, à comparer).
+- Multijoueur : module bêta annoncé (salons temps réel, code ou lien d'invitation, match rapide, messages). Méthodes, limites et disponibilité par compte NON lues : à vérifier avant toute promesse.
+- Exigences de publication : numérotées (techniques 1.x, publicité et paiement 2.x, expérience 3.x, contenu 4.x) ; valeurs détaillées (taille, index.html, son, sauvegarde) non lues dans cette session.
+- Rappel : `isExternalLinksAllowed`, `isAuthorizationSupported`, `leaderboards.type` conditionnent l'affichage de liens, connexion et classements ; le jeu n'en affiche aucun pour l'instant.
+
+### Décisions ouvertes du cahier (section 23) : en attente du créateur
+Battle Royale (valeurs actuelles = choix provisoires de Claude), fournisseur réseau multijoueur, catalogue et prix de la boutique, niveau max du compte et courbes XP, articulation sagas / 20 niveaux, narration, direction artistique.

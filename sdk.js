@@ -23,6 +23,8 @@
         if (done) return; done = true; clearTimeout(t);
         S.ready = true;
         try { S.platformId = b.platform.id; } catch (e) {}
+        // la documentation demande de démarrer en muet si l'audio de la plateforme est coupé
+        try { if (b.platform.isAudioEnabled === false && WB.snd) WB.snd.setPlatformAudio(false); } catch (e) {}
         S.hook();
         resolve(true);
       }).catch(function (e) { if (done) return; done = true; clearTimeout(t); console.warn('[Warblast] Échec init SDK', e); resolve(false); });
@@ -52,6 +54,8 @@
     } catch (e) { console.warn(e); }
   };
 
+  // vrai seulement si le vrai SDK s'est initialisé ; en test local le jeu l'indique clairement au lieu de simuler
+  S.mode = function () { return S.ready ? 'playgama:' + S.platformId : 'dev (SDK absent, aucune simulation)'; };
   S.msg = function (name) { try { if (S.ready) S.bridge.platform.sendMessage(name); } catch (e) {} };
 
   S.rewardedSupported = function () { try { return !!(S.ready && S.bridge.advertisement.isRewardedSupported); } catch (e) { return false; } };
@@ -81,7 +85,7 @@
   function defaults() {
     const chars = {};
     for (let i = 0; i < WB.CHARS.length; i++) chars[i] = { lvl: 1, xp: 0 };
-    return { v: 2, level: 1, coins: 0, trophies: 0, lvKills: 0, spec: WB.defaultSpec(), chars: chars, owned: {}, sound: true, music: true, sfxVol: 1, musVol: 0.6, duration: 240, stats: { matches: 0, kills: 0, wins: 0 }, name: 'Joueur', road: { done: {}, unlocked: {}, arenas: {}, best: {}, freeUsed: false, pending: null } };
+    return { v: 3, ts: 0, level: 1, coins: 0, trophies: 0, lvKills: 0, spec: WB.defaultSpec(), chars: chars, owned: {}, sound: true, music: true, sfxVol: 1, musVol: 0.6, duration: 240, stats: { matches: 0, kills: 0, wins: 0 }, name: 'Joueur', road: { done: {}, unlocked: {}, arenas: {}, best: {}, freeUsed: false, pending: null } };
   }
   WB.defaultSave = defaults;
 
@@ -103,31 +107,69 @@
     return r;
   }
 
+  // Version courante du format de sauvegarde. Chaque ancienne version passe par migrate().
+  const SAVE_VERSION = 3;
+  WB.SAVE_VERSION = SAVE_VERSION;
+  const KEY_BAK = KEY + '_bak';
+  S.saveStatus = 'neuve'; // neuve | locale | cloud | secours (copie de secours utilisée après corruption)
+
+  // v1 -> v2 : niveau du profil repris du meilleur personnage (déjà géré par merge) ; v2 -> v3 : ajout de ts et du bloc road.
+  function migrate(d) {
+    if (!d || typeof d !== 'object') return null;
+    const v = +d.v || 1;
+    if (v > SAVE_VERSION) return d; // sauvegarde plus récente que le jeu : on n'y touche pas
+    if (v < 3) { d.road = d.road || {}; d.ts = +d.ts || 0; }
+    d.v = SAVE_VERSION;
+    return d;
+  }
+  function parse(v) {
+    try { const d = typeof v === 'string' ? JSON.parse(v) : v; return (d && typeof d === 'object' && !Array.isArray(d)) ? d : null; } catch (e) { return null; }
+  }
+  function readLocal(key) { try { return parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
   S.load = function () {
     return new Promise(function (resolve) {
-      let local = null;
-      try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      const localRaw = readLocal(KEY), bak = readLocal(KEY_BAK);
+      function pick(cloud) {
+        // on garde la plus récente des sauvegardes valides (horodatage ts) ; la copie de secours sert si les deux principales sont illisibles
+        const c = migrate(cloud), l = migrate(localRaw);
+        let best = null, src = 'neuve';
+        if (c && l) { best = (+l.ts || 0) > (+c.ts || 0) ? l : c; src = best === l ? 'locale' : 'cloud'; }
+        else if (c) { best = c; src = 'cloud'; }
+        else if (l) { best = l; src = 'locale'; }
+        else if (bak) { best = migrate(bak); src = 'secours'; console.warn('[Warblast] Sauvegarde principale illisible : copie de secours utilisée.'); }
+        S.saveStatus = src;
+        resolve(merge(best));
+      }
       if (S.ready) {
         try {
-          S.bridge.storage.get(KEY).then(function (v) {
-            let d = null;
-            try { d = typeof v === 'string' ? JSON.parse(v) : v; } catch (e) {}
-            resolve(merge(d || local));
-          }).catch(function () { resolve(merge(local)); });
+          S.bridge.storage.get(KEY).then(function (v) { pick(parse(v)); }).catch(function () { pick(null); });
           return;
         } catch (e) {}
       }
-      resolve(merge(local));
+      pick(null);
     });
   };
 
-  let saveTimer = null;
+  let saveTimer = null, pendingData = null;
+  function writeNow() {
+    if (!pendingData) return;
+    const data = pendingData; pendingData = null; clearTimeout(saveTimer); saveTimer = null;
+    let s; try { data.v = SAVE_VERSION; data.ts = Date.now(); s = JSON.stringify(data); } catch (e) { return; }
+    try {
+      const prev = localStorage.getItem(KEY);
+      if (prev && parse(prev)) localStorage.setItem(KEY_BAK, prev); // copie de secours = dernier état valide
+      localStorage.setItem(KEY, s);
+    } catch (e) {}
+    if (S.ready) { try { S.bridge.storage.set(KEY, s); } catch (e) {} }
+  }
   S.save = function (data) {
+    pendingData = data;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () {
-      const s = JSON.stringify(data);
-      try { localStorage.setItem(KEY, s); } catch (e) {}
-      if (S.ready) { try { S.bridge.storage.set(KEY, s); } catch (e) {} }
-    }, 300);
+    saveTimer = setTimeout(writeNow, 300);
   };
+  // écriture immédiate quand la page se cache ou se ferme, pour ne rien perdre
+  S.flush = writeNow;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) writeNow(); });
+  window.addEventListener('pagehide', writeNow);
 })(window.WB);
