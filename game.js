@@ -93,7 +93,7 @@
     G.visibleTo = function (f, t) { if (t.st.invis > 0 && dist(f, t) > 80) return false; if (G.roomBlock(f, t)) return false; return W.los(f.x, f.y, t.x, t.y); };
     G.nearest = function (f, maxD) {
       let best = null, bd = maxD || 1e9;
-      for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; const d = dist(f, t); if (d < bd && G.visibleTo(f, t)) { bd = d; best = t; } }
+      for (const t of G.F) { if (!t.alive || t.team === f.team || t.noAim || (t.st.jump || t.ghost)) continue; const d = dist(f, t); if (d < bd && G.visibleTo(f, t)) { bd = d; best = t; } }
       return best;
     };
     G.autoAim = function (f, ab) {

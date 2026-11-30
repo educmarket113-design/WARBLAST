@@ -463,5 +463,27 @@ Cahier de mission « Refonte majeure du Road Game, de la difficulté, des boss e
 ### Direction artistique
 - Seigneur de la Foudre et Gardien des Tempêtes redessinés en anatomie ronde : corps rond, mains rondes et pieds ronds rattachés au corps, armes et couronne en accessoires, réactions aux coups (yeux plissés, recul), étourdissement (étoiles), charge en boule, animation de phase.
 
-### Reste à faire (lots suivants, non commencés)
-Arènes plus complexes (chemins multiples, obstacles destructibles, zones secrètes, événements), redessin en anatomie ronde des 5 sbires, musique de boss et changements d'ambiance, les 19 autres boss à partir des concepts.
+### Reste à faire après le lot A
+Voir le lot B ci-dessous.
+
+---
+
+## Refonte majeure du Road Game, lot B (30/11/2026)
+
+### B1 : arènes du niveau 1 plus riches (`roadmap.js`, `roadevt.js`, `roadfoe.js`)
+- Village : ruelle nord qui relie deux couloirs (chemin alternatif), deux caches secrètes (nord et sud). Prison : cellule secrète. Palais : chambre secrète.
+- Barricades destructibles (classe `crate`, 70 PV) : elles bloquent vraiment le passage, le tir automatique les ignore, elles donnent des pièces et parfois un cœur. 7 au village, 2 à la prison, 2 au palais.
+- Embuscades déclenchées une seule fois (bannière EMBUSCADE), vagues d'élites (PV x1,9, dégâts x1,3, anneau doré) au village et au palais.
+- Pylônes électriques : cycle de 4,6 s (calme, avertissement clignotant, décharge), 9 dégâts et ralentissement, uniquement pendant la décharge et seulement pour le groupe.
+- Non fait : la salle du hall du niveau 1 n'a pas d'événements supplémentaires.
+
+### B2 : sbires en anatomie ronde (`roaddraw.js`)
+- Soldat, archer, brute, mage et garde redessinés : corps rond, mains rondes et pieds ronds rattachés, visage lisible. Plus de bâton ni de rectangles articulés (le mage tient un orbe, l'archer tire la corde avec une main).
+- Animations conservées et reliées à la logique : marche (pieds alternés, rebond), préparation (écrasement du corps, main levée, arc tendu, orbe qui grossit), frappe, bouclier du garde qui flashe. Les hitbox ne changent pas.
+
+### B3 : musique de boss (`audio.js`, `road.js`)
+- Trois thèmes synthétisés : `mini` (tendu, 150 bpm), `boss` (lourd, 160 bpm, mode mineur), `boss2` (frénétique, 176 bpm, déclenché aux phases 2 et 3). Retour au thème de combat à la mort du boss.
+- Vérifié : la séquence de thèmes change bien (battle, boss, boss2, battle, mini) sans erreur. Non vérifié à l'oreille : le rendu sonore n'a pas pu être écouté ici.
+
+### Tests du lot B
+Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c, performance, actes 1 à 3 en solo (victoire), coop, réanimation, défaite, régressions anciennes : tous passés. Limites : pas de test sur vrai téléphone, pas de multijoueur réel, 19 boss suprêmes restants non construits, niveau 2 en attente de ta validation.

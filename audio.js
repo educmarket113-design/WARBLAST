@@ -20,7 +20,11 @@
   S.musicOn = true; S.musicVol = 0.6; S.sfxVol = 1;
   const THEMES = {
     menu:   { bpm: 84,  roots: [220, 174.6, 261.6, 196], third: [3, 4, 4, 4], arp: [0, 7, 12, 7, 15, 12, 7, 12], lead: 'triangle', bass: 'sine', beat: false },
-    battle: { bpm: 138, roots: [220, 220, 174.6, 196], third: [3, 3, 4, 4], arp: [0, 12, 7, 12, 0, 15, 7, 19], lead: 'square', bass: 'sawtooth', beat: true }
+    battle: { bpm: 138, roots: [220, 220, 174.6, 196], third: [3, 3, 4, 4], arp: [0, 12, 7, 12, 0, 15, 7, 19], lead: 'square', bass: 'sawtooth', beat: true },
+    // thèmes de combat spéciaux du Road Game : mini-boss (tendu), boss phase 1 (lourd), boss phases 2-3 (frénétique)
+    mini:   { bpm: 150, roots: [196, 196, 174.6, 185], third: [3, 3, 3, 3], arp: [0, 7, 0, 12, 3, 12, 7, 15], lead: 'square', bass: 'sawtooth', beat: true, drive: true },
+    boss:   { bpm: 160, roots: [146.8, 146.8, 130.8, 138.6], third: [3, 3, 3, 3], arp: [0, 7, 12, 7, 0, 15, 12, 19], lead: 'sawtooth', bass: 'sawtooth', beat: true, drive: true },
+    boss2:  { bpm: 176, roots: [146.8, 138.6, 130.8, 123.5], third: [3, 3, 3, 3], arp: [0, 12, 7, 15, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true }
   };
   let mTheme = null, mNext = 0, mStep = 0, mTimer = null, mGain = null;
   const hz = (root, semi) => root * Math.pow(2, semi / 12);
@@ -33,13 +37,14 @@
     if (!S.ctx || !mTheme) return;
     if (mGain) mGain.gain.value = (S.musicOn && S.platformOn && !S.adMute) ? 0.32 * S.musicVol : 0;
     if (!S.musicOn || !S.platformOn || S.adMute || S.ctx.state !== 'running') { mNext = S.ctx.currentTime + 0.1; return; }
-    const th = THEMES[mTheme], spb = 60 / th.bpm / 2;
+    const th = THEMES[mTheme] || THEMES.battle, spb = 60 / th.bpm / 2;
     if (mNext < S.ctx.currentTime) mNext = S.ctx.currentTime + 0.05;
     while (mNext < S.ctx.currentTime + 0.6) {
       const bar = Math.floor(mStep / 8) % th.roots.length, st = mStep % 8, root = th.roots[bar], third = th.third[bar];
       const semi = th.arp[st], sm = semi === 15 ? third + 12 : semi;
       mNote(hz(root * 2, sm), mNext, spb * 1.6, th.lead, 0.07);
       if (st === 0 || st === 4) mNote(root / 2, mNext, spb * 3.2, th.bass, th.beat ? 0.16 : 0.2);
+      else if (th.drive && st % 2 === 0) mNote(root / 2, mNext, spb * 0.8, th.bass, 0.1);   // pulsation de basse des combats de boss
       if (th.beat && S.noiseBuf) { const src = S.ctx.createBufferSource(), f = S.ctx.createBiquadFilter(), g = S.ctx.createGain(); src.buffer = S.noiseBuf; f.type = st % 2 ? 'highpass' : 'lowpass'; f.frequency.value = st % 2 ? 7000 : 400; g.gain.setValueAtTime(st % 2 ? 0.06 : 0.22, mNext); g.gain.exponentialRampToValueAtTime(0.0001, mNext + (st % 2 ? 0.05 : 0.12)); src.connect(f); f.connect(g); g.connect(mGain); src.start(mNext); src.stop(mNext + 0.15); }
       mNext += spb; mStep++;
     }

@@ -32,7 +32,7 @@ window.WB = window.WB || {};
     const W = G.world; o = o || {};
     for (const e of list) { const p = W.nearFloor(e[1] * TS + TS / 2, e[2] * TS + TS / 2, 2); WB.roadSpawn(G, e[0], p.x, p.y, Object.assign({ group: group, alert: !!o.alert }, e[3] || {})); }
   }
-  const foesOf = (G, grp) => G.road.foes.filter(f => f.alive && f.road.cls !== 'gen' && (grp == null || f.road.group === grp));
+  const foesOf = (G, grp) => G.road.foes.filter(f => f.alive && f.road.cls !== 'gen' && f.road.cls !== 'crate' && (grp == null || f.road.group === grp));
   const extra = G => (G.road.party > 2 ? 1 : 0);
   function say(R, who, txt, dur) { R.dlg.push({ who: who, txt: txt, t: 0, dur: dur || (2.6 + txt.length * 0.045) }); }
   function banner(R, txt, sub) { R.banner = { txt: txt, sub: sub || '', t: 0, dur: 3.4 }; }
@@ -144,6 +144,7 @@ window.WB = window.WB || {};
       else if (c === 'npc') { R.npcDead = true; R.fail = 'Le prisonnier est tombé.'; }
     };
     const mk = ACTS[cfg.map]; R.steps = mk(G, R, W); R.actDef = cfg.map;
+    if (WB.roadEvents && cfg.act !== 'mini') WB.roadEvents(G, R, W);
     G.finish = function () { roadFinish(G); };
     if (cfg.act === 'mini') { R.steps = [{ txt: 'Terrasse le Gardien des Tempêtes', marks: () => R.boss ? [R.boss] : [], init() { spawnMini(G, 52, 22, cfg.tier || 3); }, upd() { return R.miniDead; } }]; R.steps.forEach(s => { s.last = true; }); }
     G.cam.x = G.player.x; G.cam.y = G.player.y; R.nextStep = () => nextStep(G);
@@ -181,6 +182,11 @@ window.WB = window.WB || {};
     R.banner && (R.banner.t += dt) > R.banner.dur && (R.banner = null);
     R.objFlash = Math.max(0, (R.objFlash || 0) - dt);
     if (R.dlg.length) { const d = R.dlg[0]; d.t += dt; if (d.t > d.dur) R.dlg.shift(); }
+    if (WB.roadEvtUpdate) WB.roadEvtUpdate(G, R, dt);
+    // musique : thème tendu pour le mini-boss, lourd pour le boss, frénétique à partir de sa phase 2 ; retour au thème de combat ensuite
+    { const bf = R.boss && R.boss.alive ? R.boss : null, c = bf && bf.road.cls;
+      const th = !bf ? 'battle' : c === 'gardien' ? 'mini' : c === 'seigneur' ? ((bf.road.phase || 1) >= 2 ? 'boss2' : 'boss') : 'battle';
+      if (WB.snd && R.musicTh !== th) { R.musicTh = th; try { WB.snd.music(th); } catch (e) {} } }
     // coffres secrets
     for (const o of R.objs) if (o.type === 'chest' && !o.open && nearPt(G, o, 55)) { o.open = true; R.stats.secrets++; G.sfx('chest'); G.fx('burst', o.x, o.y, { col: '#ffd24a', n: 22, life: 0.7 }); for (let i = 0; i < 6; i++) G.addPickup({ kind: 'coin', x: o.x + rnd(-30, 30), y: o.y + rnd(-30, 30), noPick: G.t + 0.3 }); G.addPickup({ kind: 'heart', x: o.x, y: o.y + 26, noPick: G.t + 0.4 }); banner(R, 'SECRET TROUVÉ', R.stats.secrets + ' secret(s)'); }
     // réanimation
@@ -200,7 +206,7 @@ window.WB = window.WB || {};
   // ---------- IA des alliés : relever, suivre ----------
   WB.roadAllyAI = function (f, dt) {
     const G = WB.G, R = G.road; if (!R || R.freeze || !G.started || !f.alive) return false;
-    const foe = R.foes.some(o => o.alive && o.road.cls !== 'gen' && dist(o, f) < 330);
+    const foe = R.foes.some(o => o.alive && o.road.cls !== 'gen' && o.road.cls !== 'crate' && dist(o, f) < 330);
     const dn = G.F.filter(p => p.team === 0 && !p.alive && (p.kind === 'player' || p.kind === 'bot'));
     let tgt = null;
     if (dn.length && !foe) { let b = 1e9; for (const d of dn) { const q = dist(d, f); if (q < b) { b = q; tgt = d; } } if (b < 60) { f.want.x = f.want.y = 0; return true; } }

@@ -24,70 +24,106 @@ window.WB = window.WB || {};
   // ---------- les corps ----------
   // o : dir (+1/-1), walk, anim (0..1 préparation), act (>0 pendant la frappe), hurt, flash, alpha, t, spark, shielded, tier, float, glow, dead (0..1), spawn (0..1)
   const BODY = {};
+  // ---------- sbires : anatomie ronde WARBLAST (corps rond, mains et pieds rattachés, pas de bâtons) ----------
+  function eyes(ctx, d, y, w, h, col, gl) {   // visière sombre + deux yeux lumineux qui regardent vers d
+    ctx.fillStyle = '#080b14'; ctx.beginPath(); ctx.ellipse(d * 2, y, w, h, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(d * 2 - w * 0.4, y, w * 0.22, h * 0.5, 0, 0, TAU); ctx.ellipse(d * 2 + w * 0.4, y, w * 0.22, h * 0.5, 0, 0, TAU); ctx.fill();
+    if (gl) glow(ctx, d * 2, y, w * 1.5, GB, 0.45);
+  }
+  function stepFeet(ctx, o, fx, fy, rx, ry, col, cap) {   // deux pieds ronds qui alternent, petit rebond du corps géré par l'appelant
+    const s = Math.sin(o.walk), mv = o.moving ? 1 : 0;
+    foot(ctx, -fx, fy + (mv ? Math.max(0, s) * -3 : 0), rx, ry, col, '#0a0d15', cap);
+    foot(ctx, fx, fy + (mv ? Math.max(0, -s) * -3 : 0), rx, ry, col, '#0a0d15', cap);
+  }
   BODY.soldier = function (ctx, o) {
-    const d = o.dir, sw = Math.sin(o.walk) * 4, wind = o.anim, act = o.act > 0 ? 1 : 0;
-    ctx.fillStyle = C.dark; rr(ctx, -9, 6 + (sw > 0 ? 0 : 1), 7, 13, 2); ctx.fill(); rr(ctx, 2, 6 + (sw > 0 ? 1 : 0), 7, 13, 2); ctx.fill();
-    ctx.fillStyle = C.steel; rr(ctx, -13, -12, 26, 22, 6); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = C.blue; ctx.fillRect(-3, -9, 6, 15); glow(ctx, 0, -2, 9, GB, 0.7);
-    // bras du côté de l'arme : lève pendant la préparation, frappe ensuite
-    ctx.save(); ctx.translate(d * 13, -8); ctx.rotate(d * (-0.4 - wind * 2.0 + act * 2.6)); ctx.fillStyle = C.steel2; rr(ctx, -4, 0, 8, 17, 3); ctx.fill(); ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.strokeRect(-4.5, 4, 9, 4); ctx.restore();
-    ctx.save(); ctx.translate(-d * 13, -8); ctx.rotate(-d * (0.2 + sw * 0.05)); ctx.fillStyle = C.steel2; rr(ctx, -4, 0, 8, 17, 3); ctx.fill(); ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.strokeRect(-4.5, 4, 9, 4); ctx.restore();
-    ctx.fillStyle = '#3a455c'; rr(ctx, -10, -27, 20, 18, 7); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#0a0e17'; ctx.fillRect(-8, -20, 16, 6); ctx.fillStyle = '#8fe6ff'; ctx.fillRect(-7, -19, 5, 3); ctx.fillRect(2, -19, 5, 3); glow(ctx, 0, -17, 14, GB, 0.5);
-    if (wind > 0.2 || act) { ctx.save(); ctx.translate(d * 24, -16 + (act ? 14 : 0)); arcs(ctx, 0, 0, 16, 2, o.t, 1.4); ctx.restore(); }
+    const d = o.dir, wind = o.anim, act = o.act > 0 ? 1 : 0, bob = o.moving ? Math.abs(Math.sin(o.walk)) * -2 : Math.sin(o.t * 2.2) * 0.8;
+    stepFeet(ctx, o, 8, 14, 7, 5, C.steel, C.blue);
+    ctx.save(); ctx.translate(0, -3 + bob); ctx.scale(1 + wind * 0.04, 1 - wind * 0.05 + act * 0.05);
+    ball(ctx, 16, 15, '#6d7da0', C.steel, '#0d111b', 3);
+    ctx.fillStyle = C.blue; ctx.beginPath(); ctx.ellipse(0, 9, 8, 3, 0, 0, Math.PI); ctx.fill(); glow(ctx, 0, 8, 10, GB, 0.5);   // ceinture lumineuse
+    ctx.fillStyle = '#3a455c'; ctx.beginPath(); ctx.ellipse(0, -9, 13, 8, 0, Math.PI, TAU); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.4; ctx.stroke();   // casque
+    eyes(ctx, d, -4, 9, 4.6, '#8fe6ff', true);
+    ctx.restore();
+    // main libre (balancier) et main d'attaque : se lève pendant la préparation puis frappe
+    mitt(ctx, -d * 17, 0 + Math.sin(o.walk) * 2 * (o.moving ? 1 : 0), 6, C.steel2, '#0d111b', -d, C.blue);
+    const hx = d * (17 + act * 9), hy = -2 - wind * 14 + act * 16;
+    mitt(ctx, hx, hy, 7, C.steel2, '#0d111b', d, C.blue);
+    if (wind > 0.2 || act) { ctx.save(); ctx.translate(hx + d * 8, hy); arcs(ctx, 0, 0, 16, 2, o.t, 1.4); ctx.restore(); }
   };
   BODY.archer = function (ctx, o) {
-    const d = o.dir, sw = Math.sin(o.walk) * 3, ch = o.anim;
-    ctx.fillStyle = '#10141f'; rr(ctx, -6, 8 + (sw > 0 ? 0 : 1), 5, 14, 2); ctx.fill(); rr(ctx, 1, 8 + (sw > 0 ? 1 : 0), 5, 14, 2); ctx.fill();
-    ctx.fillStyle = '#1f2433'; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(13, 14); ctx.lineTo(-13, 14); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#0a0d15'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = C.blue; ctx.fillRect(-1.5, -9, 3, 20);
-    ctx.fillStyle = '#242a3c'; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(0, -34); ctx.lineTo(9, -12); ctx.quadraticCurveTo(0, -6, -9, -12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.ellipse(0, -19, 6, 7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#9fe8ff'; ctx.fillRect(-4, -20, 3, 2.4); ctx.fillRect(1, -20, 3, 2.4); glow(ctx, 0, -19, 12, GB, 0.5);
-    // arc énergétique
-    ctx.save(); ctx.translate(d * 15, -4); ctx.strokeStyle = C.ice; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-d * 4, 0, 19, d > 0 ? -1.2 : Math.PI - 1.2 + 0.4, d > 0 ? 1.2 : Math.PI + 1.2 - 0.4 + 0.0); ctx.stroke();
+    const d = o.dir, ch = o.anim, bob = o.moving ? Math.abs(Math.sin(o.walk)) * -2 : Math.sin(o.t * 2.6) * 0.7;
+    stepFeet(ctx, o, 6, 13, 5.5, 4.2, '#10141f', null);
+    ctx.save(); ctx.translate(0, -4 + bob);
+    ball(ctx, 13, 13, '#46506f', '#1f2433', '#0a0d15', 3);
+    // capuche pointue arrondie
+    ctx.fillStyle = '#242a3c'; ctx.beginPath(); ctx.moveTo(-12, -4); ctx.quadraticCurveTo(-8, -20, 0, -23); ctx.quadraticCurveTo(8, -20, 12, -4); ctx.quadraticCurveTo(0, -10, -12, -4); ctx.fill(); ctx.strokeStyle = '#0a0d15'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.ellipse(d * 1.5, -1, 8, 6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#9fe8ff'; ctx.beginPath(); ctx.arc(d * 1.5 - 3, -1, 1.9, 0, TAU); ctx.arc(d * 1.5 + 3, -1, 1.9, 0, TAU); ctx.fill(); glow(ctx, d * 1.5, -1, 11, GB, 0.5);
+    ctx.fillStyle = C.blue; ctx.fillRect(-1.5, 7, 3, 5);
+    ctx.restore();
+    // arc énergétique tenu à bout de bras, corde tirée par l'autre main
+    ctx.save(); ctx.translate(d * 20, -5); ctx.strokeStyle = C.ice; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-d * 4, 0, 19, d > 0 ? -1.2 : Math.PI - 1.2 + 0.4, d > 0 ? 1.2 : Math.PI + 1.2 - 0.4); ctx.stroke();
     glow(ctx, 0, 0, 24, GB, 0.25 + ch * 0.4);
-    const pull = ch * 10; ctx.strokeStyle = 'rgba(200,235,255,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-d * 4 + d * 3, -17); ctx.lineTo(-d * (6 + pull), 0); ctx.lineTo(-d * 4 + d * 3, 17); ctx.stroke();
+    const pull = ch * 10; ctx.strokeStyle = 'rgba(200,235,255,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-d * 1, -17); ctx.lineTo(-d * (6 + pull), 0); ctx.lineTo(-d * 1, 17); ctx.stroke();
     if (ch > 0.05) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-d * (6 + pull), 0); ctx.lineTo(d * 20, 0); ctx.stroke(); glow(ctx, d * 20, 0, 10, GW, 0.5 + ch * 0.4); }
+    mitt(ctx, 0, 0, 5.5, '#46506f', '#0a0d15', d, null);            // main avant sur l'arc
+    mitt(ctx, -d * (6 + pull), 0, 5, '#46506f', '#0a0d15', d, null);   // main qui tire la corde
     ctx.restore();
   };
   BODY.brute = function (ctx, o) {
-    const sw = Math.sin(o.walk) * 3, w = o.anim, act = o.act > 0;
-    ctx.fillStyle = C.dark; rr(ctx, -14, 6 + (sw > 0 ? 0 : 2), 11, 14, 3); ctx.fill(); rr(ctx, 3, 6 + (sw > 0 ? 2 : 0), 11, 14, 3); ctx.fill();
-    ctx.fillStyle = '#39425a'; rr(ctx, -22, -14, 44, 28, 9); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = '#4a5572'; ctx.beginPath(); ctx.arc(-22, -12, 11, 0, TAU); ctx.arc(22, -12, 11, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.blue; ctx.fillRect(-6, -9, 12, 3); ctx.fillRect(-6, -2, 12, 3); glow(ctx, 0, 0, 14, GB, 0.5);
-    const fy = 10 - w * 34 + (act ? 40 : 0);   // les poings montent puis s'abattent
-    for (const sd of [-1, 1]) { ctx.strokeStyle = '#2b3347'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sd * 22, -10); ctx.lineTo(sd * (26 - w * 4), fy); ctx.stroke(); ctx.fillStyle = '#556182'; ctx.beginPath(); ctx.arc(sd * (26 - w * 4), fy, 11, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2; ctx.stroke(); glow(ctx, sd * (26 - w * 4), fy, 18, GB, 0.35 + w * 0.5); if (w > 0.3) { ctx.save(); ctx.translate(sd * (26 - w * 4), fy); arcs(ctx, 0, 0, 16, 2, o.t, 1.5); ctx.restore(); } }
-    ctx.fillStyle = '#323b52'; rr(ctx, -11, -30, 22, 19, 7); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#06080e'; ctx.fillRect(-8, -24, 16, 5); ctx.fillStyle = '#9fe8ff'; ctx.fillRect(-7, -23, 5, 3); ctx.fillRect(2, -23, 5, 3);
+    const w = o.anim, act = o.act > 0, bob = o.moving ? Math.abs(Math.sin(o.walk)) * -2.5 : Math.sin(o.t * 1.8) * 1;
+    stepFeet(ctx, o, 13, 17, 11, 7, C.dark, C.blue);
+    ctx.save(); ctx.translate(0, -2 + bob); ctx.scale(1 + w * 0.05, 1 - w * 0.06 + (act ? 0.08 : 0));
+    ball(ctx, 25, 23, '#6a7698', '#39425a', '#0d111b', 3.4);
+    ctx.fillStyle = '#4a5572'; ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(-21, -12, 10, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(21, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();   // épaulières
+    ctx.fillStyle = C.blue; ctx.beginPath(); ctx.ellipse(0, 6, 10, 6, 0, 0, TAU); ctx.fill(); glow(ctx, 0, 6, 17, GB, 0.5);   // noyau du torse
+    ctx.fillStyle = '#323b52'; ctx.beginPath(); ctx.ellipse(0, -13, 17, 8, 0, Math.PI, TAU); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.4; ctx.stroke();   // casque bas
+    eyes(ctx, 0, -8, 12, 5, '#9fe8ff', true);
+    ctx.restore();
+    const fy = 6 - w * 34 + (act ? 44 : 0);   // les poings montent puis s'abattent
+    for (const sd of [-1, 1]) { const fx = sd * (30 - w * 5 - (act ? 3 : 0)); mitt(ctx, fx, fy, 12, '#556182', '#0d111b', sd, C.blue); glow(ctx, fx, fy, 20, GB, 0.3 + w * 0.5); if (w > 0.3) { ctx.save(); ctx.translate(fx, fy); arcs(ctx, 0, 0, 17, 2, o.t, 1.5); ctx.restore(); } }
   };
   BODY.mage = function (ctx, o) {
-    const d = o.dir, w = o.anim;
-    ctx.fillStyle = '#171a36'; ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(8, -14); ctx.lineTo(18, 20); ctx.quadraticCurveTo(0, 25, -18, 20); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#080a18'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = C.vio; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-17, 18); ctx.quadraticCurveTo(0, 23, 17, 18); ctx.stroke();
-    ctx.fillStyle = '#1f2347'; ctx.beginPath(); ctx.moveTo(-11, -12); ctx.lineTo(0, -35); ctx.lineTo(11, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#c8cde0'; ctx.beginPath(); ctx.ellipse(0, -19, 6.5, 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7fd0ff'; ctx.fillRect(-4.5, -21, 3, 2); ctx.fillRect(1.5, -21, 3, 2); glow(ctx, 0, -20, 10, GB, 0.5);
-    // bâton métallique + noyau flottant
-    ctx.save(); ctx.translate(d * 20, 0); ctx.strokeStyle = '#6b7590'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -28 - w * 6); ctx.stroke();
-    ctx.strokeStyle = '#9aa5c2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -34 - w * 6, 7, 0.4, Math.PI * 2 - 0.4); ctx.stroke();
-    const cy = -34 - w * 6 + Math.sin(o.t * 3) * 2.5; glow(ctx, 0, cy, 16 + w * 12, GB, 0.5 + w * 0.4); ctx.fillStyle = '#e6f8ff'; ctx.beginPath(); ctx.arc(0, cy, 4 + w * 2, 0, TAU); ctx.fill();
-    if (w > 0.1) arcs(ctx, 0, cy, 14 + w * 14, 2, o.t, 1.4);
+    const d = o.dir, w = o.anim, hov = Math.sin(o.t * 3) * 1.6;   // le mage flotte légèrement
+    ctx.save(); ctx.translate(0, hov);
+    foot(ctx, -5, 17 - (o.moving ? Math.max(0, Math.sin(o.walk)) * 2 : 0), 5, 3.6, '#1a1d3a', '#080a18', C.vio); foot(ctx, 5, 17 - (o.moving ? Math.max(0, -Math.sin(o.walk)) * 2 : 0), 5, 3.6, '#1a1d3a', '#080a18', C.vio);
+    ctx.save(); ctx.translate(0, -2); ctx.scale(1 + w * 0.03, 1 - w * 0.03);
+    ball(ctx, 15, 15, '#3a3f78', '#171a36', '#080a18', 3);
+    ctx.strokeStyle = C.vio; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11.5, 0.35, Math.PI - 0.35); ctx.stroke();   // liseré de robe
+    // visage clair sous un chapeau pointu
+    ctx.fillStyle = '#c8cde0'; ctx.strokeStyle = '#080a18'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(d * 1.5, -3, 8.5, 7, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.arc(d * 1.5 - 3.2, -3.5, 1.9, 0, TAU); ctx.arc(d * 1.5 + 3.2, -3.5, 1.9, 0, TAU); ctx.fill(); glow(ctx, d * 1.5, -3.5, 11, GB, 0.5);
+    ctx.fillStyle = '#1f2347'; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.quadraticCurveTo(0, -13, 14, -8); ctx.lineTo(4, -30 - w * 3); ctx.quadraticCurveTo(-2, -20, -14, -8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.vio; ctx.fillRect(-12, -10, 24, 2.4);
+    ctx.restore();
+    // main tenant l'orbe de magie (plus de bâton) : l'orbe grossit pendant la charge
+    const hx = d * 21, hy = -3 - w * 6;
+    mitt(ctx, hx, hy, 5.5, '#3a3f78', '#080a18', d, C.vio);
+    const cy = hy - 14 - w * 4 + Math.sin(o.t * 3) * 2; glow(ctx, hx, cy, 16 + w * 12, GB, 0.5 + w * 0.4); ctx.fillStyle = '#e6f8ff'; ctx.beginPath(); ctx.arc(hx, cy, 4.5 + w * 2.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,215,255,.6)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(hx, cy, 8 + w * 3, o.t * 2, o.t * 2 + 4); ctx.stroke();
+    if (w > 0.1) { ctx.save(); ctx.translate(hx, cy); arcs(ctx, 0, 0, 14 + w * 14, 2, o.t, 1.4); ctx.restore(); }
+    mitt(ctx, -d * 16, 2, 5, '#3a3f78', '#080a18', -d, C.vio);
     ctx.restore();
   };
   BODY.guard = function (ctx, o) {
-    const d = o.dir, sw = Math.sin(o.walk) * 2.5;
-    ctx.fillStyle = C.dark; rr(ctx, -10, 8 + (sw > 0 ? 0 : 1), 8, 14, 3); ctx.fill(); rr(ctx, 2, 8 + (sw > 0 ? 1 : 0), 8, 14, 3); ctx.fill();
-    ctx.fillStyle = '#4a5470'; rr(ctx, -16, -16, 32, 28, 7); ctx.fill(); ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.fillStyle = '#5c688a'; ctx.beginPath(); ctx.arc(-17, -13, 9, 0, TAU); ctx.arc(17, -13, 9, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = C.blue; ctx.fillRect(-2.5, -12, 5, 18);
-    ctx.fillStyle = '#3d4763'; rr(ctx, -13, -34, 26, 22, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#6a7699'; ctx.fillRect(-2, -40, 4, 14); ctx.fillRect(-6, -38, 12, 4);
-    ctx.fillStyle = '#05070c'; ctx.fillRect(-9, -26, 18, 6); ctx.fillStyle = '#9fe8ff'; ctx.fillRect(-8, -25, 6, 4); ctx.fillRect(2, -25, 6, 4);
-    // bouclier énergétique tourné vers l'ennemi
-    ctx.save(); ctx.translate(d * 24, -2); const sp = o.spark > 0 ? 1 : 0;
-    ctx.fillStyle = 'rgba(70,170,255,' + (0.28 + sp * 0.3) + ')'; rr(ctx, -9, -26, 18, 52, 8); ctx.fill(); ctx.strokeStyle = sp ? '#fff' : C.ice; ctx.lineWidth = 2.4; ctx.stroke();
+    const d = o.dir, sp = o.spark > 0 ? 1 : 0, bob = o.moving ? Math.abs(Math.sin(o.walk)) * -1.6 : Math.sin(o.t * 1.6) * 0.8;
+    stepFeet(ctx, o, 10, 16, 9, 6, C.dark, C.blue);
+    ctx.save(); ctx.translate(0, -3 + bob);
+    ball(ctx, 21, 19, '#7a86a8', '#4a5470', '#0d111b', 3.2);
+    ctx.fillStyle = '#5c688a'; ctx.strokeStyle = '#0d111b'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(-17, -10, 8.5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(17, -10, 8.5, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.blue; ctx.beginPath(); ctx.ellipse(0, 8, 7, 5, 0, 0, TAU); ctx.fill(); glow(ctx, 0, 8, 14, GB, 0.45);
+    ctx.fillStyle = '#3d4763'; ctx.beginPath(); ctx.ellipse(0, -10, 15, 11, 0, Math.PI, TAU); ctx.fill(); ctx.stroke();   // casque
+    ctx.fillStyle = '#6a7699'; ctx.beginPath(); ctx.moveTo(-2.5, -20); ctx.lineTo(0, -30); ctx.lineTo(2.5, -20); ctx.closePath(); ctx.fill(); ctx.stroke();   // crête
+    eyes(ctx, d, -6, 11, 5, '#9fe8ff', true);
+    ctx.restore();
+    // bouclier énergétique tenu par une main ronde, tourné vers l'ennemi
+    ctx.save(); ctx.translate(d * 27, -3);
+    ctx.fillStyle = 'rgba(70,170,255,' + (0.28 + sp * 0.3) + ')'; rr(ctx, -9, -26, 18, 52, 9); ctx.fill(); ctx.strokeStyle = sp ? '#fff' : C.ice; ctx.lineWidth = 2.4; ctx.stroke();
     ctx.strokeStyle = 'rgba(200,235,255,.5)'; ctx.lineWidth = 1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(-8, i * 9); ctx.lineTo(8, i * 9); ctx.stroke(); }
-    glow(ctx, 0, 0, 34, GB, 0.18 + sp * 0.3); ctx.restore();
+    glow(ctx, 0, 0, 34, GB, 0.18 + sp * 0.3);
+    mitt(ctx, -d * 6, 4, 7, '#5c688a', '#0d111b', d, C.blue);
+    ctx.restore();
+    mitt(ctx, -d * 21, 2, 7, '#5c688a', '#0d111b', -d, C.blue);
   };
   // ---------- anatomie ronde WARBLAST : corps rond, mains et pieds rattachés au corps ----------
   function ball(ctx, rx, ry, c1, c2, line, lw) {
@@ -165,6 +201,21 @@ window.WB = window.WB || {};
     if (st) stars(ctx, -52, t, 3);
   };
 
+  BODY.crate = function (ctx, o) {   // barricade de planches et de fer, avec des fissures qui s'élargissent
+    const dmg = 1 - (o.hpr == null ? 1 : o.hpr), sh = o.hurt ? (Math.random() - 0.5) * 3 : 0;
+    ctx.save(); ctx.translate(sh, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 20, 26, 8, 0, 0, TAU); ctx.fill();
+    for (const [x, y, w, h, c] of [[-24, -4, 25, 26, '#6a4a28'], [1, -4, 24, 26, '#7a5530'], [-12, -26, 25, 24, '#8a6238']]) {
+      ctx.fillStyle = c; ctx.strokeStyle = '#1b1008'; ctx.lineWidth = 2.4; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.4; for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x, y + k * h / 3); ctx.lineTo(x + w, y + k * h / 3); ctx.stroke(); }
+      ctx.strokeStyle = '#4b566e'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + w - 2, y + h - 2); ctx.moveTo(x + w - 2, y + 2); ctx.lineTo(x + 2, y + h - 2); ctx.stroke();
+      ctx.fillStyle = '#7fd0ff'; for (const [rx, ry] of [[x + 3, y + 3], [x + w - 3, y + 3], [x + 3, y + h - 3], [x + w - 3, y + h - 3]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.8, 0, TAU); ctx.fill(); }
+    }
+    ctx.strokeStyle = 'rgba(15,8,2,.8)'; ctx.lineWidth = 2; const nc = Math.floor(dmg * 6);
+    for (let i = 0; i < nc; i++) { const a = i * 2.4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 6, -4 + Math.sin(a) * 10); ctx.lineTo(Math.cos(a) * 18 + 3, -4 + Math.sin(a) * 18); ctx.stroke(); }
+    if (o.hurt) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(-24, -26, 49, 48); }
+    ctx.restore();
+  };
   BODY.gen = function (ctx, o) {
     const g = o.glow || 0.5;
     ctx.fillStyle = '#10141f'; rr(ctx, -24, 4, 48, 20, 5); ctx.fill(); ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.4; ctx.stroke();
@@ -263,10 +314,11 @@ window.WB = window.WB || {};
     const fl = R.float || 0, py = f.y - fl * 30;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.34)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 20 * sc, 22 * sc * (1 - fl * 0.2), 8 * sc, 0, 0, TAU); ctx.fill();
+    if (R.elite) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,210,80,' + (0.55 + 0.25 * Math.sin(time * 5)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y + 18 * sc, 34 * sc, 12 * sc, 0, 0, TAU); ctx.stroke(); glow(ctx, f.x, f.y, 46 * sc, GG, 0.22); ctx.restore(); }
     if (R.glow > 0 || (cls === 'gardien' && (R.st === 'cwind' || R.st === 'charge'))) { const a = cls === 'gardien' ? (R.st === 'charge' ? 1 : R.anim) : R.glow; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(70,160,255,' + 0.25 * a + ')'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 22 * sc, 60 * sc * (1 + a * 0.3), 22 * sc, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     ctx.translate(f.x + (f.hurtT > 0.4 ? Math.sin(time * 60) * 2 : 0), py - 6 * sc * (cls === 'seigneur' ? 0 : 0)); ctx.scale(sc * (1 + (1 - sp) * 0.3), sc * (sp * 0.4 + 0.6)); ctx.globalAlpha = alpha;
     if (f.res && f.res.absorb > 0.02) { const ab = f.res.absorb; ctx.rotate(ab * Math.sin(time * 9) * 0.6); ctx.scale(1 - ab * 0.5, 1 - ab * 0.5); ctx.globalAlpha = alpha * (1 - ab * 0.35); }
-    const o = { dir: dir, walk: f.walk, anim: R.anim || 0, act: R.hitT || 0, hurt: f.hurtT > 0.38, flash: f.flash > 0, t: time + f.id, spark: R.spark || 0, st: R.st, glow: R.glow || 0, moving: f.moving, stunned: R.st === 'stun', charging: R.st === 'charge', cwind: R.st === 'cwind', swing: R.st === 'swing' };
+    const o = { hpr: f.hp / f.maxhp, elite: !!f.road.elite, dir: dir, walk: f.walk, anim: R.anim || 0, act: R.hitT || 0, hurt: f.hurtT > 0.38, flash: f.flash > 0, t: time + f.id, spark: R.spark || 0, st: R.st, glow: R.glow || 0, moving: f.moving, stunned: R.st === 'stun', charging: R.st === 'charge', cwind: R.st === 'cwind', swing: R.st === 'swing' };
     if (cls === 'seigneur' && R.st === 'a1') o.anim = R.anim;
     if (R.st === 'wind' && cls !== 'archer' && cls !== 'brute' && cls !== 'mage') o.anim = 1 - (R.wt || 0) / (FPw(cls) || 1);
     BODY[cls](ctx, o);

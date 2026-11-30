@@ -35,6 +35,11 @@ window.WB = window.WB || {};
     } else if (o.type === 'console') {
       ctx.fillStyle = '#2d3648'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.4; ctx.fillRect(-18, -4, 36, 22); ctx.strokeRect(-18, -4, 36, 22); ctx.fillStyle = '#47536e'; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-12, -22); ctx.lineTo(12, -22); ctx.lineTo(18, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = o.on ? '#7dff9a' : '#ff8a6a'; ctx.fillRect(-8, -18, 16, 10); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -12, 34, o.on ? GR : 'rgba(255,120,80,A)', 0.45);
+    } else if (o.type === 'hazard') {   // pylône électrique : calme, avertissement clignotant, puis décharge
+      const ph = (time + o.ph) % 4.6, on = ph > 3.4, warn = ph > 2.6 && !on, a = on ? 0.55 + 0.2 * Math.sin(time * 40) : warn ? (Math.floor(time * 10) % 2 ? 0.5 : 0.12) : 0.14;
+      ctx.fillStyle = 'rgba(110,200,255,' + a * 0.5 + ')'; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(190,235,255,' + (a + 0.2) + ')'; ctx.lineWidth = on ? 4 : 2.6; ctx.setLineDash(on ? [] : [10, 9]); ctx.beginPath(); ctx.arc(0, 0, o.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#2d3648'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = on ? '#fff' : '#6ec8ff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const an = time * 3 + i * 1.57; ctx.beginPath(); ctx.moveTo(0, 0); let x = 0, y = 0; for (let k = 1; k <= 4; k++) { x = Math.cos(an) * o.r * k / 4 + (Math.random() - 0.5) * 14; y = Math.sin(an) * o.r * k / 4 + (Math.random() - 0.5) * 14; ctx.lineTo(x, y); } ctx.stroke(); } }
     } else if (o.type === 'zone') {
       ctx.strokeStyle = 'rgba(125,255,154,' + (0.35 + 0.15 * Math.sin(time * 3)) + ')'; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.lineDashOffset = -time * 24; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(125,255,154,.07)'; ctx.fill();
     } else if (o.type === 'cell') {

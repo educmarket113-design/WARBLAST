@@ -110,9 +110,13 @@ window.WB = window.WB || {};
     B.rect(50, 2, 20, 16, 2); B.rect(55, 5, 12, 8, 0); B.rect(60, 13, 3, 6, 0);        // gouffre, plate-forme de la tour, pont
     B.circle(14, 35, 6.5, 0); B.rect(13, 26, 3, 4, 0);                                   // place de la vague
     B.rect(60, 17, 9, 11, 0);                                                              // entrée de la prison
+    B.rect(13, 11, 29, 3, 0);                                                              // ruelle nord : deuxième chemin, relie les deux maisons du nord
+    B.rect(30, 5, 7, 4, 0); B.rect(33, 9, 2, 2, 0);                                        // cache secrète nord
+    B.rect(31, 33, 8, 5, 0); B.rect(34, 30, 2, 3, 0);                                      // cache secrète sud, sous la place
     const pts = W.pts = { start: B.px(5, 22), hA: hA, frag1: { x: hA.inside.x, y: hA.inside.y + 8 }, tower: B.px(61, 8), frag2: B.px(61, 8), wave: B.px(14, 35), frag3: B.px(14, 35), prison: B.px(66, 22), hB: hB, hC: hC, hD: hD, patrolA: B.px(24, 22), patrolB: B.px(44, 22) };
     for (const [x, y] of [[57, 5], [57, 12], [66, 5], [66, 12], [28, 18], [47, 18], [20, 26], [52, 26], [66, 18], [66, 26], [8, 19]]) if (B.get(x, y) === 0) B.set(x, y, 3);
-    const av = [pts.start, pts.frag1, pts.tower, pts.wave, pts.prison, pts.patrolA, pts.patrolB, hA.door, hB.door, hC.door, hD.door].map(p => ({ tx: Math.floor(p.x / TS), ty: Math.floor(p.y / TS), r: 4 }));
+    Object.assign(pts, { crates: [[27, 11], [27, 12], [27, 13], [33, 10], [34, 10], [34, 31], [35, 31]], caches: [B.px(33, 7), B.px(35, 35)], ambush: [{ x: B.px(20, 12).x, y: B.px(20, 12).y, r: 150, from: [[26, 12], [14, 12], [24, 12]], list: ['soldier', 'soldier', 'archer'], txt: 'Embuscade dans la ruelle !' }], elite: [{ x: B.px(49, 22).x, y: B.px(49, 22).y, r: 300, at: [[58, 21], [58, 24], [60, 22]], list: ['brute', 'soldier', 'archer'], txt: 'Une brute d\'élite bloque la rue.' }], hazards: [{ x: B.px(33, 22).x, y: B.px(33, 22).y - 40, r: 62 }, { x: B.px(40, 22).x, y: B.px(40, 22).y + 40, r: 62 }] });
+    const av = [pts.start, pts.frag1, pts.tower, pts.wave, pts.prison, pts.patrolA, pts.patrolB, hA.door, hB.door, hC.door, hD.door, B.px(20, 12), B.px(27, 12), B.px(34, 12), B.px(33, 7), B.px(35, 35), B.px(33, 22), B.px(40, 22)].map(p => ({ tx: Math.floor(p.x / TS), ty: Math.floor(p.y / TS), r: 4 }));
     B.scatter(5, 40, av); B.scatter(3, 14, av);
     W.spawns = [pts.start, B.px(6, 17), B.px(6, 27), B.px(8, 22)];
   };
@@ -123,18 +127,22 @@ window.WB = window.WB || {};
     B.rect(36, 20, 10, 4, 0); B.rect(46, 15, 10, 14, 0); B.rect(56, 20, 4, 4, 0); B.rect(60, 17, 9, 10, 0);
     B.rect(3, 34, 9, 8, 0); B.rect(9, 30, 3, 5, 0);
     B.rect(59, 20, 1, 4, 6);   // grille de la cellule principale
+    B.rect(38, 8, 8, 5, 0); B.rect(40, 13, 2, 7, 0);   // cellule secrète au nord du couloir, fermée par des barricades
     for (const [x, y] of [[14, 15], [20, 15], [26, 15], [32, 15], [14, 28], [20, 28], [26, 28], [32, 28], [18, 22], [28, 22]]) B.set(x, y, 5);
     const pts = W.pts = { start: B.px(5, 22), gens: [B.px(16, 6), B.px(31, 6), B.px(29, 37)], mech: B.px(51, 22), cell: B.px(65, 21), gate: B.px(59, 22), safe: B.px(7, 38), guard: B.px(22, 22) };
+    Object.assign(pts, { crates: [[40, 16], [41, 16]], caches: [B.px(42, 10)], ambush: [{ x: B.px(41, 22).x, y: B.px(41, 22).y, r: 150, from: [[30, 20], [30, 24], [32, 22]], list: ['soldier', 'soldier', 'mage'], txt: 'Les gardes se referment derrière toi !' }], hazards: [{ x: B.px(50, 18).x, y: B.px(50, 18).y, r: 60 }, { x: B.px(50, 26).x, y: B.px(50, 26).y, r: 60 }] });
     W.gate = [[59, 20], [59, 21], [59, 22], [59, 23]];
     W.spawns = [pts.start];
   };
   MAPS.palace = function (W, B) {
     B.rect(1, 1, GW - 2, GH - 2, 1);
     B.rect(3, 17, 10, 10, 0); B.rect(13, 8, 22, 28, 0); B.rect(35, 20, 3, 4, 0); B.rect(37, 10, 22, 24, 0); B.rect(59, 19, 8, 6, 0); B.rect(66, 19, 4, 6, 0);
+    B.rect(15, 2, 10, 5, 0); B.rect(19, 7, 2, 1, 0);   // chambre secrète au nord de la salle du trône
     for (const [x, y] of [[16, 12], [16, 32], [24, 12], [24, 32], [30, 18], [30, 26], [20, 22]]) B.set(x, y, 3);
     for (const [x, y] of [[42, 14], [42, 30], [54, 14], [54, 30], [48, 22]]) B.set(x, y, 5);
     W.gate = []; for (const x of [60, 62, 64]) for (let y = 19; y <= 24; y++) { B.set(x, y, 6); W.gate.push([x, y]); }
     const pts = W.pts = { start: B.px(5, 22), gens: [B.px(44, 12), B.px(44, 32), B.px(56, 22)], consoles: [B.px(57, 12), B.px(57, 32), B.px(58, 17)], waveC: B.px(47, 22), heart: B.px(68, 22), outer: B.px(24, 22), gateX: B.px(36, 22) };
+    Object.assign(pts, { crates: [[19, 7], [20, 7]], caches: [B.px(20, 4)], ambush: [{ x: B.px(37, 22).x, y: B.px(37, 22).y, r: 140, from: [[31, 20], [31, 24], [30, 22]], list: ['soldier', 'soldier', 'brute'], txt: 'Embuscade dans la galerie !' }], elite: [{ x: B.px(46, 22).x, y: B.px(46, 22).y, r: 280, at: [[54, 20], [54, 24], [56, 22]], list: ['guard', 'mage', 'archer'], txt: 'La garde d\'élite du palais se dresse devant toi.' }], hazards: [{ x: B.px(44, 17).x, y: B.px(44, 17).y, r: 58 }, { x: B.px(44, 28).x, y: B.px(44, 28).y, r: 58 }] });
     W.spawns = [pts.start];
   };
   MAPS.hall = function (W, B) {
