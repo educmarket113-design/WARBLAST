@@ -121,6 +121,7 @@
       if (t.thralls.length && !opt.noRedirect) { const th = t.thralls.find(x => x.alive && (x.thrall || x.kind === 'golem') && dist(x, t) < 560); if (th) { G.fx('burst', th.x, th.y, { col: '#8affc8', n: 4, life: 0.3 }); G.damage(th, amt, src, ab, Object.assign({}, opt, { noRedirect: true })); return; } }
       let s = src; if (s && (s.kind === 'thrall' || s.kind === 'golem') && s.owner) s = s.owner; else if (s && s.thrall && s.thrall.owner) s = s.thrall.owner;
       if (s && s.kind === 'minion' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.5; else if (s && s.kind === 'boss' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.7;
+      if (t.road && src && src.team === 0 && src !== t) t.road.lastHitBy = src.owner || src;   // les boss se souviennent de qui les frappe
       if (t.res && WB.resDmg) amt = WB.resDmg(t, amt, opt);
       t.hp -= amt; t.hurtT = 0.5; if (!opt.dot) t.flash = 0.12;
       if (s && s !== t) t.lastHit = { by: s, ab: ab, t: G.t };

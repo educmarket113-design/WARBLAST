@@ -338,7 +338,12 @@ WB.GUIDE.fire = ['Piment', 'Boules de feu, rayons, puis lance-flammes. La brûlu
     const g = G(); g.fx('ring', f.x, f.y, { r: 70, col: '#ffe27a', life: 0.5, w: 8 }); g.fx('burst', f.x, f.y, { col: '#fff3b0', n: 22, life: 0.6 }); g.sfx('pickup'); return true;
   };
   WB.unfuse = function (f) { if (!f.fusion) return false; f.fusion = null; G().fx('ring', f.x, f.y, { r: 50, col: '#bfc8e8', life: 0.4, w: 5 }); return true; };
-  WB.fusionCooldown = function (f) { return 7 + 2.5 * (f.fusion ? f.fusion.abs.length : 2); };   // nettement plus long que les recharges normales
+  // recharge de la fusion = moyenne des temps de recharge des capacités fusionnées (niveau de chacune et bonus de recharge compris)
+  WB.fusionCooldown = function (f) {
+    const abs = f.fusion ? f.fusion.abs : []; if (!abs.length) return 10;
+    let s = 0; abs.forEach(function (a) { s += A[a.id].cd(a.lvl) * (WB.cdMul ? WB.cdMul(a.id) : 1); });
+    return s / abs.length;
+  };
   WB.fusionCharges = function (f) { let m = 5; if (f.fusion) f.fusion.abs.forEach(function (a) { m = Math.min(m, a.n == null ? 5 : a.n); }); return m; };
   WB.fusionReady = function (f) {
     const g = G(); if (!f.fusion || !g.canCast(f) || (f.fusionCd || 0) > 0 || f.fusion.busy) return false;
