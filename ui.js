@@ -234,6 +234,19 @@
   };
 
   U.screens = screens; U.bg = bg; U.topBar = topBar; U.specOf = specOf; U.charLv = charLv;
+  // barre de progression du niveau du compte : kills effectués, kills nécessaires, niveau, prochain objectif
+  U.levelProgress = function (ctx, cx, y, w, compact) {
+    const s = U.save, lv = s.level, T = U.text;
+    if (lv >= WB.MAXLV) { T('Niveau maximum atteint', cx, y + 8, 15, '#9dffb0', 'center', 3); return; }
+    const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bx = cx - w / 2;
+    T('Niveau ' + lv + '  →  ' + (lv + 1), cx, y, compact ? 13 : 16, '#dfe8ff', 'center', 3);
+    ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, y + 12, w, 16, 8); ctx.fill();
+    if (have > 0) { ctx.fillStyle = '#ffd24a'; U.rr(ctx, bx, y + 12, Math.max(16, w * have / need), 16, 8); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; U.rr(ctx, bx, y + 12, w, 16, 8); ctx.stroke();
+    T(have + ' / ' + need + ' éliminations', cx, y + 21, 12, '#fff', 'center', 3);
+    const nl = lv + 1, gain = WB.slotCount(nl) > WB.slotCount(lv) ? 'une case de capacité de plus' : WB.chainMax(nl) > WB.chainMax(lv) ? 'un enchaînement de ' + WB.chainMax(nl) : WB.startLv({ kind: 'player', level: nl }) > WB.startLv({ kind: 'player', level: lv }) ? 'des capacités ramassées plus fortes' : 'un pas de plus vers le niveau ' + WB.MAXLV;
+    if (!compact) T('Prochain objectif : encore ' + (need - have) + ' pour ' + gain, cx, y + 42, 13, '#ffd9a0', 'center', 3);
+  };
   U.rewardCoins = function (n, placement) {
     WB.sdk.showRewarded(placement, function (ok) {
       if (ok) { U.save.coins += n; U.commit(); U.showToast('+' + n + ' pièces', '#ffe27a'); WB.snd.play('coin'); }

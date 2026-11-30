@@ -105,11 +105,11 @@
     // ---- statuts, dégâts ----
     G.status = function (t, name, dur) {
       if (!t.alive || (t.st.jump || t.ghost)) return;
-      if (t.kind === 'boss') dur *= 0.5;
+      if (t.res && WB.resCC) { dur = WB.resCC(t, name, dur); if (dur <= 0) return; } else if (t.kind === 'boss') dur *= 0.5;
       if (name === 'frozen') { t.vx = t.vy = 0; }
       t.st[name] = Math.max(t.st[name] || 0, dur);
     };
-    G.knock = function (t, dx, dy, force) { if (!t.alive || (t.st.jump || t.ghost)) return; if (t.kind === 'boss') force *= 0.5; t.kx += dx * force; t.ky += dy * force; };
+    G.knock = function (t, dx, dy, force) { if (!t.alive || (t.st.jump || t.ghost)) return; if (t.res) force *= t.res.knock; else if (t.kind === 'boss') force *= 0.5; t.kx += dx * force; t.ky += dy * force; };
     G.burn = function (t, total, dur, src, ab) { if (WB.shieldCovers && WB.shieldCovers(t, src)) return; if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'taper', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
     G.dotFlat = function (t, total, dur, src, ab) { if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'flat', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
     G.damage = function (t, amt, src, ab, opt) {
@@ -121,9 +121,11 @@
       if (t.thralls.length && !opt.noRedirect) { const th = t.thralls.find(x => x.alive && (x.thrall || x.kind === 'golem') && dist(x, t) < 560); if (th) { G.fx('burst', th.x, th.y, { col: '#8affc8', n: 4, life: 0.3 }); G.damage(th, amt, src, ab, Object.assign({}, opt, { noRedirect: true })); return; } }
       let s = src; if (s && (s.kind === 'thrall' || s.kind === 'golem') && s.owner) s = s.owner; else if (s && s.thrall && s.thrall.owner) s = s.thrall.owner;
       if (s && s.kind === 'minion' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.5; else if (s && s.kind === 'boss' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.7;
+      if (t.res && WB.resDmg) amt = WB.resDmg(t, amt, opt);
       t.hp -= amt; t.hurtT = 0.5; if (!opt.dot) t.flash = 0.12;
       if (s && s !== t) t.lastHit = { by: s, ab: ab, t: G.t };
-      if (!opt.dot && amt >= 3) G.text(t.x, t.y - t.r * t.scale, Math.round(amt), t === G.player ? '#ff5a5a' : '#fff', amt >= 30 ? 20 : 15);
+      if (!opt.dot && t.res && amt >= 0.2) G.text(t.x, t.y - t.r * t.scale, Math.max(1, Math.round(amt)), '#9fc8ff', 15);
+      else if (!opt.dot && amt >= 3) G.text(t.x, t.y - t.r * t.scale, Math.round(amt), t === G.player ? '#ff5a5a' : '#fff', amt >= 30 ? 20 : 15);
       if (t === G.player && !opt.dot) G.shake(Math.min(7, amt / 5));
       if (!opt.dot && amt >= 3) { const pl = G.player; if (t === pl) G.sfx('impact'); else if (s === pl) G.sfx('impact', 0.6); }
       if (t.hp <= 0) G.kill(t, s, ab);
@@ -644,6 +646,7 @@
         for (const t of G.F) {
           if (!t.alive || t.team === h.owner.team || (t.st.jump || t.ghost)) continue;
           const dx = h.x - t.x, dy = h.y - t.y, d = Math.hypot(dx, dy); if (d > h.r + t.r) continue;
+          if (t.res && WB.resHole) { WB.resHole(G, h, t, dx, dy, d, dt); continue; }
           const pull = (t.kind === 'boss' ? 160 : 420) * dt; t.x += dx / (d || 1) * Math.min(pull, d); t.y += dy / (d || 1) * Math.min(pull, d); W.collide(t, G.walls);
           if (d < 38 && !h.hit.has(t.id)) { h.hit.add(t.id); if (t.kind === 'boss') G.damage(t, t.maxhp * 0.35, h.owner, 'hole'); else { if (!(t.st.shield > 0 || t.st.invuln > 0)) { G.fx('burst', t.x, t.y, { col: '#b080ff', n: 14, life: 0.6 }); } G.damage(t, 9999, h.owner, 'hole'); } }
         }

@@ -474,6 +474,7 @@
     panel(rx, 110, rw, 190, { r: 14 }); /* récompenses */
     if (R.teams) { R.rows.forEach(function (t, i) { text('Équipe ' + WB.TEAM_NAMES[t.team] + '  ' + t.score, rx + rw / 2, 134 + i * 26, 16, t.col, 'center', 3); }); }
     else text('Tes éliminations : ' + R.kills, rx + rw / 2, 134, 16, '#fff', 'center', 3);
+    U.levelProgress(ctx, rx + rw / 2, 158, rw - 28, true);
     const rw2 = U.rew || { coins: 0, tro: 0 };
     WB.drawIcon(ctx, 'coin', rx + rw / 2 - 50, 226, 30); text('+' + rw2.coins, rx + rw / 2 - 30, 227, 24, '#ffe27a', 'left', 4);
     if (G.cfg.ranked) { WB.drawIcon(ctx, 'trophy', rx + rw / 2 - 50, 264, 30); text('+' + rw2.tro, rx + rw / 2 - 30, 265, 24, '#fff', 'left', 4); }

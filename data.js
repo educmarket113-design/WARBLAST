@@ -86,7 +86,7 @@ window.WB = window.WB || {};
   WB.slotCount = function (lv) { return Math.min(lv, 6); };
   WB.chainMax = function (lv) { return lv >= 7 ? lv - 5 : 1; };
   // éliminations nécessaires pour passer du niveau n au niveau n+1, comptées uniquement dans cet intervalle
-  WB.LEVEL_KILLS = [100, 200, 200, 300, 300, 400, 450, 600, 1000];
+  WB.LEVEL_KILLS = [250, 450, 650, 900, 1200, 1550, 1950, 2450, 3100];
   WB.xpNeed = function (lv) { return WB.LEVEL_KILLS[lv - 1] || 0; };
   WB.trophyCost = function (lv) { return 4 * lv; };
   WB.abilXp = [0, 3, 7, 12, 18]; // kills needed for ability level 1..5

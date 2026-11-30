@@ -438,3 +438,30 @@ Statuts utilisés : CONFIRMÉ, À VALIDER, CONTRAINTE TECHNIQUE À VÉRIFIER (ca
 
 ### Décisions ouvertes du cahier (section 23) : en attente du créateur
 Battle Royale (valeurs actuelles = choix provisoires de Claude), fournisseur réseau multijoueur, catalogue et prix de la boutique, niveau max du compte et courbes XP, articulation sagas / 20 niveaux, narration, direction artistique.
+
+
+---
+
+## Refonte majeure du Road Game, lot A (30/11/2026)
+
+Cahier de mission « Refonte majeure du Road Game, de la difficulté, des boss et de la direction artistique ». Images de référence reçues : les 20 concepts de boss suprêmes (silhouettes rondes) et une référence de mini-boss blindé. Niveau 1 = Électricité : le Seigneur de la Foudre s'inspire du concept Électricité, le Gardien des Tempêtes de la référence de mini-boss. Les 19 autres concepts sont gardés pour les boss suprêmes des niveaux suivants. Rien n'est copié : designs originaux, seuls les principes sont repris (corps rond, mains et pieds rattachés, accessoires qui complètent la silhouette).
+
+### Système de résistance des boss (`roadres.js`, branché dans `G.damage`, `G.status`, `G.knock` et le trou noir)
+- Dégâts reçus : mini-boss 7 % (plage demandée 5 à 10 %), boss suprême 2 % (plage 1 à 3 %), plafonnés par coup (18 % et 6 % des PV max) : aucune élimination instantanée.
+- Contrôles (étourdissement, gel, immobilisation) : durée divisée par deux puis plafonnée (0,7 s mini-boss, 0,35 s boss), suivie d'une fenêtre d'immunité (2,4 s et 4 s) : aucun contrôle perpétuel. Les effets écrits directement dans `f.st` sont aussi nettoyés chaque image.
+- Ralentissements plafonnés (30 % et 15 %, 1,4 s et 1 s), projections réduites (x0,25 et x0,1, vitesse plafonnée).
+- Trou noir : il attire réellement, le boss est absorbé visuellement (rotation, rétrécissement), subit des dégâts minimes, résiste progressivement à la gravité, est expulsé après 3 s (mini-boss) ou 2,4 s (boss) et reprend le combat ; immunité à la gravité ensuite (3,5 s et 4,5 s).
+- Les PV des boss sont exprimés après résistance : Gardien 260, Seigneur 280. Mesures faites : un joueur immobile au niveau 3 de Feu et d'Eau retire environ 14 % des PV du Seigneur en 13 s ; le Gardien tombe en 17 s avec les PV de 170 (portés ensuite à 260). Valeurs à ajuster après tes essais.
+
+### Difficulté
+- Sbires : PV +30 à 40 %, dégâts +30 à 40 %, vitesse +10 %, cadences plus rapides. Corps à corps (soldats, brutes) : encerclement, ils se répartissent autour de la cible.
+- Bug trouvé et corrigé : un soldat ne pouvait pas frapper un joueur immobile au contact (portée d'engagement plus courte que le contact des corps).
+- Gardien : vitesse 118 à 178, charge plus rapide (0,9 s), enchaînement de deux coups, approche en arc.
+- Seigneur : vitesse 124 à 172, il tourne autour du joueur, rythme d'attaques plus court (0,6 à 1,2 s), dégâts +25 % environ, annonces plus courtes mais lisibles, transition de phase animée (rugissement, onde, 1,7 s protégé) à 66 % et 33 %.
+- Niveaux du compte : seuils d'éliminations 100, 200, 200, 300, 300, 400, 450, 600, 1000 (total 3550) remplacés par 250, 450, 650, 900, 1200, 1550, 1950, 2450, 3100 (total 12 550). Barre de progression (éliminations faites et nécessaires, niveau, prochain objectif) sur les écrans de résultats.
+
+### Direction artistique
+- Seigneur de la Foudre et Gardien des Tempêtes redessinés en anatomie ronde : corps rond, mains rondes et pieds ronds rattachés au corps, armes et couronne en accessoires, réactions aux coups (yeux plissés, recul), étourdissement (étoiles), charge en boule, animation de phase.
+
+### Reste à faire (lots suivants, non commencés)
+Arènes plus complexes (chemins multiples, obstacles destructibles, zones secrètes, événements), redessin en anatomie ronde des 5 sbires, musique de boss et changements d'ambiance, les 19 autres boss à partir des concepts.

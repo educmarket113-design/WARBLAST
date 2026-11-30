@@ -10,15 +10,15 @@ window.WB = window.WB || {};
 
   // ---------- paramètres réglables ----------
   const FP = WB.FOE = {
-    soldier: { name: 'Soldat électrique', hp: 62, r: 19, speed: 188, aggro: 560, dmg: 10, wind: 0.38, reach: 58, rec: 0.55, cd: 0.4 },
-    archer:  { name: 'Archer de foudre', hp: 46, r: 18, speed: 150, aggro: 640, dmg: 12, charge: 0.85, cd: 1.7, keepMin: 230, keepMax: 400, bolt: 640 },
-    brute:   { name: 'Brute du tonnerre', hp: 230, r: 29, speed: 108, aggro: 520, dmg: 24, wind: 0.95, rec: 1.25, slamR: 150, slamT: 0.45, cd: 2.4 },
-    mage:    { name: 'Mage des tempêtes', hp: 84, r: 20, speed: 118, aggro: 700, dmg: 8, cd: 3.6, warn: 1.25, zoneR: 92, zoneLife: 2.6, keepMin: 260, keepMax: 440 },
-    guard:   { name: 'Gardien blindé', hp: 290, r: 27, speed: 84, aggro: 520, dmg: 14, frontCut: 0.78, shareCut: 0.3, shareR: 170, counterCd: 2.2, counterR: 115 },
-    gardien: { name: 'Le Gardien des Tempêtes', hp: 1500, r: 40, speed: 118, dmg: 20, swing: 0.62, swingR: 118, chargeWind: 1.15, chargeSpeed: 760, chargeMax: 0.95, chargeR: 125, chargeDmg: 30, chargeCd: 6.5, stun: 1.25 },
+    soldier: { name: 'Soldat électrique', hp: 88, r: 19, speed: 206, aggro: 600, dmg: 14, wind: 0.34, reach: 60, rec: 0.48, cd: 0.32 },
+    archer:  { name: 'Archer de foudre', hp: 64, r: 18, speed: 168, aggro: 680, dmg: 17, charge: 0.78, cd: 1.3, keepMin: 240, keepMax: 420, bolt: 720 },
+    brute:   { name: 'Brute du tonnerre', hp: 340, r: 29, speed: 126, aggro: 560, dmg: 34, wind: 0.85, rec: 1.05, slamR: 160, slamT: 0.45, cd: 1.8 },
+    mage:    { name: 'Mage des tempêtes', hp: 112, r: 20, speed: 136, aggro: 720, dmg: 11, cd: 2.8, warn: 1.1, zoneR: 100, zoneLife: 2.8, keepMin: 270, keepMax: 450 },
+    guard:   { name: 'Gardien blindé', hp: 400, r: 27, speed: 96, aggro: 560, dmg: 19, frontCut: 0.78, shareCut: 0.3, shareR: 170, counterCd: 1.9, counterR: 120 },
+    gardien: { name: 'Le Gardien des Tempêtes', hp: 260, r: 40, speed: 178, dmg: 32, swing: 0.46, swingR: 124, chargeWind: 0.9, chargeSpeed: 860, chargeMax: 1.0, chargeR: 130, chargeDmg: 42, chargeCd: 4.6, stun: 0.95 },
     gen: { name: 'Générateur', hp: 240, r: 30, speed: 0 },
     npc: { name: 'Prisonnier', hp: 260, r: 20, speed: 158 },
-    seigneur: { name: 'Le Seigneur de la Foudre', hp: 4600, r: 46, speed: 124, a1: { wind: 0.8, lock: 0.38, dmg: 26, w: 46, len: 1100, cd: 3.2 }, a2: { n: 9, warn: 1.1, gap: 0.26, r: 76, dmg: 22, cd: 9 }, a3: { wind: 0.7, speed: 400, dmg: 9, root: 1.1, cd: 8 }, a4: { wind: 1.0, R: 350, t: 0.55, dmg: 32, cd: 6.5 }, a5: { prep: 2.7, lock: 1.8, R: 175, dmg: 58, cd: 22 } }
+    seigneur: { name: 'Le Seigneur de la Foudre', hp: 280, r: 46, speed: 172, a1: { wind: 0.62, lock: 0.3, dmg: 36, w: 46, len: 1100, cd: 2.4 }, a2: { n: 11, warn: 0.92, gap: 0.2, r: 78, dmg: 30, cd: 7 }, a3: { wind: 0.55, speed: 460, dmg: 12, root: 0.8, cd: 6.5 }, a4: { wind: 0.8, R: 380, t: 0.5, dmg: 42, cd: 5 }, a5: { prep: 2.5, lock: 1.6, R: 190, dmg: 78, cd: 18 } }
   };
   // vie proportionnelle au nombre de joueurs (la coop ne rend pas les ennemis trop faciles, la solo reste faisable)
   WB.roadScale = function (G) { const n = Math.max(1, G.road ? G.road.party : 1); return 1 + 0.55 * (n - 1); };
@@ -30,6 +30,7 @@ window.WB = window.WB || {};
     const hp = Math.round(P.hp * sc * (cls === 'gardien' ? 1 + 0.6 * (tier - 1) : 1));
     const f = G.mkFighter({ kind: boss ? 'boss' : 'minion', name: P.name, spec: null, team: o.ally ? 0 : 'S', level: 3, maxhp: hp, r: P.r * big, scale: cls === 'gardien' ? 1.7 * big : cls === 'seigneur' ? 2.1 : cls === 'brute' ? 1.25 : cls === 'guard' ? 1.15 : cls === 'gen' ? 1.3 : 1, speed: P.speed, nslots: 0 });
     f.x = x; f.y = y; f.home = { x: x, y: y }; f.road = { cls: cls, st: 'spawn', t: 0, cd: {}, alert: !!o.alert, patrol: o.patrol || null, pi: 0, tier: tier, group: o.group || null, aimT: 0, path: null, pathT: 0, bias: Math.random() < 0.5 ? 1 : -1, big: big };
+    if (boss) WB.resInit(f, cls === 'gardien' ? 'mini' : 'boss');
     f.st.invuln = 0; f.road.spawnT = o.noSpawn ? 0 : (boss ? 1.6 : 0.9); if (o.noSpawn) f.road.st = 'idle';
     f.speed = P.speed * (o.speedMul || 1); G.F.push(f); (o.ally ? R.allies : R.foes).push(f);
     if (!o.noSpawn) { R.ents.push({ type: 'spark', x: x, y: y, t: 0, life: 0.9 }); G.later(0.05, function () { snd('el_thunder', 0.35); }); }
@@ -68,6 +69,7 @@ window.WB = window.WB || {};
   WB.roadAI = function (f, dt) {
     const G = WB.G, R = f.road; if (!G.started || !f.alive) { stop(f); return; }
     for (const k in R.cd) R.cd[k] -= dt;
+    if (f.res) WB.resTick(f, dt);
     R.t += dt; f.road.anim = Math.max(0, (R.anim || 0) - dt * 3);
     if (R.spawnT > 0) { R.spawnT -= dt; stop(f); f.st.invuln = 0.1; if (R.spawnT <= 0) R.st = 'idle'; return; }
     if (G.road.freeze) { stop(f); return; }
@@ -85,11 +87,19 @@ window.WB = window.WB || {};
     if (R.patrol && R.patrol.length) { const p = R.patrol[R.pi % R.patrol.length]; if (steer(G, f, p.x, p.y, dt, 30) < 36) R.pi++; f.want.x *= 0.55; f.want.y *= 0.55; if (Math.hypot(f.want.x, f.want.y) > 0.1) { f.face.x = f.want.x; f.face.y = f.want.y; } }
     else { const d = Math.hypot(f.home.x - f.x, f.home.y - f.y); if (d > 90) steer(G, f, f.home.x, f.home.y, dt, 40); else stop(f); }
   }
+  // encerclement : les corps à corps d'un même combat se répartissent autour de la cible au lieu d'arriver en file
+  function flank(G, f, tg, rad) {
+    const mates = G.road.foes.filter(o => o.alive && (o.road.cls === 'soldier' || o.road.cls === 'brute') && dist(o, tg) < 850).sort((a, b) => a.id - b.id);
+    const n = Math.max(1, mates.length), i = Math.max(0, mates.indexOf(f)), a = (i / n) * TAU + G.t * 0.22;
+    const q = G.world.nearFloor(tg.x + Math.cos(a) * rad, tg.y + Math.sin(a) * rad, 2);
+    return (G.world.los(f.x, f.y, q.x, q.y) && G.world.los(tg.x, tg.y, q.x, q.y)) ? q : tg;   // pas de point d'encerclement derrière un mur
+  }
   AI.soldier = function (G, f, tg, dt, P) {
     const R = f.road;
     if (!tg) { idle(G, f, dt); return; }
     const d = dist(f, tg); face(f, tg);
-    if (R.st === 'idle') { if (d > P.reach * 0.9) steer(G, f, tg.x, tg.y, dt, P.reach * 0.8); else { stop(f); if (cdReady(f, 'atk')) { setSt(f, 'wind', P.wind); R.atkDir = { x: f.face.x, y: f.face.y }; snd('el_hcharge', 0.25); } } }
+    const eng = P.reach + 4;   // au contact des corps, il peut frapper même si la cible reste immobile
+    if (R.st === 'idle') { if (d > eng) { if (d > 190) { const fp = flank(G, f, tg, 150); steer(G, f, fp.x, fp.y, dt, 20); } else steer(G, f, tg.x, tg.y, dt, P.reach * 0.8); } else { stop(f); if (cdReady(f, 'atk')) { setSt(f, 'wind', P.wind); R.atkDir = { x: f.face.x, y: f.face.y }; snd('el_hcharge', 0.25); } } }
     else if (R.st === 'wind') { stop(f); R.anim = 1; R.wt = (R.wt == null ? P.wind : R.wt) - dt; if (R.wt <= 0) { R.wt = null; strikeSoldier(G, f, P); setSt(f, 'rec', P.rec); } }
     else if (R.st === 'rec') { stop(f); R.rt = (R.rt == null ? P.rec : R.rt) - dt; if (R.rt <= 0) { R.rt = null; setSt(f, 'idle'); R.cd.atk = P.cd; } }
   };
@@ -115,7 +125,7 @@ window.WB = window.WB || {};
     const R = f.road;
     if (!tg) { idle(G, f, dt); return; }
     const d = dist(f, tg); face(f, tg);
-    if (R.st === 'idle') { if (d > P.slamR * 0.8) steer(G, f, tg.x, tg.y, dt, P.slamR * 0.7); else { stop(f); if (cdReady(f, 'atk')) { setSt(f, 'wind', P.wind); R.wt = P.wind; snd('el_metal', 0.4); } } }
+    if (R.st === 'idle') { if (d > P.slamR * 0.8) { if (d > 260) { const fp = flank(G, f, tg, 200); steer(G, f, fp.x, fp.y, dt, 20); } else steer(G, f, tg.x, tg.y, dt, P.slamR * 0.7); } else { stop(f); if (cdReady(f, 'atk')) { setSt(f, 'wind', P.wind); R.wt = P.wind; snd('el_metal', 0.4); } } }
     else if (R.st === 'wind') { stop(f); R.anim = 1 - R.wt / P.wind; R.wt -= dt; if (R.wt <= 0) { G.road.ents.push({ type: 'shock', x: f.x, y: f.y + 8, r: 0, maxR: P.slamR, spd: P.slamR / P.slamT, hit: new Set(), dmg: P.dmg, owner: f, col: '#6ec8ff', t: 0 }); G.shake(5); snd('el_shock', 0.6); G.fx('burst', f.x, f.y + 10, { col: '#8a93a8', n: 14, life: 0.6 }); f.road.hitT = 0.3; setSt(f, 'rec', P.rec); R.rt = P.rec; R.cd.atk = P.cd; } }
     else if (R.st === 'rec') { stop(f); R.rt -= dt; if (R.rt <= 0) setSt(f, 'idle'); }
   };
@@ -158,7 +168,7 @@ window.WB = window.WB || {};
       } else if (t.road && !(t.road.cls === 'gardien' || t.road.cls === 'seigneur')) {
         for (const g of G.road.foes) if (g.alive && g !== t && g.road.cls === 'guard' && dist(g, t) < FP.guard.shareR) { amt *= 1 - FP.guard.shareCut; t.road.shielded = 0.2; break; }
       }
-      if (t.road && t.road.cls === 'seigneur' && t.road.immune) amt = 0;
+      if (t.road && t.road.cls === 'seigneur' && (t.road.immune || t.road.st === 'phase')) amt = 0;
     }
     return prevFilter ? prevFilter(t, amt, src, ab, opt) : amt;
   };
@@ -172,7 +182,7 @@ window.WB = window.WB || {};
     const ch = P.chargeCd * (1 - 0.08 * (R.tier - 1));
     if (R.st === 'idle') {
       if (d > 115 && d < 640 && cdReady(f, 'charge') && G.world.los(f.x, f.y, tg.x, tg.y)) { setSt(f, 'cwind', P.chargeWind); R.wt = P.chargeWind; R.cdir = null; snd('el_hcharge', 0.6); return; }
-      if (d > P.swingR * 0.8) steer(G, f, tg.x, tg.y, dt, P.swingR * 0.7);
+      if (d > P.swingR * 0.8) { if (d > 250) { const a = Math.atan2(tg.y - f.y, tg.x - f.x) + R.bias * 0.5, q = G.world.nearFloor(f.x + Math.cos(a) * 200, f.y + Math.sin(a) * 200, 2); steer(G, f, q.x, q.y, dt, 20); } else steer(G, f, tg.x, tg.y, dt, P.swingR * 0.7); }
       else { stop(f); if (cdReady(f, 'swing')) { setSt(f, 'swing', P.swing); R.wt = P.swing; R.atkDir = { x: f.face.x, y: f.face.y }; snd('el_metal', 0.5); } }
     } else if (R.st === 'cwind') {   // il s'abaisse et charge l'armure : l'angle se fige à 0,3 s de la charge
       stop(f); R.anim = 1 - R.wt / P.chargeWind; R.wt -= dt; if (R.wt > 0.3) R.cdir = { x: f.face.x, y: f.face.y };
@@ -187,7 +197,7 @@ window.WB = window.WB || {};
     } else if (R.st === 'stun') { stop(f); R.rt -= dt; R.anim = 1; if (R.rt <= 0) setSt(f, 'idle'); }
     else if (R.st === 'swing') {
       stop(f); R.anim = 1 - R.wt / P.swing; R.wt -= dt;
-      if (R.wt <= 0) { const dir = R.atkDir; G.shake(6); snd('el_shock', 0.6); G.fx('ring', f.x + dir.x * 60, f.y + dir.y * 60, { r: P.swingR, col: '#9ad8ff', life: 0.4, w: 6 }); R.hitT = 0.3; for (const p of players(G)) { const dx = p.x - f.x, dy = p.y - f.y, dd = Math.hypot(dx, dy); if (dd < P.swingR * big + p.r && (dx * dir.x + dy * dir.y) / (dd || 1) > 0.1) hurt(G, p, P.dmg, f, { kb: { x: dir.x, y: dir.y, f: 420 } }); } setSt(f, 'idle'); R.cd.swing = 1.4; }
+      if (R.wt <= 0) { const dir = R.atkDir; G.shake(6); snd('el_shock', 0.6); G.fx('ring', f.x + dir.x * 60, f.y + dir.y * 60, { r: P.swingR, col: '#9ad8ff', life: 0.4, w: 6 }); R.hitT = 0.3; for (const p of players(G)) { const dx = p.x - f.x, dy = p.y - f.y, dd = Math.hypot(dx, dy); if (dd < P.swingR * big + p.r && (dx * dir.x + dy * dir.y) / (dd || 1) > 0.1) hurt(G, p, P.dmg, f, { kb: { x: dir.x, y: dir.y, f: 420 } }); } setSt(f, 'idle'); R.combo = R.combo || 0; if (R.combo < 1 && Math.random() < 0.55) { R.combo++; R.cd.swing = 0.12; } else { R.combo = 0; R.cd.swing = 0.9; } }
     }
   };
   function chargeBoom(G, f, P) {
@@ -214,19 +224,22 @@ window.WB = window.WB || {};
     if (!tg) { stop(f); return; }
     const d = dist(f, tg); face(f, tg);
     if (R.st === 'idle') {
-      R.gcd = (R.gcd == null ? 1.6 : R.gcd) - dt;
+      if (R.lastPhase == null) R.lastPhase = 1;
+      if (R.phase > R.lastPhase) { R.lastPhase = R.phase; setSt(f, 'phase', 0); R.rt = 1.7; R.anim = 0; R.glow = 1; G.shake(11); snd('el_reson', 0.9); snd('boom', 0.6); G.road.stormTo = 1; G.road.sky = 1; G.road.ents.push({ type: 'wave', x: f.x, y: f.y + 14, r: 20, maxR: 440, spd: 440 / 0.6, hit: new Set(), dmg: 9, owner: f, t: 0 }); G.road.ents.push({ type: 'flashRing', x: f.x, y: f.y, t: 0, life: 0.7, r: 300 }); R.hitT = 0.5; return; }
+      R.gcd = (R.gcd == null ? 1.0 : R.gcd) - dt;
       if (R.cd.blink == null) R.cd.blink = 6;
       if (d > 520 && cdReady(f, 'blink')) { blink(G, f, tg, P); return; }
-      if (d > 300) steer(G, f, tg.x, tg.y, dt, 280); else if (d < 160) { const vx = f.x - tg.x, vy = f.y - tg.y, l = Math.hypot(vx, vy) || 1; f.want.x = vx / l * 0.6; f.want.y = vy / l * 0.6; } else stop(f);
+      if (d > 300) steer(G, f, tg.x, tg.y, dt, 280); else if (d < 150) { const vx = f.x - tg.x, vy = f.y - tg.y, l = Math.hypot(vx, vy) || 1; f.want.x = vx / l * 0.8 + (-vy / l) * R.bias * 0.5; f.want.y = vy / l * 0.8 + (vx / l) * R.bias * 0.5; } else { const vx = tg.x - f.x, vy = tg.y - f.y, l = Math.hypot(vx, vy) || 1; R.orbT = (R.orbT || 0) - dt; if (R.orbT <= 0) { R.orbT = rnd(1.6, 3.2); R.bias = -R.bias; } f.want.x = -vy / l * R.bias * 0.75; f.want.y = vx / l * R.bias * 0.75; }
       if (R.gcd <= 0) {
         const opts = []; if (cdReady(f, 'a1')) opts.push(1, 1); if (cdReady(f, 'a2')) opts.push(2, 2); if (cdReady(f, 'a3') && d > 120) opts.push(3); if (cdReady(f, 'a4') && d < 330) opts.push(4, 4); if (cdReady(f, 'a5') && (R.since5 = (R.since5 || 0)) > 0) opts.push(5, 5, 5);
         if (cdReady(f, 'a4') && d < 200) opts.push(4, 4, 4);
         const a = opts.length ? opts[(Math.random() * opts.length) | 0] : 0;
-        if (a) { startAtk(G, f, tg, a, P); R.gcd = rnd(1.1, 2.0) * rate; } else R.gcd = 0.5;
+        if (a) { startAtk(G, f, tg, a, P); R.gcd = rnd(0.6, 1.2) * rate; } else R.gcd = 0.5;
       }
       R.since5 = (R.since5 || 0) + 1;
     } else if (R.st.charAt(0) === 'a') ATK[R.st](G, f, tg, dt, P);
     else if (R.st === 'blink') { stop(f); R.rt -= dt; if (R.rt <= 0) setSt(f, 'idle'); }
+    else if (R.st === 'phase') { stop(f); R.rt -= dt; R.anim = Math.min(1, R.anim + dt * 2.5); R.glow = 1; if (R.rt <= 0) { G.road.stormTo = 0.5; setSt(f, 'idle'); R.gcd = 0.5; } }
   };
   function startAtk(G, f, tg, a, P) {
     const R = f.road, A = P['a' + a]; setSt(f, 'a' + a, 0); R.wt = A.wind || A.prep || 0.5; R.step = 0; R.glow = 1; R.aim = { x: tg.x, y: tg.y }; R.anim = 0;

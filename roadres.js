@@ -1,0 +1,54 @@
+'use strict';
+// Résistance des mini-boss et des boss suprêmes (Road Game).
+// Les capacités gardent leur fonctionnement : elles s'appliquent, mais leurs conséquences sont fortement réduites.
+// Référence initiale : dégâts à 5-10 % pour un mini-boss, 1-3 % pour un boss suprême ; contrôles très réduits, avec
+// fenêtre d'immunité après un contrôle (aucun contrôle perpétuel possible) ; jamais d'invulnérabilité totale.
+window.WB = window.WB || {};
+(function (WB) {
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  WB.RES = {
+    mini: { dmg: 0.07, hitCap: 0.18, ccMax: 0.7, ccImmune: 2.4, knock: 0.25, kcap: 170, slowAmt: 0.3, slowMax: 1.4, holeSec: 3.0, holeCool: 3.5 },
+    boss: { dmg: 0.02, hitCap: 0.06, ccMax: 0.35, ccImmune: 4.0, knock: 0.1, kcap: 70, slowAmt: 0.15, slowMax: 1.0, holeSec: 2.4, holeCool: 4.5 }
+  };
+  WB.resInit = function (f, tier) { f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0 }, WB.RES[tier]); };
+
+  // dégâts : pourcentage de référence, plafonné par coup (aucune élimination instantanée possible)
+  WB.resDmg = function (t, amt, opt) {
+    const r = t.res; r.hits++;
+    return Math.min(amt * r.dmg, t.maxhp * r.hitCap);
+  };
+  // durée d'un effet de contrôle au moment où il est appliqué
+  WB.resCC = function (t, name, dur) {
+    const r = t.res; if (name !== 'stun' && name !== 'frozen' && name !== 'root' && name !== 'slow') return dur * 0.5;
+    if (r.immuneT > 0) { r.ccBlocked++; return 0; }
+    return Math.min(dur * 0.5, r.ccMax);
+  };
+  // chaque image : nettoie les contrôles écrits directement dans f.st, gère les fenêtres d'immunité et les projections
+  WB.resTick = function (f, dt) {
+    const r = f.res, st = f.st; if (!r) return;
+    if (r.immuneT > 0) r.immuneT -= dt; if (r.holeImm > 0) r.holeImm -= dt;
+    const active = st.frozen > 0 || st.stun > 0 || st.root > 0;
+    if (active) {
+      if (r.immuneT > 0) { st.frozen = st.stun = st.root = 0; r.ccBlocked++; }
+      else { r.ccT += dt; st.frozen = Math.min(st.frozen || 0, r.ccMax); st.stun = Math.min(st.stun || 0, r.ccMax); st.root = Math.min(st.root || 0, r.ccMax); if (r.ccT >= r.ccMax) { st.frozen = st.stun = st.root = 0; r.immuneT = r.ccImmune; r.ccT = 0; } }
+    } else r.ccT = 0;
+    if (st.slowT > 0) { if (r.immuneT > 0) st.slowT = 0; else { st.slowT = Math.min(st.slowT, r.slowMax); st.slowAmt = Math.min(st.slowAmt || 0.4, r.slowAmt); } }
+    const k = Math.hypot(f.kx || 0, f.ky || 0); if (k > r.kcap) { f.kx *= r.kcap / k; f.ky *= r.kcap / k; }
+    r.absorb = Math.max(0, r.absorb - dt * 2.5);
+  };
+  // trou noir : il attire réellement, absorbe visuellement, inflige des dégâts minimes, puis le boss résiste, ressort et reprend le combat
+  WB.resHole = function (G, h, t, dx, dy, d, dt) {
+    const r = t.res; if (r.holeImm > 0) return;
+    h.resT = h.resT || {}; const tt = h.resT[t.id] = (h.resT[t.id] || 0) + dt, frac = clamp(tt / r.holeSec, 0, 1);
+    const pull = 230 * (1 - 0.85 * frac) * dt, L = d || 1;
+    t.x += dx / L * Math.min(pull, d); t.y += dy / L * Math.min(pull, d); G.world.collide(t, G.walls);
+    r.absorb = Math.max(r.absorb, clamp(1 - d / Math.max(70, h.r), 0, 1) * (1 - 0.35 * frac));
+    G.damage(t, 90 * dt, h.owner, 'hole', { dot: true });
+    if (Math.random() < dt * 14) G.fx('burst', t.x + (Math.random() - 0.5) * 40, t.y + (Math.random() - 0.5) * 40, { col: '#b080ff', n: 2, life: 0.4 });
+    if (tt >= r.holeSec) {   // il se libère
+      const ex = -dx / L, ey = -dy / L, out = h.r + t.r + 26;
+      t.x = h.x + ex * out; t.y = h.y + ey * out; G.world.collide(t, G.walls); r.holeImm = r.holeCool; r.absorb = 0; h.resT[t.id] = 0;
+      G.fx('ring', t.x, t.y, { r: 70, col: '#b080ff', life: 0.45, w: 6 }); G.shake(4); G.text(t.x, t.y - 50, 'Résiste', '#d9c4ff', 17);
+    }
+  };
+})(window.WB);
