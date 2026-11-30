@@ -751,6 +751,7 @@ WB.GUIDE.ice = ['Myrtilles givrées', 'Gel, piques de glace et piège.', ['Une z
       for (const t of g.F) {
         if (!t.alive || t.team === f.team || t.st.jump || t.ghost || t.swallowed) continue;
         const dx = h.x - t.x, dy = h.y - t.y, d = Math.hypot(dx, dy); if (d > h.pull + t.r) continue;
+        if (t.res && WB.resHole) { WB.resHole(g, h, t, dx, dy, d, dt); continue; }              // boss et mini-boss : attirés et absorbés à l'écran, dégâts minimes, puis ils résistent et ressortent
         if (h.L >= 5) { inCore.push([d, t]); continue; }                                        // niveau 5 : tout ennemi qui entre est absorbé
         const pull = (t.kind === 'boss' ? 160 : 420) * dt; t.x += dx / (d || 1) * Math.min(pull, d); t.y += dy / (d || 1) * Math.min(pull, d); g.world.collide(t, g.walls);
         if (d < h.core && !(t.st.invuln > 0 && !t.st.shield)) inCore.push([d, t]);

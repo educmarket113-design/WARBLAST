@@ -39,6 +39,7 @@ window.WB = window.WB || {};
   // trou noir : il attire réellement, absorbe visuellement, inflige des dégâts minimes, puis le boss résiste, ressort et reprend le combat
   WB.resHole = function (G, h, t, dx, dy, d, dt) {
     const r = t.res; if (r.holeImm > 0) return;
+    if (!h.owner) h.owner = h.f; if (!h.r) h.r = h.pull;   // le trou noir évolué (evolve.js) nomme son lanceur f et son rayon pull
     h.resT = h.resT || {}; const tt = h.resT[t.id] = (h.resT[t.id] || 0) + dt, frac = clamp(tt / r.holeSec, 0, 1);
     const pull = 230 * (1 - 0.85 * frac) * dt, L = d || 1;
     t.x += dx / L * Math.min(pull, d); t.y += dy / L * Math.min(pull, d); G.world.collide(t, G.walls);

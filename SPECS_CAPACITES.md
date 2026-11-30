@@ -502,3 +502,8 @@ Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c
 - Résistance : dégâts des capacités à 5 % (mini-boss) et 4,5 % (boss) avec plafond par coup à 2 % et 1,2 % de la barre ; étourdissements, ralentissements et projections encore réduits.
 - Sbires : PV +70 % (soldat 150, archer 110, brute 580, mage 190, garde 680), dégâts +15 %. Vagues : soldats, archers et mages x3, brutes et gardes x2.
 - Mesure (joueur invincible qui enchaîne feu, eau, glace et foudre au niveau 5 sans pause) : en 90 s, le Gardien perd 30 % de sa barre et le Seigneur 15 %, soit 5 minutes et 10 minutes de combat au mieux. Un joueur réel sera plus lent.
+
+### Correction du trou noir contre les boss (30/11/2026)
+- Défaut trouvé : le trou noir évolué (`evolve.js`) n'utilisait pas le mécanisme de résistance. Chaque absorption infligeait le plafond de dégâts d'un coup (1,2 % de la barre du Seigneur), et le niveau 5 pouvait même éliminer le boss en quelques images.
+- Maintenant les boss et mini-boss sont attirés et absorbés visuellement, subissent des dégâts minimes, puis résistent et ressortent (le trou noir reste ouvert pendant ce temps). Les ennemis ordinaires sont toujours absorbés et éliminés.
+- Vérification de toutes les capacités (niveaux 1, 3 et 5, lancers répétés pendant 8 s, joueur invincible, Seigneur et Gardien) : aucune ne dépasse 2 % de la barre, aucun boss ne meurt, les contrôles restent sous 0,3 s. Limite : la foudre (`bolt`) n'a pas pu être mesurée dans ce banc de test (erreur d'interface du banc, pas du jeu), et certaines capacités sans dégâts directs (invocations, clone) affichent 0 %.
