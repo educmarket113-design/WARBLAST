@@ -16,10 +16,10 @@ window.WB = window.WB || {};
     brute:   { name: 'Brute du tonnerre', hp: 340, r: 29, speed: 126, aggro: 560, dmg: 34, wind: 0.85, rec: 1.05, slamR: 160, slamT: 0.45, cd: 1.8 },
     mage:    { name: 'Mage des tempêtes', hp: 112, r: 20, speed: 136, aggro: 720, dmg: 11, cd: 2.8, warn: 1.1, zoneR: 100, zoneLife: 2.8, keepMin: 270, keepMax: 450 },
     guard:   { name: 'Gardien blindé', hp: 400, r: 27, speed: 96, aggro: 560, dmg: 19, frontCut: 0.78, shareCut: 0.3, shareR: 170, counterCd: 1.9, counterR: 120 },
-    gardien: { name: 'Le Gardien des Tempêtes', hp: 260, r: 40, speed: 178, dmg: 32, swing: 0.46, swingR: 124, chargeWind: 0.9, chargeSpeed: 860, chargeMax: 1.0, chargeR: 130, chargeDmg: 42, chargeCd: 4.6, stun: 0.95 },
+    gardien: { name: 'Le Gardien des Tempêtes', hp: 520, r: 40, speed: 178, dmg: 32, swing: 0.46, swingR: 124, chargeWind: 0.9, chargeSpeed: 860, chargeMax: 1.0, chargeR: 130, chargeDmg: 42, chargeCd: 4.6, stun: 0.95 },
     gen: { name: 'Générateur', hp: 240, r: 30, speed: 0 },
     npc: { name: 'Prisonnier', hp: 260, r: 20, speed: 158 },
-    seigneur: { name: 'Le Seigneur de la Foudre', hp: 280, r: 46, speed: 172, a1: { wind: 0.62, lock: 0.3, dmg: 36, w: 46, len: 1100, cd: 2.4 }, a2: { n: 11, warn: 0.92, gap: 0.2, r: 78, dmg: 30, cd: 7 }, a3: { wind: 0.55, speed: 460, dmg: 12, root: 0.8, cd: 6.5 }, a4: { wind: 0.8, R: 380, t: 0.5, dmg: 42, cd: 5 }, a5: { prep: 2.5, lock: 1.6, R: 190, dmg: 78, cd: 18 } }
+    seigneur: { name: 'Le Seigneur de la Foudre', hp: 520, r: 46, speed: 172, a1: { wind: 0.62, lock: 0.3, dmg: 36, w: 46, len: 1100, cd: 2.4 }, a2: { n: 11, warn: 0.92, gap: 0.2, r: 78, dmg: 30, cd: 7 }, a3: { wind: 0.55, speed: 460, dmg: 12, root: 0.8, cd: 6.5 }, a4: { wind: 0.8, R: 380, t: 0.5, dmg: 42, cd: 5 }, a5: { prep: 2.5, lock: 1.6, R: 190, dmg: 78, cd: 18 } }
   };
   // vie proportionnelle au nombre de joueurs (la coop ne rend pas les ennemis trop faciles, la solo reste faisable)
   WB.roadScale = function (G) { const n = Math.max(1, G.road ? G.road.party : 1); return 1 + 0.55 * (n - 1); };
@@ -28,7 +28,7 @@ window.WB = window.WB || {};
   WB.roadSpawn = function (G, cls, x, y, o) {
     o = o || {}; const P = FP[cls], R = G.road, sc = (o.ally ? 1 : WB.roadScale(G)) * (o.hpMul || 1), boss = cls === 'gardien' || cls === 'seigneur';
     const tier = o.tier || 1, big = cls === 'gardien' ? 1 + 0.22 * (tier - 1) : 1;
-    const hp = Math.round(P.hp * (cls === 'crate' ? 1 : sc) * (o.elite ? 1.9 : 1) * (cls === 'gardien' ? 1 + 0.6 * (tier - 1) : 1));
+    const hp = Math.round(P.hp * (cls === 'crate' ? 1 : sc) * ((boss || cls === 'crate' || cls === 'gen' || cls === 'npc') ? 1 : 1.6) * (o.elite ? 1.9 : 1) * (cls === 'gardien' ? 1 + 0.6 * (tier - 1) : 1));
     const f = G.mkFighter({ kind: boss ? 'boss' : 'minion', name: P.name, spec: null, team: o.ally ? 0 : 'S', level: 3, maxhp: hp, r: P.r * big, scale: cls === 'gardien' ? 1.7 * big : cls === 'seigneur' ? 2.1 : cls === 'brute' ? 1.25 : cls === 'guard' ? 1.15 : cls === 'gen' ? 1.3 : cls === 'crate' ? 1.15 : (o.elite ? 1.18 : 1), speed: P.speed, nslots: 0 });
     if (cls === 'crate') f.noAim = true;
     f.x = x; f.y = y; f.home = { x: x, y: y }; f.road = { cls: cls, st: 'spawn', t: 0, cd: {}, alert: !!o.alert, patrol: o.patrol || null, pi: 0, tier: tier, group: o.group || null, elite: !!o.elite, dmgMul: o.elite ? 1.3 : 1, aimT: 0, path: null, pathT: 0, bias: Math.random() < 0.5 ? 1 : -1, big: big };

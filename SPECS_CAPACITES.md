@@ -487,3 +487,8 @@ Voir le lot B ci-dessous.
 
 ### Tests du lot B
 Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c, performance, actes 1 à 3 en solo (victoire), coop, réanimation, défaite, régressions anciennes : tous passés. Limites : pas de test sur vrai téléphone, pas de multijoueur réel, 19 boss suprêmes restants non construits, niveau 2 en attente de ta validation.
+
+### Durcissement général (30/11/2026, demande du créateur : « tout doit être difficile »)
+- Boss : PV Gardien 260 → 520, Seigneur 280 → 520. Dégâts des capacités reçus : mini-boss 7 % → 4,5 %, boss 2 % → 1,4 % (plafond par coup 14 % et 4,5 %). Contrôles plafonnés à 0,45 s et 0,2 s, immunité 3 s et 5 s, projections ×0,12 et ×0,05, ralentissements 18 % et 8 %.
+- Vagues : chaque groupe d'ennemis ordinaires arrive en double (hors générateurs, prisonnier, barricades, boss). Sbires : PV ×1,6.
+- Mesure : un joueur de 300 PV qui lance ses capacités sans esquiver meurt en 14 s contre le Seigneur après lui avoir retiré environ 5 % de sa vie, et en 12 s contre le Gardien (14 %). Combat de boss estimé à plusieurs minutes pour un joueur qui esquive. Valeurs réglables dans `roadres.js` et `roadfoe.js`.

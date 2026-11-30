@@ -7,8 +7,8 @@ window.WB = window.WB || {};
 (function (WB) {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   WB.RES = {
-    mini: { dmg: 0.07, hitCap: 0.18, ccMax: 0.7, ccImmune: 2.4, knock: 0.25, kcap: 170, slowAmt: 0.3, slowMax: 1.4, holeSec: 3.0, holeCool: 3.5 },
-    boss: { dmg: 0.02, hitCap: 0.06, ccMax: 0.35, ccImmune: 4.0, knock: 0.1, kcap: 70, slowAmt: 0.15, slowMax: 1.0, holeSec: 2.4, holeCool: 4.5 }
+    mini: { dmg: 0.045, hitCap: 0.14, ccMax: 0.45, ccImmune: 3.0, knock: 0.12, kcap: 110, slowAmt: 0.18, slowMax: 1.0, holeSec: 3.0, holeCool: 3.5 },
+    boss: { dmg: 0.014, hitCap: 0.045, ccMax: 0.2, ccImmune: 5.0, knock: 0.05, kcap: 45, slowAmt: 0.08, slowMax: 0.7, holeSec: 2.4, holeCool: 4.5 }
   };
   WB.resInit = function (f, tier) { f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0 }, WB.RES[tier]); };
 
