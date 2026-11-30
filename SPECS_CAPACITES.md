@@ -492,3 +492,13 @@ Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c
 - Boss : PV Gardien 260 → 520, Seigneur 280 → 520. Dégâts des capacités reçus : mini-boss 7 % → 4,5 %, boss 2 % → 1,4 % (plafond par coup 14 % et 4,5 %). Contrôles plafonnés à 0,45 s et 0,2 s, immunité 3 s et 5 s, projections ×0,12 et ×0,05, ralentissements 18 % et 8 %.
 - Vagues : chaque groupe d'ennemis ordinaires arrive en double (hors générateurs, prisonnier, barricades, boss). Sbires : PV ×1,6.
 - Mesure : un joueur de 300 PV qui lance ses capacités sans esquiver meurt en 14 s contre le Seigneur après lui avoir retiré environ 5 % de sa vie, et en 12 s contre le Gardien (14 %). Combat de boss estimé à plusieurs minutes pour un joueur qui esquive. Valeurs réglables dans `roadres.js` et `roadfoe.js`.
+
+---
+
+## Durcissement et correction de l'écran de fin (30/11/2026, après le lot B)
+
+- Bug corrigé : sur l'écran de fin du Road Game, une erreur de code (variable `ctx` utilisée comme fonction, introduite avec la barre de progression au lot A) coupait l'affichage avant les boutons : l'écran de statistiques restait bloqué. Les boutons Continuer, Rejouer, Réessayer et Retour s'affichent et répondent au clic (testé en victoire et en défaite). L'écran de fin des autres modes a été vérifié aussi.
+- Vie affichée des boss : Gardien 4000 et Seigneur 6000 (un personnage de niveau 10 a 570 PV, soit environ 7 et 10 fois plus).
+- Résistance : dégâts des capacités à 5 % (mini-boss) et 4,5 % (boss) avec plafond par coup à 2 % et 1,2 % de la barre ; étourdissements, ralentissements et projections encore réduits.
+- Sbires : PV +70 % (soldat 150, archer 110, brute 580, mage 190, garde 680), dégâts +15 %. Vagues : soldats, archers et mages x3, brutes et gardes x2.
+- Mesure (joueur invincible qui enchaîne feu, eau, glace et foudre au niveau 5 sans pause) : en 90 s, le Gardien perd 30 % de sa barre et le Seigneur 15 %, soit 5 minutes et 10 minutes de combat au mieux. Un joueur réel sera plus lent.

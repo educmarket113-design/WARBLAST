@@ -11,15 +11,15 @@ window.WB = window.WB || {};
   // ---------- paramètres réglables ----------
   const FP = WB.FOE = {
     crate: { name: 'Barricade', hp: 70, r: 24, speed: 0 },
-    soldier: { name: 'Soldat électrique', hp: 88, r: 19, speed: 206, aggro: 600, dmg: 14, wind: 0.34, reach: 60, rec: 0.48, cd: 0.32 },
-    archer:  { name: 'Archer de foudre', hp: 64, r: 18, speed: 168, aggro: 680, dmg: 17, charge: 0.78, cd: 1.3, keepMin: 240, keepMax: 420, bolt: 720 },
-    brute:   { name: 'Brute du tonnerre', hp: 340, r: 29, speed: 126, aggro: 560, dmg: 34, wind: 0.85, rec: 1.05, slamR: 160, slamT: 0.45, cd: 1.8 },
-    mage:    { name: 'Mage des tempêtes', hp: 112, r: 20, speed: 136, aggro: 720, dmg: 11, cd: 2.8, warn: 1.1, zoneR: 100, zoneLife: 2.8, keepMin: 270, keepMax: 450 },
-    guard:   { name: 'Gardien blindé', hp: 400, r: 27, speed: 96, aggro: 560, dmg: 19, frontCut: 0.78, shareCut: 0.3, shareR: 170, counterCd: 1.9, counterR: 120 },
-    gardien: { name: 'Le Gardien des Tempêtes', hp: 520, r: 40, speed: 178, dmg: 32, swing: 0.46, swingR: 124, chargeWind: 0.9, chargeSpeed: 860, chargeMax: 1.0, chargeR: 130, chargeDmg: 42, chargeCd: 4.6, stun: 0.95 },
+    soldier: { name: 'Soldat électrique', hp: 150, r: 19, speed: 206, aggro: 600, dmg: 16, wind: 0.34, reach: 60, rec: 0.48, cd: 0.32 },
+    archer:  { name: 'Archer de foudre', hp: 110, r: 18, speed: 168, aggro: 680, dmg: 19, charge: 0.78, cd: 1.3, keepMin: 240, keepMax: 420, bolt: 720 },
+    brute:   { name: 'Brute du tonnerre', hp: 580, r: 29, speed: 126, aggro: 560, dmg: 38, wind: 0.85, rec: 1.05, slamR: 160, slamT: 0.45, cd: 1.8 },
+    mage:    { name: 'Mage des tempêtes', hp: 190, r: 20, speed: 136, aggro: 720, dmg: 13, cd: 2.8, warn: 1.1, zoneR: 100, zoneLife: 2.8, keepMin: 270, keepMax: 450 },
+    guard:   { name: 'Gardien blindé', hp: 680, r: 27, speed: 96, aggro: 560, dmg: 22, frontCut: 0.78, shareCut: 0.3, shareR: 170, counterCd: 1.9, counterR: 120 },
+    gardien: { name: 'Le Gardien des Tempêtes', hp: 4000, r: 40, speed: 178, dmg: 32, swing: 0.46, swingR: 124, chargeWind: 0.9, chargeSpeed: 860, chargeMax: 1.0, chargeR: 130, chargeDmg: 42, chargeCd: 4.6, stun: 0.95 },
     gen: { name: 'Générateur', hp: 240, r: 30, speed: 0 },
     npc: { name: 'Prisonnier', hp: 260, r: 20, speed: 158 },
-    seigneur: { name: 'Le Seigneur de la Foudre', hp: 520, r: 46, speed: 172, a1: { wind: 0.62, lock: 0.3, dmg: 36, w: 46, len: 1100, cd: 2.4 }, a2: { n: 11, warn: 0.92, gap: 0.2, r: 78, dmg: 30, cd: 7 }, a3: { wind: 0.55, speed: 460, dmg: 12, root: 0.8, cd: 6.5 }, a4: { wind: 0.8, R: 380, t: 0.5, dmg: 42, cd: 5 }, a5: { prep: 2.5, lock: 1.6, R: 190, dmg: 78, cd: 18 } }
+    seigneur: { name: 'Le Seigneur de la Foudre', hp: 6000, r: 46, speed: 172, a1: { wind: 0.62, lock: 0.3, dmg: 36, w: 46, len: 1100, cd: 2.4 }, a2: { n: 11, warn: 0.92, gap: 0.2, r: 78, dmg: 30, cd: 7 }, a3: { wind: 0.55, speed: 460, dmg: 12, root: 0.8, cd: 6.5 }, a4: { wind: 0.8, R: 380, t: 0.5, dmg: 42, cd: 5 }, a5: { prep: 2.5, lock: 1.6, R: 190, dmg: 78, cd: 18 } }
   };
   // vie proportionnelle au nombre de joueurs (la coop ne rend pas les ennemis trop faciles, la solo reste faisable)
   WB.roadScale = function (G) { const n = Math.max(1, G.road ? G.road.party : 1); return 1 + 0.55 * (n - 1); };

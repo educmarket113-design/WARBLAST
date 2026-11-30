@@ -30,9 +30,9 @@ window.WB = window.WB || {};
   function hold(G, R, key, pt, r, secs, dt) { const ok = nearPt(G, pt, r), h = R.hold[key] || 0; R.hold[key] = ok ? Math.min(secs, h + dt) : Math.max(0, h - dt * 1.5); R.rings.push({ x: pt.x, y: pt.y, r: Math.min(r, 70), p: R.hold[key] / secs }); return R.hold[key] >= secs; }
   function spawn(G, list, group, o) {
     const W = G.world; o = o || {};
-    // vagues doublées : chaque groupe d'ennemis ordinaires arrive en double, répartis autour du point d'origine
-    for (const e of list) { const n = (e[0] === 'gen' || e[0] === 'npc' || e[0] === 'gardien' || e[0] === 'seigneur' || e[0] === 'crate') ? 1 : 2;
-      for (let k = 0; k < n; k++) { const jx = k ? (Math.random() < 0.5 ? -2 : 2) : 0, jy = k ? (Math.random() * 3 - 1.5) | 0 : 0; const p = W.nearFloor((e[1] + jx) * TS + TS / 2, (e[2] + jy) * TS + TS / 2, 3); WB.roadSpawn(G, e[0], p.x, p.y, Object.assign({ group: group, alert: !!o.alert }, e[3] || {})); } }
+    // vagues triplées (soldats, archers, mages) ou doublées (brutes, gardes) : chaque groupe arrive en nombre, répartis autour du point d'origine, répartis autour du point d'origine
+    for (const e of list) { const n = (e[0] === 'gen' || e[0] === 'npc' || e[0] === 'gardien' || e[0] === 'seigneur' || e[0] === 'crate') ? 1 : (e[0] === 'brute' || e[0] === 'guard') ? 2 : 3;
+      for (let k = 0; k < n; k++) { const jx = k ? (k % 2 ? -1 : 1) * (1 + k) : 0, jy = k ? (Math.random() * 3 - 1.5) | 0 : 0; const p = W.nearFloor((e[1] + jx) * TS + TS / 2, (e[2] + jy) * TS + TS / 2, 3); WB.roadSpawn(G, e[0], p.x, p.y, Object.assign({ group: group, alert: !!o.alert }, e[3] || {})); } }
   }
   const foesOf = (G, grp) => G.road.foes.filter(f => f.alive && f.road.cls !== 'gen' && f.road.cls !== 'crate' && (grp == null || f.road.group === grp));
   const extra = G => (G.road.party > 2 ? 1 : 0);
