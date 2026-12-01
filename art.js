@@ -17,6 +17,7 @@
   // ---------- Personnage style Kirby (original) ----------
   WB.drawBlob = function (c, spec, x, y, s, o) {
     o = o || {};
+    if (spec && spec.special && WB.drawSpecial && WB.drawSpecial(c, spec, x, y, s, o)) return;
     const base = o.color || WB.COLORS[spec.color];
     const dk = shade(base, -48), lt = shade(base, 38);
     const R = 22 * s, t = o.t || 0, mv = o.moving ? 1 : 0, ph = o.walk || 0;

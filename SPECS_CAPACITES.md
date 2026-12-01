@@ -523,3 +523,9 @@ Correction d'emballage : le script de synchronisation du dossier de test ne pré
 
 ### Chapitre Royaume des Glaces, phase 2 (01/12)
 Décision : `WB.isBoss(cls)` remplace les tests `gardien || seigneur` (classes gardien, seigneur, blizzard, zero). Le Gardien du Blizzard utilise le palier de résistance 'mini'. IA et mission dans roadforet.js, dessin dans roadboss.js. Aucune mécanique du niveau 1 modifiée.
+
+### Personnages particuliers (01/12)
+Décision utilisateur : après chaque niveau, mini-boss et gardiens vaincus rejoignent la liste des personnages dans la rubrique « Particuliers » (Mon personnage, onglet Particuliers). Ils se jouent dans tous les modes. Capacités propres et fixes : 3 pour un mini-boss ou un gardien, 5 pour un boss suprême ; aucun ramassage de capacité sur la carte. Boss suprême : un seul gratuit au choix, les autres payants (mécanisme existant du niveau 1).
+Mise en œuvre : special.js (WB.SPECIALS, WB.applySpecial, WB.drawSpecial), spec.special dans la sauvegarde, f.fixed réutilisé (cases réinitialisées à la réapparition), ramassage refusé si f.fixed, carry du Road Game ignoré pour eux, dessin = corps du boss à taille joueur.
+Capacités (provisoires, à valider) : Gardien des Tempêtes = Vitesse, Électricité, Bouclier ; Seigneur de la Foudre = Électricité, Téléportation, Vitesse, Bouclier, Mur ; Gardien du Blizzard = Glace, Téléportation, Saut ; Dieu du Zéro Éternel = Glace, Mur, Bouclier, Annulation, Vitesse (verrouillé, pas encore obtenable).
+Limites : ce sont les capacités existantes du jeu, pas encore les attaques propres des boss (ruée, tornade...) ; équilibrage non joué à la main.

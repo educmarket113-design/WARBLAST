@@ -44,7 +44,8 @@
     const teamOf = i => mode.teams ? Math.floor(i / mode.size) : i;
     for (let i = 0; i < total; i++) {
       const isP = i === 0, lv = isP ? plv : clamp(plv + Math.floor(rnd(-1, 2.01)), 1, WB.MAXLV);
-      const f = mkFighter({ kind: isP ? 'player' : 'bot', name: isP ? (cfg.name || 'Joueur') : names[i % names.length], spec: isP ? cfg.spec : WB.randomSpec(), team: teamOf(i), level: lv, maxhp: hpFor(lv), jit: 0.12 + Math.random() * 0.08, speed: 198 + Math.random() * 12 });
+      const f = mkFighter({ kind: isP ? 'player' : 'bot', name: isP ? (cfg.name || 'Joueur') : names[i % names.length], spec: isP ? (cfg.spec && cfg.spec.special && !WB.specialOwned(cfg.spec.special) ? Object.assign({}, cfg.spec, { special: null }) : cfg.spec) : WB.randomSpec(), team: teamOf(i), level: lv, maxhp: hpFor(lv), jit: 0.12 + Math.random() * 0.08, speed: 198 + Math.random() * 12 });
+      if (isP && f.spec && f.spec.special) WB.applySpecial(f, f.spec.special);
       G.F.push(f); if (isP) G.player = f;
     }
     const teamBase = {};
@@ -381,7 +382,7 @@
           else { WB.restoreCharges(f); f.bombs = Math.max(f.bombs, 10); G.heal(f, Math.round(f.maxhp * 0.25)); G.text(f.x, f.y - 50, 'Charges rechargées', '#7ad8ff', 15); G.fx('ring', f.x, f.y, { r: 60, col: '#7ad8ff', life: 0.6, w: 5 }); }
         }
         else if (p.kind === 'bloc') {
-          if (f.kind === 'boss' || f.kind === 'thrall' || f.thrall || f.swallow) continue;
+          if (f.kind === 'boss' || f.kind === 'thrall' || f.thrall || f.swallow || f.fixed) continue;
           if (p.mystery) { p.id = WB.randomAbility(); p.lvl = Math.random() < 0.7 ? 1 : (Math.random() < 0.7 ? 2 : 3); p.mystery = false; p.revealed = true; }
           const idx = f.slots.indexOf(null);
           if (idx >= 0) { f.slots[idx] = WB.newAbility(p.id, Math.max(p.lvl, WB.startLv(f))); G.pickups.splice(i, 1); G.eat(f, p.id); }

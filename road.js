@@ -140,7 +140,7 @@ window.WB = window.WB || {};
     if (cfg.carry) { R.stats = Object.assign(R.stats, cfg.carry.stats); R.newUnlock = (cfg.carry.unlock || []).slice(); R.xp = cfg.carry.xp || 0; G.coinsGot = cfg.carry.coins || 0; R.stats.gens = 0; }
     const f0 = G.player; G.F.forEach(f => { if (f.kind === 'bot') { f.level = f0.level; f.maxhp = f0.maxhp; f.hp = f0.maxhp; f.name = f.name; } });
     const starts = W.spawns; G.F.forEach((f, i) => { const s = starts[i % starts.length], p = W.nearFloor(s.x + (i % 2 ? 36 : -36), s.y + (i > 1 ? 40 : -10), 3); f.x = p.x; f.y = p.y; f.st.invuln = 3.2; });
-    if (cfg.carry && cfg.carry.slots) G.F.filter(f => f.team === 0 && (f.kind === 'player' || f.kind === 'bot')).forEach((f, i) => { const c = cfg.carry.slots[i % cfg.carry.slots.length] || []; f.slots = f.slots.map((_, k) => c[k] ? WB.newAbility(c[k].id, c[k].lvl) : null); if (cfg.carry.hp != null) f.hp = Math.max(f.maxhp * 0.5, f.maxhp * cfg.carry.hp); });
+    if (cfg.carry && cfg.carry.slots) G.F.filter(f => f.team === 0 && !f.fixed && (f.kind === 'player' || f.kind === 'bot')).forEach((f, i) => { const c = cfg.carry.slots[i % cfg.carry.slots.length] || []; f.slots = f.slots.map((_, k) => c[k] ? WB.newAbility(c[k].id, c[k].lvl) : null); if (cfg.carry.hp != null) f.hp = Math.max(f.maxhp * 0.5, f.maxhp * cfg.carry.hp); });
     R.onFoeDeath = function (t, killer) {
       const c = t.road.cls;
       if (c === 'gen') { R.stats.gens++; G.text(t.x, t.y - 50, 'Générateur détruit (' + R.stats.gens + '/3)', '#7fd0ff', 16); }

@@ -193,7 +193,7 @@ window.WB = window.WB || {};
       T(got ? 'Débloqué' : 'Verrouillé', x + 20, y + 70, 13, got ? '#9dffb0' : '#ffb0b0', 'left', 3);
       if (q.boss && !got) { if (d.pending) B(x + w - 230, y + 24, 210, 44, { label: 'Choisir (gratuit)', style: 'gold', size: 16, fn: function () { U.go('roadfree'); } }); else if (d.done['1.a3'] || d.arenas.storm_hall) B(x + w - 230, y + 24, 210, 44, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'green', size: 16, off: s.coins < WB.ROAD_PRICE.seigneur, icon: 'coin', fn: function () { if (s.coins >= WB.ROAD_PRICE.seigneur) { s.coins -= WB.ROAD_PRICE.seigneur; d.unlocked.seigneur = 1; U.commit(); WB.snd.play('coin'); } } }); } });
     const y = 80 + 2 * 96, w = Math.min(700, W - 40), x = W / 2 - w / 2; P(x, y, w, 70, { r: 12 }); T('Arène : la salle du cœur électrique', x + 20, y + 22, 17, '#fff', 'left', 4); T(d.arenas.storm_hall ? 'Débloquée, disponible dans le Road Game (rejouable)' : 'Verrouillée : bats le Seigneur de la Foudre', x + 20, y + 48, 12, d.arenas.storm_hall ? '#9dffb0' : '#ffb0b0', 'left', 3);
-    T('Les personnages spéciaux n\'ont pas encore de moteur de jeu jouable : seul leur déblocage est enregistré.', W / 2, H - 28, 12, '#9aa0b8', 'center', 3); U.drawToast();
+    T('Les personnages débloqués se jouent depuis Mon personnage, onglet Particuliers.', W / 2, H - 28, 12, '#9aa0b8', 'center', 3); U.drawToast();
   };
   sc.roadfree = function (time) {
     const W = U.VW, H = U.VH, d = WB.roadSave(); U.bg(time); U.topBar('Boss suprême débloquable', 'road');

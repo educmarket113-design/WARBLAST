@@ -261,7 +261,7 @@
 
   // ----- personnage et boutique -----
   let charTab = 'color';
-  const TABS = [['color', 'Couleur'], ['cape', 'Cape'], ['armor', 'Armure'], ['hat', 'Chapeau'], ['scarf', 'Écharpe'], ['shoes', 'Chaussures']];
+  const TABS = [['color', 'Couleur'], ['cape', 'Cape'], ['armor', 'Armure'], ['hat', 'Chapeau'], ['scarf', 'Écharpe'], ['shoes', 'Chaussures'], ['spec', 'Particuliers']];
   function owned(kind, it) { return it.price === 0 || U.save.owned[kind + ':' + it.id]; }
 
   screens.char = function (time) {
@@ -269,16 +269,30 @@
     // grille des personnages
     for (let i = 0; i < 10; i++) {
       const col = i % 5, row = (i / 5) | 0, x = X0 + 10 + col * 80, y = 64 + row * 70;
-      const b = button(x, y, 74, 64, { style: 'dark', sel: sp.char === i, fn: function () { s.spec.char = i; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { WB.drawBlob(ctx, Object.assign({}, sp, { char: i }), cx, cy + 6, 1.15, { t: time + i, moving: false, fx: 0.4, fy: 0 }); } });
+      const b = button(x, y, 74, 64, { style: 'dark', sel: sp.char === i, fn: function () { s.spec.char = i; s.spec.special = null; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { WB.drawBlob(ctx, Object.assign({}, sp, { char: i, special: null }), cx, cy + 6, 1.15, { t: time + i, moving: false, fx: 0.4, fy: 0 }); } });
     }
     // onglets
     const ty = 208; let tx = X0 + 10;
-    for (const t of TABS) { const w = t[0] === 'shoes' ? 80 : t[0] === 'color' ? 64 : 62; button(tx, ty, w - 2, 38, { label: t[1], size: 12, style: charTab === t[0] ? 'gold' : 'dark', fn: function () { charTab = t[0]; WB.snd.play('click'); } }); tx += w + 2; }
+    for (const t of TABS) { const w = t[0] === 'spec' ? 100 : t[0] === 'shoes' ? 80 : t[0] === 'color' ? 64 : 62; button(tx, ty, w - 2, 38, { label: t[1], size: 12, style: charTab === t[0] ? 'gold' : 'dark', fn: function () { charTab = t[0]; WB.snd.play('click'); } }); tx += w + 2; }
     // contenu
     const cy0 = 250;
     panel(X0 + 6, cy0 - 4, 410, H - cy0 - 8, { r: 10, fill: 'rgba(10,14,34,.7)' });
     if (charTab === 'color') {
       for (let i = 0; i < 15; i++) { const col = i % 5, row = (i / 5) | 0, x = X0 + 18 + col * 80, y = cy0 + 8 + row * 80; button(x, y, 70, 70, { style: 'dark', sel: sp.color === i, fn: function () { s.spec.color = i; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { ctx.fillStyle = WB.COLORS[i]; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy - 4, 22, 0, PI2); ctx.fill(); ctx.stroke(); text(WB.COLOR_NAMES[i], cx, cy + 26, 11, '#fff', 'center', 3); } }); }
+    } else if (charTab === 'spec') {
+      WB.SPECIALS.forEach(function (d, i) {
+        const col = i % 2, row = (i / 2) | 0, x = X0 + 14 + col * 200, y = cy0 + 6 + row * 124, have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
+        button(x, y, 194, 116, { style: on ? 'green' : 'dark', sel: on, fn: function () {
+          if (!have) { WB.snd.play('hit'); U.showToast(d.hint, '#ffb0b0'); return; }
+          s.spec.special = on ? null : d.id; U.commit(); WB.snd.play('click');
+        }, draw: function (cx, cy) {
+          ctx.save(); if (!have) ctx.globalAlpha = 0.45; WB.drawBlob(ctx, Object.assign({}, sp, { special: d.id }), cx - 64, cy - 4, 1.3, { t: time, moving: false, fx: 1, fy: 0 }); ctx.restore();
+          text(d.name.replace(/^Le /, ''), cx - 32, cy - 36, 10, '#fff', 'left', 3); text(d.tier === 'boss' ? '5 capacités' : '3 capacités', cx - 32, cy - 21, 10, '#ffd24a', 'left', 3);
+          if (have) { d.caps.forEach(function (c, k) { text(WB.ABIL[c[0]].name, cx - 32, cy - 8 + k * 11, 10, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx + 40, cy + 47, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
+          else text('Verrouillé', cx, cy + 46, 12, '#ff9a9a', 'center', 3);
+        } });
+      });
+      text('Capacités propres, aucun ramassage sur la carte.', X0 + 210, cy0 + 262, 11, '#9aa0b8', 'center', 2);
     } else {
       const list = WB.EQUIP[charTab];
       for (let i = 0; i < list.length; i++) {
@@ -300,14 +314,15 @@
     const gl = ctx.createRadialGradient(px, py, 10, px, py, 170); gl.addColorStop(0, 'rgba(120,160,255,.3)'); gl.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, 170, 0, PI2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(px, py + 82, 80, 17, 0, 0, PI2); ctx.fill();
     WB.drawBlob(ctx, sp, px, py + Math.sin(time * 2.4) * 3, 3.3, { t: time, moving: false, fx: Math.sin(time * 0.9), fy: 0.2 });
-    const lv = charLv(sp.char); text(WB.CHARS[sp.char].name, px, py + 118, 24, '#fff', 'center', 5);
-    text('Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 144, 18, '#ffd24a', 'center', 4);
+    const lv = charLv(sp.char), spd = sp.special ? WB.specialDef(sp.special) : null; text(spd ? spd.name : WB.CHARS[sp.char].name, px, py + 118, spd ? 17 : 24, '#fff', 'center', 5);
+    text(spd ? WB.TIER_NAME[spd.tier] : 'Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 144, spd ? 13 : 18, '#ffd24a', 'center', 4);
     // cases de capacité du niveau
-    const n = WB.slotCount(lv), sw = 38, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
+    const n = spd ? spd.caps.length : WB.slotCount(lv), sw = 38, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
     for (let i = 0; i < 6; i++) { if (i >= n) break; ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx + i * (sw + gap) + sw / 2, py + 176, sw / 2 - 2, 0, PI2); ctx.stroke(); ctx.setLineDash([]); }
-    if (WB.chainMax(lv) > 1) text('Enchaîne ' + WB.chainMax(lv) + ' capacités', px, py + 204, 14, '#ffb0ff', 'center', 3);
+    if (!spd && WB.chainMax(lv) > 1) text('Enchaîne ' + WB.chainMax(lv) + ' capacités', px, py + 204, 14, '#ffb0ff', 'center', 3);
     // montée de niveau
-    if (lv < WB.MAXLV) {
+    if (spd) text('Capacités propres, aucun ramassage', px, py + 204, 14, '#ffb0ff', 'center', 3);
+    else if (lv < WB.MAXLV) {
       const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bw = 300, bx = px - bw / 2, by = py + 224;
       text('Éliminations du niveau ' + lv + ' au niveau ' + (lv + 1), px, by - 12, 14, '#dfe8ff', 'center', 3);
       ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, by, bw, 22, 11); ctx.fill();
