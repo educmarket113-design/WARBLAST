@@ -7,6 +7,7 @@ window.WB = window.WB || {};
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const snd = (n, v) => { const G = WB.G; if (G) G.sfx(n, v); };
+  WB.BOSS_CLS = { gardien: 1, seigneur: 1, blizzard: 1, zero: 1 }; WB.isBoss = c => !!WB.BOSS_CLS[c];
 
   // ---------- paramètres réglables ----------
   const FP = WB.FOE = {
@@ -26,13 +27,13 @@ window.WB = window.WB || {};
 
   // ---------- création ----------
   WB.roadSpawn = function (G, cls, x, y, o) {
-    o = o || {}; const P = FP[cls], R = G.road, sc = (o.ally ? 1 : WB.roadScale(G)) * (o.hpMul || 1), boss = cls === 'gardien' || cls === 'seigneur';
+    o = o || {}; const P = FP[cls], R = G.road, sc = (o.ally ? 1 : WB.roadScale(G)) * (o.hpMul || 1), boss = WB.isBoss(cls);
     const tier = o.tier || 1, big = cls === 'gardien' ? 1 + 0.22 * (tier - 1) : 1;
     const hp = Math.round(P.hp * (cls === 'crate' ? 1 : sc) * ((boss || cls === 'crate' || cls === 'gen' || cls === 'npc') ? 1 : 1.6) * (o.elite ? 1.9 : 1) * (cls === 'gardien' ? 1 + 0.6 * (tier - 1) : 1));
-    const f = G.mkFighter({ kind: boss ? 'boss' : 'minion', name: P.name, spec: null, team: o.ally ? 0 : 'S', level: 3, maxhp: hp, r: P.r * big, scale: cls === 'gardien' ? 1.7 * big : cls === 'seigneur' ? 2.1 : cls === 'brute' ? 1.25 : cls === 'guard' ? 1.15 : cls === 'gen' ? 1.3 : cls === 'crate' ? 1.15 : (o.elite ? 1.18 : 1), speed: P.speed, nslots: 0 });
+    const f = G.mkFighter({ kind: boss ? 'boss' : 'minion', name: P.name, spec: null, team: o.ally ? 0 : 'S', level: 3, maxhp: hp, r: P.r * big, scale: P.scale ? P.scale : cls === 'gardien' ? 1.7 * big : cls === 'seigneur' ? 2.1 : cls === 'brute' ? 1.25 : cls === 'guard' ? 1.15 : cls === 'gen' ? 1.3 : cls === 'crate' ? 1.15 : (o.elite ? 1.18 : 1), speed: P.speed, nslots: 0 });
     if (cls === 'crate') f.noAim = true;
     f.x = x; f.y = y; f.home = { x: x, y: y }; f.road = { cls: cls, st: 'spawn', t: 0, cd: {}, alert: !!o.alert, patrol: o.patrol || null, pi: 0, tier: tier, group: o.group || null, elite: !!o.elite, dmgMul: o.elite ? 1.3 : 1, aimT: 0, path: null, pathT: 0, bias: Math.random() < 0.5 ? 1 : -1, big: big };
-    if (boss) WB.resInit(f, cls === 'gardien' ? 'mini' : 'boss');
+    if (boss) WB.resInit(f, (cls === 'gardien' || cls === 'blizzard') ? 'mini' : 'boss');
     f.st.invuln = 0; f.road.spawnT = o.noSpawn ? 0 : (boss ? 1.6 : 0.9); if (o.noSpawn) f.road.st = 'idle';
     f.speed = P.speed * (o.speedMul || 1); G.F.push(f); (o.ally ? R.allies : R.foes).push(f);
     if (!o.noSpawn) { R.ents.push({ type: 'spark', x: x, y: y, t: 0, life: 0.9 }); G.later(0.05, function () { snd('el_thunder', 0.35); }); }
@@ -88,7 +89,7 @@ window.WB = window.WB || {};
     if (R.cls === 'npc' || R.cls === 'gen' || R.cls === 'crate') { AI[R.cls](G, f, null, dt, P); return; }
     let tg = R.target; if (!tg || !tg.alive || tg.team !== 0 || (R.look = (R.look || 0) - dt) <= 0) { R.look = 0.3; tg = R.target = nearestPlayer(G, f, R.alert ? 1100 : P.aggro || 600); if (tg && !G.world.los(f.x, f.y, tg.x, tg.y) && dist(f, tg) > 260 && !R.alert) tg = R.target = null; }
     if (f.hurtT > 0.35) R.alert = true;
-    if (tg && (R.cls === 'gardien' || R.cls === 'seigneur')) tg = R.target = bossTarget(G, f, tg);
+    if (tg && WB.isBoss(R.cls)) tg = R.target = bossTarget(G, f, tg);
     if (tg && !R.alert) { R.alert = true; if (R.group) for (const o of G.road.foes) if (o.alive && o.road.group === R.group) o.road.alert = true; }
     const fn = AI[R.cls]; if (fn) fn(G, f, tg, dt, P);
   };
@@ -178,7 +179,7 @@ window.WB = window.WB || {};
           amt *= 1 - FP.guard.frontCut; t.road.spark = 0.25; snd('el_metal', 0.4); G.fx('burst', t.x + t.face.x * 30, t.y + t.face.y * 30, { col: '#bfe9ff', n: 4, life: 0.25 });
           if (!t.road.counter && src && src.team === 0 && (t.road.cd.counter || 0) <= 0) { t.road.cd.counter = FP.guard.counterCd; t.road.counter = 0.4; G.road.ents.push({ type: 'shock', x: t.x, y: t.y, r: 0, maxR: FP.guard.counterR, spd: 380, hit: new Set(), dmg: FP.guard.dmg, owner: t, col: '#9ad8ff', t: 0, small: true }); snd('el_shock', 0.4); }
         }
-      } else if (t.road && !(t.road.cls === 'gardien' || t.road.cls === 'seigneur')) {
+      } else if (t.road && !WB.isBoss(t.road.cls)) {
         for (const g of G.road.foes) if (g.alive && g !== t && g.road.cls === 'guard' && dist(g, t) < FP.guard.shareR) { amt *= 1 - FP.guard.shareCut; t.road.shielded = 0.2; break; }
       }
       if (t.road && t.road.cls === 'seigneur' && (t.road.immune || t.road.st === 'phase')) amt = 0;
@@ -369,7 +370,7 @@ window.WB = window.WB || {};
   // ---------- mort d'un ennemi de la campagne ----------
   WB.roadKill = function (t, killer, ab) {
     const G = WB.G, R = G.road; if (!R) return false;
-    const cls = t.road.cls, boss = cls === 'gardien' || cls === 'seigneur';
+    const cls = t.road.cls, boss = WB.isBoss(cls);
     if (cls === 'crate') {   // barricade détruite : débris, quelques pièces, parfois un cœur
       const i0 = G.F.indexOf(t); if (i0 >= 0) G.F.splice(i0, 1); R.foes = R.foes.filter(x => x !== t);
       G.fx('burst', t.x, t.y, { col: '#b58a52', n: 22, life: 0.7 }); G.fx('ring', t.x, t.y, { r: 60, col: '#e7c98a', life: 0.4, w: 4 }); G.shake(3); snd('boom', 0.35); R.ents.push({ type: 'smoke', x: t.x, y: t.y, t: 0, life: 1.4 });
@@ -394,4 +395,5 @@ window.WB = window.WB || {};
     if (R.onFoeDeath) R.onFoeDeath(t, killer);
     return true;
   };
+  WB.ROAD_H = { players, nearestPlayer, steer, stop, face, setSt, cdReady, lead, idle, dist, clamp, rnd, snd, hurt };
 })(window.WB);

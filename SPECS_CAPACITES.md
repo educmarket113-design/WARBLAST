@@ -520,3 +520,6 @@ Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c
 Décision : le plan du niveau 2 est découpé en phases. La phase 1 livre le cadre du chapitre, le thème de glace et la zone 1 jouable. Les autres éléments sont listés dans CHAPITRE_GLACES_ETAT.md avec leur statut exact.
 Fichiers : roadice.js (nouveau), road.js, roaddraw.js, roadui.js, roadmap.js, roadfoe.js, audio.js.
 Correction d'emballage : le script de synchronisation du dossier de test ne préfixait pas les fichiers dont le nom contient un tiret bas (invoc_art, invoc_shark, invoc_dragon). Les zips précédents chargeaient donc ces trois fichiers hors du dossier js/ et les images des requins, golems et dragons pouvaient manquer. Corrigé. Le dépôt GitHub, à plat, n'était pas touché.
+
+### Chapitre Royaume des Glaces, phase 2 (01/12)
+Décision : `WB.isBoss(cls)` remplace les tests `gardien || seigneur` (classes gardien, seigneur, blizzard, zero). Le Gardien du Blizzard utilise le palier de résistance 'mini'. IA et mission dans roadforet.js, dessin dans roadboss.js. Aucune mécanique du niveau 1 modifiée.

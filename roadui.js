@@ -109,7 +109,7 @@ window.WB = window.WB || {};
   WB.roadMini = function (ctx, G, mx, my, mp) {
     const R = G.road, kx = mp.w / WB.WW, ky = mp.h / WB.WH; if (!R) return;
     for (const m of R.marks) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(mx + m.x * kx, my + m.y * ky, 4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
-    for (const o of G.road.foes) if (o.alive) { ctx.fillStyle = o.road.cls === 'gardien' || o.road.cls === 'seigneur' ? '#ff3a3a' : '#c04040'; ctx.fillRect(mx + o.x * kx - 1.5, my + o.y * ky - 1.5, 3, 3); }
+    for (const o of G.road.foes) if (o.alive) { ctx.fillStyle = WB.isBoss(o.road.cls) ? '#ff3a3a' : '#c04040'; ctx.fillRect(mx + o.x * kx - 1.5, my + o.y * ky - 1.5, 3, 3); }
   };
 
   // ---------- lancement ----------

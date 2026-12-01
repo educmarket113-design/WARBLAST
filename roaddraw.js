@@ -326,8 +326,8 @@ window.WB = window.WB || {};
 
   // ---------- point d'entrée du rendu d'un ennemi ----------
   WB.roadDrawFoe = function (ctx, f, G, time) {
-    const R = f.road, cls = R.cls, boss = cls === 'gardien' || cls === 'seigneur', dir = f.face.x >= 0 ? 1 : -1;
-    const sp = R.spawnT > 0 ? 1 - R.spawnT / (boss ? 1.6 : 0.9) : 1, sc = (f.scale || 1) * (cls === 'gardien' ? 1 : 1) * (cls === 'gardien' ? 0.72 : cls === 'seigneur' ? 0.62 : 1);
+    const R = f.road, cls = R.cls, boss = WB.isBoss(cls), dir = f.face.x >= 0 ? 1 : -1;
+    const sp = R.spawnT > 0 ? 1 - R.spawnT / (boss ? 1.6 : 0.9) : 1, sc = (f.scale || 1) * (cls === 'gardien' ? 1 : 1) * ((cls === 'gardien' || cls === 'blizzard') ? 0.72 : cls === 'seigneur' ? 0.62 : 1);
     let alpha = clamp(sp * 1.4, 0, 1); if (f.hurtT > 0.35 && !boss) alpha *= 0.85;
     const fl = R.float || 0, py = f.y - fl * 30;
     ctx.save();
@@ -352,7 +352,7 @@ window.WB = window.WB || {};
 
   // cadavres : désintégration en étincelles
   function drawCorpse(ctx, c) {
-    const u = c.t / c.life, big = c.cls === 'gardien' || c.cls === 'seigneur', sc = (c.scale || 1) * (big ? 0.62 : 1);
+    const u = c.t / c.life, big = WB.isBoss(c.cls), sc = (c.scale || 1) * (big ? 0.62 : 1);
     ctx.save(); ctx.translate(c.x, c.y - u * 14); ctx.scale(sc, sc * (1 - u * 0.25)); ctx.globalAlpha = 1 - u;
     BODY[c.cls](ctx, { dir: c.face.x >= 0 ? 1 : -1, walk: 0, anim: 0, act: 0, t: c.t * 6, spark: 0, st: 'idle', glow: 0, dead: big ? 1 : 0 });
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - u) * 0.6; glow(ctx, 0, -10, 40 + u * 30, GB, 0.6); ctx.restore();

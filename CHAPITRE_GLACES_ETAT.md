@@ -28,3 +28,9 @@ Le Royaume du Feu (deux chapitres plus tard) n'est pas développé. La zone 7 re
 - Le test déplace le joueur : le parcours à pied n'a pas été joué à la main.
 - Performance mobile non mesurée sur cette carte.
 - Textes narratifs courts, à valider.
+
+## Phase 2 (01/12) : Zone 2 La Forêt des Murmures et Gardien du Blizzard
+Fait : carte `foret` (6 clairières reliées par des chemins, bosquet caché avec cache, porte de barrière fermée avant l'arène), nouveaux ennemis loup / chasseur / esprit, trois pierres des murmures veillées par des gardes qui apparaissent à l'approche, mission en 6 étapes, Gardien du Blizzard (boss du Vent d'après l'image de référence, bâton-cyclone), clé du Blizzard enregistrée dans la sauvegarde (`keys.blizzard`, `guardians.blizzard = 'freed'`). Zone 2 jouable après la victoire en zone 1.
+Gardien du Blizzard, 4 attaques annoncées une par une : ruée de vent (couloir vert visible 0,85 s), tornades (2, puis 3 sous 50 % de vie, 3 actives au maximum), tempête de neige (zone annoncée 1,1 s puis 4,6 s de dégâts), onde de pression (anneau d'avertissement, saut possible). Sous 50 % de vie : cadences plus courtes, deuxième tempête, deuxième onde.
+Testé : mission complète en simulation (win=true, 6 étapes, clé obtenue), combat du boss sur 60 s sans esquive (toutes les attaques se déclenchent, aucun doublon de dégâts visible), accessibilité de tous les points de la carte, régression niveau 1 (a1, a3) et zone 1 : victoires, aucune erreur de page.
+Limites : décor de la forêt = tuiles de glace avec arbres morts (pas de décor de forêt dédié) ; équilibrage du boss non joué à la main ni sur mobile ; le Gardien libéré n'est pas encore un personnage jouable (déblocage prévu dans la phase des personnages) ; aucune animation SpriteForge intégrée.

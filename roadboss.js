@@ -83,12 +83,86 @@ window.WB = window.WB || {};
     ctx.restore();
   };
 
+  // ===== Gardien du Blizzard (boss du Vent, d'après l'image de référence : petit corps vert d'eau, serre-tête de feuilles dorées, anneaux de vent verts) =====
+  // Arme unique : le bâton-cyclone. Un mini-tornade vert tourne au sommet, il grossit quand le boss invoque les tornades et s'abat au sol pour l'onde de pression.
+  const WIND = 'rgba(120,255,185,A)';
+  function cyclone(ctx, len, p, t) {
+    ctx.save(); ctx.lineCap = 'round';
+    const g = ctx.createLinearGradient(-4, 0, 4, 0); g.addColorStop(0, '#c9e9d6'); g.addColorStop(1, '#4f8f72');
+    ctx.fillStyle = g; ctx.strokeStyle = '#0d3a2a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.rect(-3.4, -len, 6.8, len + 28); ctx.fill(); ctx.stroke();
+    for (const y of [-len * 0.3, -len * 0.55]) { ctx.fillStyle = '#f4d77a'; ctx.beginPath(); ctx.rect(-5, y, 10, 4); ctx.fill(); ctx.stroke(); }
+    // entonnoir de vent : cinq anneaux qui s'élargissent vers le haut et tournent
+    const top = -len - 4; ctx.save(); ctx.translate(0, top);
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4, y = -u * (34 + p * 14), w = 6 + u * (14 + p * 10), ph = t * 7 + i * 1.4;
+      ctx.strokeStyle = 'rgba(' + (190 + i * 12) + ',255,' + (215 + i * 8) + ',' + (0.9 - u * 0.25) + ')'; ctx.lineWidth = 3.2 - u * 0.8;
+      ctx.beginPath(); ctx.ellipse(Math.sin(ph) * 2, y, w, w * 0.32, 0, Math.PI * 0.05 + Math.sin(ph) * 0.1, Math.PI * 1.95); ctx.stroke();
+    }
+    ctx.fillStyle = '#e9fff2'; ctx.strokeStyle = '#2f9a62'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-7, -6); ctx.lineTo(7, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -18, 26 + p * 22, WIND, 0.3 + p * 0.4); ctx.restore(); ctx.restore();
+  }
+  function leafBand(ctx, t, p) {   // serre-tête doré à deux ailes de feuilles
+    ctx.fillStyle = '#f4d77a'; ctx.strokeStyle = '#6b4e12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-26, 2); ctx.quadraticCurveTo(0, -12, 26, 2); ctx.lineTo(26, 8); ctx.quadraticCurveTo(0, -4, -26, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const a = -0.5 - i * 0.42, L = 24 - i * 3 + Math.sin(t * 3 + i + s) * 1.5 + p * 3;
+      ctx.save(); ctx.translate(s * (12 + i * 5), -4 - i * 2); ctx.rotate(s * (a + 1.2)); ctx.fillStyle = i % 2 ? '#6fe39a' : '#9af0b8'; ctx.strokeStyle = '#1d6a43'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * 0.5, -9, L, 0); ctx.quadraticCurveTo(L * 0.5, 7, 0, 0); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    ctx.fillStyle = '#7fffd0'; ctx.strokeStyle = '#1d6a43'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(6, -3); ctx.lineTo(0, 4); ctx.lineTo(-6, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  B.blizzard = function (ctx, o) {
+    const d = o.dir, st = o.st, w = o.anim, t = o.t, sw = Math.sin(o.walk * 0.9), hurt = o.hurt, dead = o.dead;
+    const wind = st === 'twist' ? w : 0, wide = st === 'storm' ? w : 0, plant = st === 'press' ? w : 0, dw = st === 'dwind' ? w : 0, dash = st === 'dash' ? 1 : 0, tired = st === 'tired' ? 1 : 0;
+    const pw = Math.max(o.glow || 0, wind, wide, plant, dw, dash);
+    const lean = dash ? d * 0.32 : dw ? -d * 0.2 * dw : 0;
+    const sx = 1 + (dead ? 0.18 : 0) + tired * 0.06, sy = 1 - (dead ? 0.35 : 0) - tired * 0.08 + Math.sin(t * 2.4) * 0.025;
+    // anneaux de vent qui tournent autour du corps + feuilles emportées
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 6, 58 + pw * 14, WIND, 0.14 + pw * 0.2); ctx.restore();
+    for (let k = 0; k < 3; k++) { ctx.save(); ctx.translate(0, 4 + k * 4); ctx.rotate(t * (1.6 + k * 0.5) * (k % 2 ? -1 : 1)); ctx.strokeStyle = 'rgba(' + (150 + k * 40) + ',255,' + (190 + k * 20) + ',' + (0.55 - k * 0.08 + pw * 0.2) + ')'; ctx.lineWidth = 3.4 - k * 0.7; ctx.beginPath(); ctx.ellipse(0, 0, 54 + k * 7, 30 + k * 4, 0, 0.3, 4.4); ctx.stroke(); ctx.restore(); }
+    for (let i = 0; i < 5; i++) { const a = t * 1.3 + i * TAU / 5, r = 58 + Math.sin(t * 2 + i) * 6; ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r * 0.62 - 6); ctx.rotate(a * 2); ctx.fillStyle = 'rgba(130,240,165,.85)'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.8, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate((hurt ? -d * 5 : 0) + (dash ? d * 6 : 0), 4 + (1 - sy) * 30 + (dead ? 12 : 0)); ctx.rotate(lean);
+    const lift = Math.abs(sw) * 3;
+    foot(ctx, -14, 30 + (sw > 0 ? -lift : 0), 12, 8.5, '#bfeed4', '#0d3a2a', '#f1fff7'); foot(ctx, 14, 30 + (sw > 0 ? 0 : -lift), 12, 8.5, '#bfeed4', '#0d3a2a', '#f1fff7');
+    ctx.save(); ctx.scale(sx, sy);
+    ball(ctx, 34, 32, '#dff9ea', '#8fd8ae', '#0d3a2a', 3.4);
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(0, 12, 21, 17, 0, 0, TAU); ctx.fill();
+    // spirale de vent sur le ventre
+    ctx.strokeStyle = '#2f9a62'; ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 0.45 + t * 3, r = 1.5 + i * 0.35; const x = Math.cos(a) * r, y = 13 + Math.sin(a) * r * 0.8; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 13, 16 + pw * 10, WIND, 0.22 + pw * 0.3); ctx.globalCompositeOperation = 'source-over';
+    // visage : grands yeux jaune-vert, sourcils froncés
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.translate(s * 11, -13);
+      if (hurt || dead) { ctx.strokeStyle = '#0d3a2a'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(5, 0); ctx.lineTo(-6, 4); ctx.scale(s, 1); ctx.stroke(); }
+      else {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, 6.2, 9, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0d3a2a'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#d6f23a'; ctx.beginPath(); ctx.ellipse(-s, 1, 4.4, 6.6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#0a2418'; ctx.beginPath(); ctx.ellipse(-s, 1.5, 2, 3.6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-s * 2, -2, 1.5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#17543a'; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * 7, -13 - pw * 2); ctx.lineTo(s * 8, -7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(120,230,160,.5)'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 19, -2, 4, 2.6, 0, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(0, -29 - (1 - sy) * 4); ctx.scale(0.95, 0.95); leafBand(ctx, t, pw); ctx.restore();
+    ctx.restore();
+    // mains rondes + bâton-cyclone dans la main avant
+    let fh = { x: d * 33, y: 4 + sw * -1 }, bh = { x: -d * 33, y: 6 + sw };
+    if (wind > 0) { fh = { x: d * (33 - 14 * wind), y: 4 - 60 * wind }; bh = { x: -d * (33 - 30 * wind), y: 6 - 54 * wind }; }
+    if (wide > 0) { fh = { x: d * (33 + 22 * wide), y: 2 - 10 * wide }; bh = { x: -d * (33 + 22 * wide), y: 2 - 10 * wide }; }
+    if (plant > 0) { fh = { x: d * (26 - 6 * plant), y: 14 + 6 * plant }; bh = { x: -d * 10, y: 16 }; }
+    if (dw > 0) { fh = { x: -d * 20 * dw + d * 13, y: 10 }; bh = { x: -d * (33 + 8 * dw), y: 10 }; }
+    mitt(ctx, bh.x, bh.y, 11, '#e9fff2', '#0d3a2a', -d, '#f1fff7');
+    let rot = d * 0.2; if (wind) rot = d * (0.2 - w * 0.2); else if (wide) rot = d * 0.9; else if (plant) rot = d * (0.2 - 0.16 * plant); else if (dw) rot = d * (0.2 + 1.0 * dw); else if (dash) rot = d * 1.3;
+    ctx.save(); ctx.translate(fh.x, fh.y); ctx.rotate(rot); cyclone(ctx, 56, pw, t); mitt(ctx, 0, 0, 11, '#e9fff2', '#0d3a2a', d, '#f1fff7'); ctx.restore();
+    ctx.restore();
+    if (dash) for (let i = 1; i <= 4; i++) { ctx.save(); ctx.globalAlpha = 0.5 - i * 0.1; ctx.strokeStyle = '#eafff3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-d * (36 + i * 16), -18 + i * 9); ctx.lineTo(-d * (70 + i * 26), -18 + i * 9); ctx.stroke(); ctx.restore(); }
+  };
+
   // ===== air sauvage et méchant : calque commun posé sur le visage des mini-boss et boss =====
   // paupières obliques qui plissent les yeux, regard qui brille, gueule hargneuse à crocs (plus ouverte quand il attaque ou qu'il est touché), cicatrice
   const clamp = D.clamp;
   const MEN = {
     gardien: { ex: 9, ey: 8, my: 19, mw: 13, lid: '#10151f', eye: 'rgba(255,90,60,A)', scar: -1, scarCol: '#7f8da8' },
     seigneur: { ex: 11, ey: -9, my: 7, mw: 12, lid: '#cfe0ff', eye: 'rgba(190,120,255,A)', scar: 1, scarCol: '#5a3a9a' },
+    blizzard: { ex: 11, ey: -9, my: 7, mw: 12, lid: '#e9fff2', eye: 'rgba(214,242,58,A)', scar: 1, scarCol: '#2f9a62' },
     zero: { ex: 11, ey: -9, my: 7, mw: 12, lid: '#f0f8ff', eye: 'rgba(80,170,255,A)', scar: -1, scarCol: '#3f86d6' }
   };
   function menace(ctx, o, c) {
