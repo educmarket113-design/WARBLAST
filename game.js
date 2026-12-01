@@ -115,6 +115,7 @@
     G.dotFlat = function (t, total, dur, src, ab) { if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'flat', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
     G.damage = function (t, amt, src, ab, opt) {
       opt = opt || {};
+      if (src && src.dmgMul && src !== t) amt *= src.dmgMul;   // personnages particuliers : plus de dégâts
       if (G.srcOverride && src === G.srcOverride.from) { src = G.srcOverride.to; amt *= G.srcOverride.mul || 1; }
       if (!t.alive || amt <= 0) return;
       if (t.st.shield > 0 || t.st.jump || t.st.invuln > 0) return;

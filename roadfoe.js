@@ -42,7 +42,7 @@ window.WB = window.WB || {};
   WB.roadFoesAlive = function (G, filter) { return G.road.foes.filter(f => f.alive && (!filter || filter(f))); };
 
   // ---------- aides ----------
-  function players(G) { return G.F.filter(p => p.alive && p.team === 0 && (p.kind === 'player' || p.kind === 'bot' || (p.road && p.road.cls === 'npc'))); }
+  function players(G) { return G.F.filter(p => p.alive && p.team === 0 && (p.kind === 'player' || p.kind === 'bot' || (p.road && (p.road.cls === 'npc' || (p.road.comp && !p.road.ko))))); }
   function nearestPlayer(G, f, maxD) { let b = null, bd = maxD || 1e9; for (const p of players(G)) { const d = dist(f, p); if (d < bd && !(p.st.invis > 0 && d > 80)) { bd = d; b = p; } } return b; }
   function hurt(G, t, amt, f, o) {
     o = o || {}; if (!t.alive) return; if (f && f.road && f.road.dmgMul) amt *= f.road.dmgMul;
@@ -86,7 +86,7 @@ window.WB = window.WB || {};
     if (R.spawnT > 0) { R.spawnT -= dt; stop(f); f.st.invuln = 0.1; if (R.spawnT <= 0) R.st = 'idle'; return; }
     if (G.road.freeze) { stop(f); return; }
     const P = FP[R.cls];
-    if (R.cls === 'npc' || R.cls === 'gen' || R.cls === 'crate') { AI[R.cls](G, f, null, dt, P); return; }
+    if (R.cls === 'npc' || R.cls === 'gen' || R.cls === 'crate' || R.comp) { AI[R.cls](G, f, null, dt, P); return; }
     let tg = R.target; if (!tg || !tg.alive || tg.team !== 0 || (R.look = (R.look || 0) - dt) <= 0) { R.look = 0.3; tg = R.target = nearestPlayer(G, f, R.alert ? 1100 : P.aggro || 600); if (tg && !G.world.los(f.x, f.y, tg.x, tg.y) && dist(f, tg) > 260 && !R.alert) tg = R.target = null; }
     if (f.hurtT > 0.35) R.alert = true;
     if (tg && WB.isBoss(R.cls)) tg = R.target = bossTarget(G, f, tg);

@@ -544,6 +544,7 @@
     if (e.pointerType === 'mouse') { mouseX = x; mouseY = y; U.mousePx = px; U.mousePy = py; }
     if (kind === 'down') WB.snd.unlock();
     if (U.H > U.W * 1.05) { if (kind === 'down') { U.resize(); U.tryLandscape(); } else if (U.resetSticks) U.resetSticks(); return; }
+    if (U.screenPointer && U.screenPointer(kind, x, y, e)) return;
     if (U.screen === 'game' || U.screen === 'results') { U.gamePointer(kind, e, px, py, x, y); return; }
     if (kind === 'down') { pressed = findBtn(x, y); if (U.screen === 'title' && !pressed) { WB.snd.unlock(); U.tryLandscape(); U.go('menu'); } }
     else if (kind === 'up') { const b = pressed; pressed = null; const cur = findBtn(x, y); if (b && cur && U.sameBtn(b, cur) && cur.fn) { if (cur.snd !== false) WB.snd.play('click'); cur.fn(); } }

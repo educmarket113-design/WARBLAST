@@ -139,6 +139,7 @@ window.WB = window.WB || {};
     ctx.globalAlpha = 1; const n = Math.min(120, Math.floor(v.w * v.h / 9000));
     for (let k = 0; k < 2; k++) { ctx.fillStyle = k ? 'rgba(255,255,255,.9)' : 'rgba(225,240,255,.55)'; const sz = k ? 2.6 : 1.7, fall = k ? 90 : 55, drift = 40 + storm * 90;
       for (let i = 0; i < n; i++) { const id = i + k * 400, sx = (hash(id) * v.w + time * drift * (0.6 + hash(id + 7))) % v.w, sy = (hash(id + 50) * v.h + time * fall * (0.7 + hash(id + 9))) % v.h; ctx.fillRect(v.x0 + sx + Math.sin(time * 1.3 + id) * 6, v.y0 + sy, sz, sz); } }
+    if (G.world.pts && G.world.pts.cave) { ctx.fillStyle = 'rgba(4,8,26,.34)'; ctx.fillRect(v.x0, v.y0, v.w, v.h); }   // cité souterraine : lumière faible
     // vignette glacée
     const g = ctx.createRadialGradient(v.x0 + v.w / 2, v.y0 + v.h / 2, Math.min(v.w, v.h) * 0.4, v.x0 + v.w / 2, v.y0 + v.h / 2, Math.max(v.w, v.h) * 0.75); g.addColorStop(0, 'rgba(10,30,70,0)'); g.addColorStop(1, 'rgba(10,30,70,.38)'); ctx.fillStyle = g; ctx.fillRect(v.x0, v.y0, v.w, v.h);
     ctx.restore();
@@ -160,7 +161,7 @@ window.WB = window.WB || {};
           const key = 'cage' + o.id, h = R.hold[key] || 0, ok = K.nearPt(G, o, 90);
           R.hold[key] = ok ? Math.min(2.2, h + dt) : Math.max(0, h - dt * 1.5); o.p = R.hold[key] / 2.2;
           if (o.p >= 1) {
-            o.freed = true; rescued++; R.stats.rescued = rescued; R.xp += 8; G.sfx('levelup', 0.7); G.shake(4);
+            o.freed = true; rescued++; R.stats.rescued = rescued; { const sv = WB.roadSave(); sv.survivors = Math.max(sv.survivors || 0, rescued); } R.xp += 8; G.sfx('levelup', 0.7); G.shake(4);
             G.fx('burst', o.x, o.y, { col: '#cfeeff', n: 26, life: 0.8 }); G.fx('ring', o.x, o.y, { r: 90, col: '#bfe9ff', life: 0.5, w: 6 });
             G.text(o.x, o.y - 50, 'Survivant libéré ! (' + rescued + '/3)', '#9dffb0', 17);
             const lines = ['Merci... Les soldats corrompus ont pris la route de l\'est.', 'Le fort est tenu par un combattant lourd. Méfie-toi de ses charges.', 'La corruption vient d\'un cristal, au cœur du fort. Brise-le.'];

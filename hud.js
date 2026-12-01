@@ -422,6 +422,7 @@
     if (dr && dr.moved && f.slots[dr.i]) drawAbilityDisc(ctx, f, f.slots[dr.i], dr.x, dr.y, sw / 2 + 4, { time: time, drag: true });
     // bombe
     const bx = A0.x - R - 14 - bs, by = H - M - bs;
+    { const pb = U.pressedBtn(); WB.input.btnAct = !!(pb && pb.tag === 'revive'); if (WB.roadCompNear && WB.roadCompNear(G)) btn(bx - bs - 14, by, bs, bs, { style: 'gold', tag: 'revive', instant: true, fn: function () {}, draw: function (cx, cy) { text('RÉANIMER', cx, cy - 4, 12, '#fff', 'center', 4); text('2 s', cx, cy + 14, 12, '#fff', 'center', 3); } }); }
     btn(bx, by, bs, bs, { style: (f.bombs > 0 || f.dome) ? 'red' : 'gray', instant: true, fn: function () { throwBomb(); }, draw: function (cx, cy) { WB.drawIcon(ctx, 'bomb', cx, cy - 4, 36); text(f.dome ? 'x\u221e' : 'x' + f.bombs, cx + 18, cy + 20, 15, '#fff', 'center', 4); } });
     // joysticks
     if (WB.input.touch || lastType === 'touch') {
