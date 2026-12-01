@@ -514,3 +514,9 @@ Captures des 5 sbires (repos, marche, préparation, frappe), attaques r4/r4b/r4c
 - Seigneur : sprint x1,4 à plus de 300 px, téléportation de rapprochement plus fréquente (recharge 4,5 s, déclenchée aussi après 1,3 s sans ligne de vue), éclair perforant visé devant le joueur, pluie de foudre favorisée sur un joueur immobile, délai entre attaques réduit (0,4 à 0,85 s).
 - Les deux boss choisissent leur cible : le joueur le plus proche, avec une préférence pour un joueur affaibli ou celui qui vient de les frapper.
 - Mesuré sur un joueur immobile pendant 40 s : coups reçus en moyenne 17 contre 11 avant (Gardien) et 30 contre 25 (Seigneur). Limite : la vitesse de poursuite n'a pas pu être isolée par un test fiable.
+
+
+## Chapitre Royaume des Glaces, phase 1 (01/12)
+Décision : le plan du niveau 2 est découpé en phases. La phase 1 livre le cadre du chapitre, le thème de glace et la zone 1 jouable. Les autres éléments sont listés dans CHAPITRE_GLACES_ETAT.md avec leur statut exact.
+Fichiers : roadice.js (nouveau), road.js, roaddraw.js, roadui.js, roadmap.js, roadfoe.js, audio.js.
+Correction d'emballage : le script de synchronisation du dossier de test ne préfixait pas les fichiers dont le nom contient un tiret bas (invoc_art, invoc_shark, invoc_dragon). Les zips précédents chargeaient donc ces trois fichiers hors du dossier js/ et les images des requins, golems et dragons pouvaient manquer. Corrigé. Le dépôt GitHub, à plat, n'était pas touché.

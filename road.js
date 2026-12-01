@@ -129,10 +129,13 @@ window.WB = window.WB || {};
   }
 
   const ACTS = { village: actVillage, prison: actPrison, palace: actPalace, hall: actHall };
+  WB.ROAD_ACTS = ACTS;   // les autres royaumes (roadice.js) y ajoutent leurs actes
+  WB.roadKit = { spawn: spawn, say: say, banner: banner, hold: hold, foesOf: foesOf, extra: extra, party: party, nearPt: nearPt, TS: TS };
 
   // ---------- démarrage ----------
   WB.roadStart = function (G) {
     const cfg = G.cfg, W = G.world, pts = W.pts;
+    if (WB.roadIceLook) WB.roadIceLook(W.theme === 'ice');
     const R = G.road = { foes: [], allies: [], ents: [], corpses: [], stats: { kills: 0, gens: 0, secrets: 0, retreats: 0 }, storm: 0.35, stormTo: 0.35, sky: 0, flash: 0, party: cfg.party || 1, freeze: false, objs: [], dlg: [], t: 0, si: -1, steps: [], rings: [], marks: [], hold: {}, xp: 0, banner: null, rev: {}, boss: null, newUnlock: [], frags: 0, zoom: 1 };
     if (cfg.carry) { R.stats = Object.assign(R.stats, cfg.carry.stats); R.newUnlock = (cfg.carry.unlock || []).slice(); R.xp = cfg.carry.xp || 0; G.coinsGot = cfg.carry.coins || 0; R.stats.gens = 0; }
     const f0 = G.player; G.F.forEach(f => { if (f.kind === 'bot') { f.level = f0.level; f.maxhp = f0.maxhp; f.hp = f0.maxhp; f.name = f.name; } });
@@ -187,7 +190,7 @@ window.WB = window.WB || {};
     if (WB.roadEvtUpdate) WB.roadEvtUpdate(G, R, dt);
     // musique : thème tendu pour le mini-boss, lourd pour le boss, frénétique à partir de sa phase 2 ; retour au thème de combat ensuite
     { const bf = R.boss && R.boss.alive ? R.boss : null, c = bf && bf.road.cls;
-      const th = !bf ? 'battle' : c === 'gardien' ? 'mini' : c === 'seigneur' ? ((bf.road.phase || 1) >= 2 ? 'boss2' : 'boss') : 'battle';
+      const th = !bf ? (G.world.theme === 'ice' ? 'frost' : 'battle') : c === 'gardien' ? 'mini' : c === 'seigneur' ? ((bf.road.phase || 1) >= 2 ? 'boss2' : 'boss') : 'battle';
       if (WB.snd && R.musicTh !== th) { R.musicTh = th; try { WB.snd.music(th); } catch (e) {} } }
     // coffres secrets
     for (const o of R.objs) if (o.type === 'chest' && !o.open && nearPt(G, o, 55)) { o.open = true; R.stats.secrets++; G.sfx('chest'); G.fx('burst', o.x, o.y, { col: '#ffd24a', n: 22, life: 0.7 }); for (let i = 0; i < 6; i++) G.addPickup({ kind: 'coin', x: o.x + rnd(-30, 30), y: o.y + rnd(-30, 30), noPick: G.t + 0.3 }); G.addPickup({ kind: 'heart', x: o.x, y: o.y + 26, noPick: G.t + 0.4 }); banner(R, 'SECRET TROUVÉ', R.stats.secrets + ' secret(s)'); }

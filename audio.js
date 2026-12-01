@@ -24,6 +24,7 @@
     // thèmes de combat spéciaux du Road Game : mini-boss (tendu), boss phase 1 (lourd), boss phases 2-3 (frénétique)
     mini:   { bpm: 150, roots: [196, 196, 174.6, 185], third: [3, 3, 3, 3], arp: [0, 7, 0, 12, 3, 12, 7, 15], lead: 'square', bass: 'sawtooth', beat: true, drive: true },
     boss:   { bpm: 160, roots: [146.8, 146.8, 130.8, 138.6], third: [3, 3, 3, 3], arp: [0, 7, 12, 7, 0, 15, 12, 19], lead: 'sawtooth', bass: 'sawtooth', beat: true, drive: true },
+    frost:  { bpm: 112, roots: [196, 174.6, 155.6, 164.8], third: [3, 3, 4, 3], arp: [0, 7, 12, 15, 12, 7, 3, 7], lead: 'triangle', bass: 'sine', beat: true },
     boss2:  { bpm: 176, roots: [146.8, 138.6, 130.8, 123.5], third: [3, 3, 3, 3], arp: [0, 12, 7, 15, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true }
   };
   let mTheme = null, mNext = 0, mStep = 0, mTimer = null, mGain = null;

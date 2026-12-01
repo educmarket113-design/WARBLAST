@@ -23,6 +23,7 @@ window.WB = window.WB || {};
     }
   };
   function drawObj(ctx, o, time) {
+    if (WB.roadIceObjDraw && WB.roadIceObjDraw(ctx, o, time)) return;
     ctx.save(); ctx.translate(o.x, o.y);
     if (o.type === 'frag' && !o.taken && !o.hidden) {
       const b = Math.sin(time * 3 + o.id) * 5; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 12, 14, 5, 0, 0, TAU); ctx.fill(); ctx.translate(0, -18 + b); ctx.rotate(Math.sin(time * 2 + o.id) * 0.15);
@@ -126,13 +127,14 @@ window.WB = window.WB || {};
     const L = WB.ROAD_LEVELS[lvl - 1], d = WB.roadSave();
     if (act === 'boss') U.roadLaunch({ map: 'hall', act: 'a3', part: 2, party: party, replay: true });
     else if (act === 'mini') U.roadLaunch({ map: 'village', act: 'mini', party: party, tier: d.done['1.a3'] ? 3 : 1 });
-    else U.roadLaunch({ map: L.acts.find(a => a.id === act).map, act: act, party: party });
+    else U.roadLaunch({ map: L.acts.find(a => a.id === act).map, act: act, party: party, level: lvl });
   };
 
   // ---------- récompenses ----------
   WB.roadRewards = function (G) {
     const R = G.results, s = U.save, r = WB.roadSave(), cfg = G.cfg; if (U.rewardDone) return; U.rewardDone = true;
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
+    if (R.win && cfg.level === 2) r.done['2.' + cfg.act] = 1;
     if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && R.boss) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.unlocked.seigneur && !r.freeUsed) r.pending = 'seigneur'; } }
     s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
@@ -168,8 +170,8 @@ window.WB = window.WB || {};
     T(sg.name, x0 + w / 2, 100, 24, '#fff', 'center', 5);
     if (sg.id === 'main') {
       const cols = 5, cw = (w - 40) / cols, ch = 74;
-      WB.ROAD_LEVELS.forEach(function (L, i) { const cx = x0 + 20 + (i % cols) * cw, cy = 126 + Math.floor(i / cols) * (ch + 8), done = d.done[L.n + '.a3'];
-        B(cx, cy, cw - 8, ch, { style: L.ready ? (done ? 'gold' : 'green') : 'gray', off: !L.ready, fn: function () { if (L.ready) { U.roadLevel = L.n; U.go('roadlvl'); } }, draw: function (mx, my) { T('Niveau ' + L.n, mx, my - 18, 14, '#fff', 'center', 3); T(L.ready ? 'Foudre' : 'Bientôt', mx, my + 6, 13, L.ready ? '#fff' : '#9aa0b8', 'center', 3); if (L.ready) T(done ? 'Terminé' : 'Disponible', mx, my + 26, 11, '#ffe9a8', 'center', 3); } }); });
+      WB.ROAD_LEVELS.forEach(function (L, i) { const cx = x0 + 20 + (i % cols) * cw, cy = 126 + Math.floor(i / cols) * (ch + 8), done = d.done[L.n + '.' + (L.last || 'a3')];
+        B(cx, cy, cw - 8, ch, { style: L.ready ? (done ? 'gold' : 'green') : 'gray', off: !L.ready, fn: function () { if (L.ready) { U.roadLevel = L.n; U.go('roadlvl'); } }, draw: function (mx, my) { T('Niveau ' + L.n, mx, my - 18, 14, '#fff', 'center', 3); T(L.ready ? (L.theme || 'Foudre') : 'Bientôt', mx, my + 6, 13, L.ready ? '#fff' : '#9aa0b8', 'center', 3); if (L.ready) T(done ? 'Terminé' : 'Disponible', mx, my + 26, 11, '#ffe9a8', 'center', 3); } }); });
     } else { T(sg.desc, x0 + w / 2, 140, 16, '#cfe0ff', 'center', 3); T('Condition d\'accès : ' + sg.req, x0 + w / 2, 190, 15, '#ffe9a8', 'center', 3); if (sg.chars) T(sg.chars, x0 + w / 2, 222, 14, '#9fb4ff', 'center', 3); T('Contenu en préparation : l\'architecture est en place, les niveaux arrivent plus tard.', x0 + w / 2, 270, 13, '#9aa0b8', 'center', 3); }
     U.drawToast();
   };
@@ -179,9 +181,9 @@ window.WB = window.WB || {};
     T('Groupe', 90, 170, 16, '#fff', 'center', 4);
     for (let n = 1; n <= 4; n++) B(150 + (n - 1) * 70, 150, 62, 40, { style: party === n ? 'green' : 'dark', sel: party === n, label: n === 1 ? 'Solo' : String(n), size: 16, fn: function () { party = n; WB.snd.play('click'); } });
     T(party === 1 ? 'Solo' : 'Coop local : les ' + (party - 1) + ' allié(s) sont joués par l\'IA. Ennemis plus résistants selon la taille du groupe.', 450, 170, 12, '#9fb4ff', 'left', 3);
-    const items = L.acts.map(a => ({ id: a.id, t: a.name + ' : ' + a.sub, ok: a.id === 'a1' || (a.id === 'a2' && d.done['1.a1']) || (a.id === 'a3' && d.done['1.a2']), done: d.done[L.n + '.' + a.id] }));
-    items.push({ id: 'mini', t: 'Mini-boss : ' + L.mini, ok: !!d.done['1.a1'], done: !!d.unlocked.gardien }); items.push({ id: 'boss', t: 'Boss : ' + L.boss, ok: !!d.done['1.a3'], done: !!d.unlocked.seigneur || !!d.arenas.storm_hall });
-    items.forEach(function (it, i) { const y = 204 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(it.ok ? (it.done ? 'Terminé : rejouable' : 'Prêt') : 'Verrouillé', x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });
+    const items = L.acts.map((a, i) => ({ id: a.id, t: a.name + ' : ' + a.sub, ok: L.n === 1 ? (a.id === 'a1' || (a.id === 'a2' && d.done['1.a1']) || (a.id === 'a3' && d.done['1.a2'])) : (a.playable !== false && (i === 0 || !!d.done[L.n + '.' + L.acts[i - 1].id])), done: d.done[L.n + '.' + a.id], soon: a.playable === false }));
+    if (L.n === 1) { items.push({ id: 'mini', t: 'Mini-boss : ' + L.mini, ok: !!d.done['1.a1'], done: !!d.unlocked.gardien }); items.push({ id: 'boss', t: 'Boss : ' + L.boss, ok: !!d.done['1.a3'], done: !!d.unlocked.seigneur || !!d.arenas.storm_hall }); }
+    items.forEach(function (it, i) { const y = 204 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(it.soon ? 'Bientôt' : it.ok ? (it.done ? 'Terminé : rejouable' : 'Prêt') : 'Verrouillé', x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });
     U.drawToast();
   };
   sc.roadcoll = function (time) {

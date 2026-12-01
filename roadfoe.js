@@ -94,6 +94,7 @@ window.WB = window.WB || {};
   };
 
   const AI = {};
+  WB.ROAD_AI = AI;
   function idle(G, f, dt) {   // patrouille ou garde la position
     const R = f.road;
     if (R.patrol && R.patrol.length) { const p = R.patrol[R.pi % R.patrol.length]; if (steer(G, f, p.x, p.y, dt, 30) < 36) R.pi++; f.want.x *= 0.55; f.want.y *= 0.55; if (Math.hypot(f.want.x, f.want.y) > 0.1) { f.face.x = f.want.x; f.face.y = f.want.y; } }

@@ -66,6 +66,7 @@ window.WB = window.WB || {};
 
   // ---------- cartes ----------
   const MAPS = {};
+  WB.ROAD_MAPS = MAPS; WB.ROAD_MAP_THEME = {}; WB.ROAD_THEMES = {};   // roadice.js y ajoute ses cartes et son thème
   function builder(W, seed) {
     const g = W.g, room = W.room, R = rng(seed);
     const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < GW && y < GH) g[y * GW + x] = v; };
@@ -156,10 +157,11 @@ window.WB = window.WB || {};
   WB.makeRoadWorld = function (mapId, seed) {
     const W = WB.makeWorld('donjon', 5);   // on réutilise toute la mécanique de monde puis on remplace la grille
     W.g.fill(1); W.room.fill(0); W.grass.fill(0); W.houses.length = 0; W.vents.length = 0; W.torches.length = 0; W.spiderHomes.length = 0;
-    W.arena = 'storm'; W.mapId = mapId; W.storm = true;
+    const th = WB.ROAD_MAP_THEME[mapId];
+    W.arena = th || 'storm'; W.mapId = mapId; W.storm = !th; W.theme = th || 'storm';
     const B = builder(W, seed || 9); MAPS[mapId](W, B);
     finish(W, B);
-    W.sprites = WB.buildStormSprites();
+    W.sprites = th ? WB.ROAD_THEMES[th]() : WB.buildStormSprites();
     return W;
   };
 })(window.WB);
