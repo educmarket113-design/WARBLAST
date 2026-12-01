@@ -82,4 +82,42 @@ window.WB = window.WB || {};
     ctx.save(); ctx.translate(fh.x, fh.y); ctx.rotate(rot); lance(ctx, 60, pw, t); mitt(ctx, 0, 0, 11, '#d9ecff', '#0d2147', d, '#e8f6ff'); ctx.restore();
     ctx.restore();
   };
+
+  // ===== air sauvage et méchant : calque commun posé sur le visage des mini-boss et boss =====
+  // paupières obliques qui plissent les yeux, regard qui brille, gueule hargneuse à crocs (plus ouverte quand il attaque ou qu'il est touché), cicatrice
+  const clamp = D.clamp;
+  const MEN = {
+    gardien: { ex: 9, ey: 8, my: 19, mw: 13, lid: '#10151f', eye: 'rgba(255,90,60,A)', scar: -1, scarCol: '#7f8da8' },
+    seigneur: { ex: 11, ey: -9, my: 7, mw: 12, lid: '#cfe0ff', eye: 'rgba(190,120,255,A)', scar: 1, scarCol: '#5a3a9a' },
+    zero: { ex: 11, ey: -9, my: 7, mw: 12, lid: '#f0f8ff', eye: 'rgba(80,170,255,A)', scar: -1, scarCol: '#3f86d6' }
+  };
+  function menace(ctx, o, c) {
+    if (o.dead || o.charging) return;
+    const t = o.t, hurt = o.hurt, m = clamp(0.28 + (o.glow || 0) * 0.6 + (o.act > 0 ? 0.45 : 0) + (hurt ? 0.5 : 0) + (o.anim > 0 && o.st && o.st !== 'chase' && o.st !== 'idle' ? 0.25 : 0), 0, 1);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const s of [-1, 1]) {   // paupière oblique : haute côté extérieur, basse côté nez
+      const x = c.ex * s, y = c.ey;
+      if (!hurt) {
+        ctx.fillStyle = c.lid; ctx.strokeStyle = '#080c18'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(x - s * 9, y - 12); ctx.lineTo(x + s * 9, y - 12); ctx.lineTo(x + s * 9, y - 7 + 1); ctx.lineTo(x - s * 8, y + 1); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - s * 8, y + 1); ctx.lineTo(x + s * 9, y - 6); ctx.stroke();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y + 3, 0, x, y + 3, 12); g.addColorStop(0, c.eye.replace('A', 0.5 + 0.2 * Math.sin(t * 6) + m * 0.2)); g.addColorStop(1, c.eye.replace('A', 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + 3, 12, 0, 6.3); ctx.fill(); ctx.restore();
+      }
+    }
+    // cicatrice en trois entailles sur un œil
+    { const sx = c.scar, x0 = sx * (c.ex + 8), y0 = c.ey; ctx.strokeStyle = c.scarCol; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x0 + k * 2.4 * sx - 4 * sx, y0 - 16); ctx.lineTo(x0 + k * 2.4 * sx - 9 * sx, y0 + 14); ctx.stroke(); } ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(x0 - 4 * sx, y0 - 16); ctx.lineTo(x0 - 9 * sx, y0 + 14); ctx.stroke(); }
+    // gueule hargneuse
+    const mw = c.mw, my = c.my, dp = 4 + 11 * m;
+    ctx.fillStyle = '#2a0710'; ctx.strokeStyle = '#05020a'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-mw, my - 3); ctx.quadraticCurveTo(0, my + 3, mw, my - 3); ctx.quadraticCurveTo(mw * 0.6, my + dp, 0, my + dp + 1); ctx.quadraticCurveTo(-mw * 0.6, my + dp, -mw, my - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (m > 0.6) { ctx.fillStyle = '#c33a56'; ctx.beginPath(); ctx.ellipse(0, my + dp * 0.72, mw * 0.5, dp * 0.22, 0, 0, 6.3); ctx.fill(); }
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#05020a'; ctx.lineWidth = 1.2;
+    for (let k = -2; k <= 2; k++) { if (Math.abs(k) === 2 || k === 0) continue; const x = k * mw * 0.28, yy = my - 1 + Math.abs(k) * 0.4; ctx.beginPath(); ctx.moveTo(x - 2.2, yy); ctx.lineTo(x, yy + 3.4); ctx.lineTo(x + 2.2, yy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    for (const s of [-1, 1]) {   // grands crocs : haut vers le bas, bas vers le haut
+      ctx.beginPath(); ctx.moveTo(s * mw * 0.72 - 2.6, my - 2); ctx.lineTo(s * mw * 0.72, my + 5 + m * 4); ctx.lineTo(s * mw * 0.72 + 2.6, my - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * mw * 0.4 - 2.2, my + dp - 1.5); ctx.lineTo(s * mw * 0.4, my + dp - 5 - m * 2); ctx.lineTo(s * mw * 0.4 + 2.2, my + dp - 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  for (const k of Object.keys(MEN)) { const orig = B[k]; if (!orig) continue; B[k] = function (ctx, o) { orig(ctx, o); menace(ctx, o, MEN[k]); }; }
 })(window.WB);

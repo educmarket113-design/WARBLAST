@@ -11,7 +11,7 @@ Le Royaume du Feu (deux chapitres plus tard) n'est pas développé. La zone 7 re
 - Test : mission terminée en 772 images (win = true), 3 survivants, 1 cristal détruit, 0 erreur de page ; tous les points de la carte sont atteignables depuis le départ.
 
 ## En cours
-- Boss de Glace (Dieu du Zéro Éternel) : apparence dessinée d'après l'image de référence dans `roadboss.js` (couronne de cristaux, lance de cristal du Zéro, flocons). Seule l'apparence existe : pas de capacités, pas de combat, pas encore placé dans une zone.
+- Boss de Glace (Dieu du Zéro Éternel) : apparence dessinée d'après l'image de référence dans `roadboss.js` (couronne de cristaux, lance de cristal du Zéro, flocons). Visage sauvage (paupières obliques, regard qui brille, gueule à crocs, cicatrice) aussi sur le Gardien des Tempêtes et le Seigneur de la Foudre. Seule l'apparence existe : pas de capacités, pas de combat, pas encore placé dans une zone.
 - Animation des piques de glace : image clé ouverte dans SpriteForge pour retouche, pas encore intégrée au jeu.
 
 ## Non commencé
