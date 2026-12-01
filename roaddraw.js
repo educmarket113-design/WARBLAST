@@ -449,4 +449,5 @@ window.WB = window.WB || {};
     ctx.restore();
     if (WB.roadObjDraw) WB.roadObjDraw(ctx, G, time, 'overlay');
   };
+  WB.ROAD_DRAW = { ball: ball, mitt: mitt, foot: foot, glow: glow, arcs: arcs, bolt: bolt, C: C, TAU: TAU, clamp: clamp };
 })(window.WB);
