@@ -11,9 +11,12 @@
   async function boot() {
     // 1. SDK Playgama (le jeu démarre même s'il est absent)
     try { await WB.sdk.init(); } catch (e) { console.warn(e); }
-    // 2. sauvegarde
+    // 2. compte obligatoire : aucune partie ne démarre sans session authentifiée
+    await WB.auth.requireUser();
+    // 3. sauvegarde locale/Playgama puis récupération ou migration vers le compte cloud
     let save; try { save = await WB.sdk.load(); } catch (e) { save = WB.defaultSave(); }
-    // 3. interface
+    try { save = await WB.auth.syncSave(save); } catch (e) { console.error('[Warblast] Impossible de récupérer la sauvegarde cloud', e); }
+    // 4. interface
     WB.ui.init(cv, save);
     const b = document.getElementById('boot'); if (b) { b.classList.add('off'); setTimeout(function () { b.remove(); }, 400); }
     booted = true;
