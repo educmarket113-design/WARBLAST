@@ -56,7 +56,7 @@ window.WB = window.WB || {};
     const ctx = { mul: mul, cyc: a.cycle, use: a.uses };
     aim = aim || WB.exAim(f);
     DEFS_CAST[a.id](f, aim, ctx);
-    a.uses++; a.n--; a.gap = 0.35; a.rech.push({ t: DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1), T: DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) });
+    a.uses++; a.n--; a.gap = 0.35; { const T = DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.rech.push({ t: T, T: T }); }
     if (a.n <= 0) a.lock = true;
     f.castT = 0.4; f.aimLast = { x: aim.x, y: aim.y }; return true;
   };

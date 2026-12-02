@@ -565,3 +565,21 @@ Interface : rangée unique d'icônes en bas à droite, pas de stick d'attaque, t
 Valeurs à valider par l'utilisateur : tous les nombres ci-dessus (je les ai choisis, le document n'en donne pas), les 5 charges du Cataclysme avec une recharge de 16 s par charge, le fait que le Souverain s'élève seulement par un halo (pas de décollage du corps), la progression de puissance par niveau (non faite).
 
 Conflit signalé : les capacités ordinaires gardent le système existant (recharge individuelle sans verrou de 5). La règle de cycle du document n'est appliquée qu'aux capacités exclusives. Blizzard et Zéro gardent des capacités ordinaires provisoires en attendant leurs définitions.
+
+## Cœurs, maxi-cœurs et progression des particuliers (2 décembre)
+
+Fichier `hearts.js`, configuration dans `WB.HEARTS` (toutes les valeurs sont provisoires, à valider) :
+- Cœur : soin fixe de 100 (règle existante). Maxi-cœur : soin de 50 % de la vie maximale, dessin plus grand avec halo doré.
+- Sbire tué : cœur à 30 % (règle existante), maxi-cœur à 5 %.
+- Boss : un cœur à chaque 20 % de vie perdue, un maxi-cœur un palier sur deux (20 % cœur, 40 % maxi, 60 % cœur, 80 % maxi).
+- Mini-boss et gardiens : même principe, palier de 25 %.
+- Les paliers se réarment si la cible se soigne. Au maximum 3 drops par coup.
+- Boss reconnus : boss d'arène, Seigneur de la Foudre, Dieu du Zéro Éternel. Mini-boss : Gardien et Gardien du Blizzard.
+
+Progression par niveau des particuliers (`WB.SPEC_LEVEL` dans `special.js`, provisoire) :
+- Ils commencent au niveau 1 avec toutes leurs capacités.
+- La vie grandit avec le niveau du profil (base 300 + 30 par niveau, puis multiplicateur du personnage).
+- Dégâts : +4 % par niveau. Recharge des capacités exclusives : -4 % par niveau, plancher à 60 %.
+- Exemple Souverain de l'Orage : niveau 1 = 900 PV et dégâts x1,50, niveau 10 = 1710 PV et dégâts x2,04, recharge à 64 %.
+
+Limites : les capacités ordinaires de Blizzard et Zéro ne suivent pas encore de définition exclusive. Les cœurs de seuil ne s'appliquent qu'aux cibles listées ci-dessus, pas aux autres ennemis du Royaume des Glaces (Commandant, Dieu du Zéro Éternel jouable).

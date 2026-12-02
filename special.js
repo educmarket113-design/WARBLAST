@@ -11,6 +11,10 @@ window.WB = window.WB || {};
     { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'mini', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien', caps: [['ice', 3], ['tp', 2], ['jump', 3]], hpMul: 2.1, dmgMul: 1.3, size: 1.32 },
     { id: 'zero', name: 'Le Dieu du Zéro Éternel', tier: 'boss', level: 2, hint: 'Niveau 2 : boss suprême (pas encore jouable)', caps: [['ice', 5], ['wall', 3], ['shield', 3], ['cancel', 3], ['dash', 3]], hpMul: 3.6, dmgMul: 1.6, size: 1.5, later: true }
   ];
+  // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
+  WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
+  WB.specLevelDmg = lv => 1 + WB.SPEC_LEVEL.dmgPerLevel * ((lv || 1) - 1);
+  WB.specLevelRech = lv => Math.max(WB.SPEC_LEVEL.minRech, 1 - WB.SPEC_LEVEL.rechPerLevel * ((lv || 1) - 1));
   WB.TIER_NAME = { mini: 'Mini-boss / gardien : 3 capacités', boss: 'Boss suprême : 5 capacités' };
   WB.specCapNames = d => d.excl ? d.excl.map(WB.exName) : d.caps.map(c => WB.ABIL[c[0]].name);
   WB.specCapCount = d => d.excl ? d.excl.length : d.caps.length;
@@ -23,7 +27,7 @@ window.WB = window.WB || {};
     f.fixed.forEach((s, i) => { f.slots[i] = WB.newAbility(s[0], s[1]); });
     if (d.excl) WB.exInit(f, d.excl);   // capacités exclusives : rangée propre, recharge propre
     // plus résistants, plus puissants et visiblement plus grands qu'un personnage ordinaire (valeurs propres à chacun, à valider)
-    f.maxhp = Math.round(f.maxhp * d.hpMul); f.hp = f.maxhp; f.dmgMul = d.dmgMul; f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
+    f.maxhp = Math.round(f.maxhp * d.hpMul); f.hp = f.maxhp; f.dmgMul = d.dmgMul * WB.specLevelDmg(f.level); f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
   };
   // dessin : le corps du boss (même modèle que dans le Road Game) à la taille d'un joueur
   WB.drawSpecial = function (c, spec, x, y, s, o) {

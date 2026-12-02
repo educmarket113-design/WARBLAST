@@ -125,7 +125,7 @@
       if (s && s.kind === 'minion' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.5; else if (s && s.kind === 'boss' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.7;
       if (t.road && src && src.team === 0 && src !== t) t.road.lastHitBy = src.owner || src;   // les boss se souviennent de qui les frappe
       if (t.res && WB.resDmg) amt = WB.resDmg(t, amt, opt);
-      t.hp -= amt; t.hurtT = 0.5; if (!opt.dot) t.flash = 0.12;
+      t.hp -= amt; if (WB.heartsOnDamage) WB.heartsOnDamage(G, t); t.hurtT = 0.5; if (!opt.dot) t.flash = 0.12;
       if (s && s !== t) t.lastHit = { by: s, ab: ab, t: G.t };
       if (!opt.dot && t.res && amt >= 0.2) G.text(t.x, t.y - t.r * t.scale, Math.max(1, Math.round(amt)), '#9fc8ff', 15);
       else if (!opt.dot && amt >= 3) G.text(t.x, t.y - t.r * t.scale, Math.round(amt), t === G.player ? '#ff5a5a' : '#fff', amt >= 30 ? 20 : 15);
@@ -241,6 +241,7 @@
         if (eq.length && Math.random() < 0.9) { const s = pick(eq); addPickup({ kind: 'bloc', id: s.id, lvl: s.lvl, x: t.x, y: t.y, noPick: G.t + 0.6 }); }
         else if (Math.random() < 0.3) addPickup({ kind: 'bloc', id: WB.randomAbility(), lvl: 1, x: t.x, y: t.y, noPick: G.t + 0.6 });
         if (Math.random() < 0.3) addPickup({ kind: 'heart', x: t.x + 20, y: t.y + 10, noPick: G.t + 0.5 });
+        if (WB.heartsOnKill) WB.heartsOnKill(G, t);
       }
       t.respawnT = t.kind === 'minion' ? 9 : t.kind === 'boss' ? 40 : 3.2;
       if (G.br && (t.kind === 'player' || t.kind === 'bot') && WB.brOnDeath) WB.brOnDeath(t);
@@ -366,7 +367,7 @@
         if (Math.hypot(p.x - f.x, p.y - f.y) > f.r + 18) continue;
         const pl = f === G.player;
         if (p.kind === 'coin') { if (f.kind === 'player' || f.kind === 'bot') { f.coins++; if (pl) { G.coinsGot++; G.sfx('coin'); } G.pickups.splice(i, 1); } }
-        else if (p.kind === 'heart') { if (f.hp < f.maxhp && f.kind !== 'thrall' && f.kind !== 'golem') { G.heal(f, 100); if (pl) G.sfx('heal'); G.pickups.splice(i, 1); } }
+        else if (p.kind === 'heart' || p.kind === 'maxheart') { if (f.hp < f.maxhp && f.kind !== 'thrall' && f.kind !== 'golem') { G.heal(f, WB.heartHeal(f, p.kind)); if (pl) G.sfx('heal'); G.pickups.splice(i, 1); } }
         else if (p.kind === 'chest') {
           if (f.kind !== 'player' && f.kind !== 'bot') continue; if (f.thrall) continue;
           G.pickups.splice(i, 1); G.sfx('chest'); G.fx('burst', p.x, p.y, { col: '#ffd24a', n: 22, life: 0.7 }); G.fx('ring', p.x, p.y, { r: 70, col: '#ffd24a', life: 0.5, w: 6 });
@@ -411,7 +412,7 @@
       if (G.mode.road) return;
       houseChestTick(dt);
       G.spawnT -= dt; if (G.spawnT > 0) return; G.spawnT = 0.8;
-      let b = 0, h = 0, c = 0, ch = 0; for (const p of G.pickups) { if (p.kind === 'bloc') b++; else if (p.kind === 'heart') h++; else if (p.kind === 'chest') ch++; else c++; }
+      let b = 0, h = 0, c = 0, ch = 0; for (const p of G.pickups) { if (p.kind === 'bloc') b++; else if (p.kind === 'heart') h++; else if (p.kind === 'chest') ch++; else if (p.kind !== 'maxheart') c++; }
       const place = () => W.randomFloor(0);
       if (ch < 9 && Math.random() < 0.2) { const p = place(); addPickup({ kind: 'chest', x: p.x, y: p.y }); }
       if (b < 26) { const p = place(); addPickup({ kind: 'bloc', mystery: Math.random() < 0.14, id: WB.randomAbility(), lvl: Math.random() < 0.8 ? 1 : (Math.random() < 0.7 ? 2 : 3), x: p.x, y: p.y }); }
@@ -786,6 +787,7 @@
       const bob = Math.sin(p.t * 3 + p.x) * 3;
       if (p.kind === 'coin') { const sc = Math.abs(Math.cos(p.t * 3 + p.x)); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 12, 8, 3, 0, 0, PI2); ctx.fill(); ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(0.25 + sc * 0.75, 1); WB.drawIcon(ctx, 'coin', 0, 0, 16); ctx.restore(); }
       else if (p.kind === 'heart') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 16, 10, 3.5, 0, 0, PI2); ctx.fill(); const s = 1 + Math.sin(p.t * 5) * 0.08; ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(s, s); ctx.shadowColor = '#ff4f6a'; ctx.shadowBlur = 12; WB.drawIcon(ctx, 'heart', 0, 0, 26); ctx.restore(); }
+      else if (p.kind === 'maxheart') { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, 15, 5, 0, 0, PI2); ctx.fill(); const s = 1 + Math.sin(p.t * 4) * 0.1; ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(s, s); ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 22; WB.drawIcon(ctx, 'heart', 0, 0, 40); ctx.shadowBlur = 0; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 25, 0, PI2); ctx.stroke(); ctx.restore(); }
       else if (p.kind === 'chest') WB.drawChest(ctx, p, time);
       else if (p.kind === 'hchest') WB.drawChest(ctx, p, time, WB.HC_COL[p.sub], p.sub);
       else WB.drawFruitPickup(ctx, p, time);
