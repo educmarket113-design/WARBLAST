@@ -84,13 +84,14 @@ window.WB = window.WB || {};
       f.excl.busy = 0.3; snd('ab_dash', 0.5);
     },
     prison(f, aim, c) {
-      const tg = aim.target, px = tg ? tg.x : aim.tx, py = tg ? tg.y : aim.ty, N = 6, R = 118, ps = [];
-      for (let k = 0; k < N; k++) { const a = k / N * PI2 + 0.3; ps.push({ x: px + Math.cos(a) * R, y: py + Math.sin(a) * R }); }
-      const grp = { id: Math.random() };
-      ps.forEach((p, k) => marker(f, p.x, p.y, 34, 0.75 + k * 0.05, function () {
-        add({ k: 'pillar', x: p.x, y: p.y, r: 22, life: 5.5, owner: f, ab: 'prison', keep: true, grp: grp, idx: k, N: N, mul: c.mul, ps: ps, tick: {} });
-        WB.G.fx('burst', p.x, p.y, { col: '#e6d4ff', n: 10, life: 0.5 }); snd('ab_bolt', 0.3);
-      }, 'prison', '#c9a8ff'));
+      const tg = aim.target, px = tg ? tg.x : aim.tx, py = tg ? tg.y : aim.ty, R = 116;
+      marker(f, px, py, R, 0.55, function () {
+        const captured = {};
+        for (const t of foes(f)) if (Math.hypot(t.x - px, t.y - py) <= R - 8) captured[t.id] = true;
+        add({ k: 'cage', x: px, y: py, r: R, life: 5.5, owner: f, ab: 'prison', keep: true, mul: c.mul, captured: captured, tick: {}, ps: Array.from({ length: 6 }, (_, i) => ({ x: px + Math.cos(i * PI2 / 6) * R, y: py + Math.sin(i * PI2 / 6) * R })) });
+        WB.G.fx('ring', px, py, { r: R, col: '#c9a8ff', life: 0.55, w: 7 });
+        WB.G.fx('burst', px, py, { col: '#e6d4ff', n: 24, life: 0.65 }); snd('ab_bolt', 0.65);
+      }, 'prison', '#c9a8ff');
       add({ k: 'strikeLine', x: f.x, y: f.y, x2: px, y2: py, life: 0.3, owner: f, ab: 'prison' });
       f.excl.busy = 0.35;
     },
@@ -177,13 +178,21 @@ window.WB = window.WB || {};
           for (const t of foes(f)) if (Math.hypot(t.x - e.x, t.y - e.y) < e.r + t.r && (e.hit[t.id] || 0) <= G.t) { e.hit[t.id] = G.t + 0.5; hit(f, t, 8, e); }
           dead = e.life <= 0; break;
         }
-        case 'pillar': {
+        case 'cage': {
           e.life -= dt;
-          const nx = e.ps[(e.idx + 1) % e.N];
           for (const t of foes(f)) {
-            const d = Math.hypot(t.x - e.x, t.y - e.y), mn = e.r + t.r;
-            if (d < mn) { const px = (t.x - e.x) / (d || 1), py = (t.y - e.y) / (d || 1); t.x = e.x + px * mn; t.y = e.y + py * mn; if ((e.tick[t.id] || 0) <= G.t) { e.tick[t.id] = G.t + 0.6; hit(f, t, DEF.prison.dmg, e, 160, px, py); } }
-            else if (segDist(t.x, t.y, e.x, e.y, nx.x, nx.y) < t.r + 6 && (e.tick[t.id + 'f'] || 0) <= G.t) { e.tick[t.id + 'f'] = G.t + 0.5; hit(f, t, 7, e); G.status(t, 'slow', 0.2); t.st.slowT = 0.8; t.st.slowMax = 0.8; t.st.slowAmt = 0.55; }
+            if (!e.captured[t.id]) continue;
+            const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 0.001, limit = Math.max(12, e.r - t.r - 5);
+            if (d > limit) { t.x = e.x + dx / d * limit; t.y = e.y + dy / d * limit; }
+            t.vx = 0; t.vy = 0; t.kx = 0; t.ky = 0; t.want.x = 0; t.want.y = 0;
+            G.status(t, 'root', 0.18);
+            if ((e.tick[t.id] || 0) <= G.t) {
+              e.tick[t.id] = G.t + 0.48;
+              G.damage(t, DEF.prison.dmg * (e.mul || 1), f, 'bolt');
+              G.fx('burst', t.x + rnd(-t.r * .35, t.r * .35), t.y + rnd(-t.r * .35, t.r * .35), { col: '#d9c8ff', n: 7, life: 0.32 });
+              G.fx('ring', t.x, t.y, { r: Math.max(18, t.r * .8), col: '#f4edff', life: 0.25, w: 3 });
+              snd('ab_bolt', 0.18);
+            }
           }
           dead = e.life <= 0; break;
         }
@@ -293,23 +302,15 @@ window.WB = window.WB || {};
         case 'bolt': { const a = clamp(e.life / 0.45, 0, 1); c.globalAlpha = a; glowLine(c, e.x + Math.sin(e.seed) * 40, e.y - 520, e.x, e.y, e.seed + Math.floor(time * 20), '#fff3a0', 7, 34); c.globalAlpha = a * 0.5; c.fillStyle = '#fffbd0'; c.beginPath(); c.arc(e.x, e.y, e.r * (1.2 - a * 0.5), 0, PI2); c.fill(); break; }
         case 'strikeLine': { c.globalAlpha = clamp(e.life / 0.3, 0, 1); glowLine(c, e.x, e.y, e.x2, e.y2, time * 9, '#c9a8ff', 4, 14); break; }
         case 'claws': if (e.flash > 0) { const a = e.flash / 0.16; c.globalAlpha = a; for (let k = -1; k <= 1; k++) { const an = e.ang + k * 0.45; glowLine(c, e.x + Math.cos(an) * 30, e.y + Math.sin(an) * 30, e.x + Math.cos(an + 0.5 * (e.step === 1 ? 1 : -1)) * e.R, e.y + Math.sin(an + 0.5 * (e.step === 1 ? 1 : -1)) * e.R, time * 40 + k, '#9fe8ff', 5, 12); } } break;
-        case 'pillar': {
-          const nx = e.ps[(e.idx + 1) % e.N], a = clamp(e.life / 0.6, 0, 1), rise = clamp(e.t / 0.2, 0, 1);
-          c.globalAlpha = a; glowLine(c, e.x, e.y, nx.x, nx.y, time * 8 + e.idx, '#c9a8ff', 3, 9);
-          const g = c.createLinearGradient(e.x, e.y - 70 * rise, e.x, e.y); g.addColorStop(0, '#f1e6ff'); g.addColorStop(1, '#7a52d0'); c.fillStyle = g; c.shadowColor = '#c9a8ff'; c.shadowBlur = 16;
-          c.fillRect(e.x - 10, e.y - 70 * rise, 20, 70 * rise); c.beginPath(); c.arc(e.x, e.y, 15, 0, PI2); c.fill(); c.shadowBlur = 0; c.fillStyle = '#fff'; c.beginPath(); c.arc(e.x, e.y - 70 * rise, 6 + 2 * Math.sin(time * 20), 0, PI2); c.fill(); break;
+        case 'cage': {
+          const a = clamp(e.life / 0.5, 0, 1), pulse = 0.82 + 0.18 * Math.sin(time * 18); c.globalAlpha = a;
+          c.fillStyle = 'rgba(151,105,255,.09)'; c.beginPath(); c.arc(e.x, e.y, e.r, 0, PI2); c.fill();
+          c.strokeStyle = '#c9a8ff'; c.lineWidth = 4; c.shadowColor = '#b98cff'; c.shadowBlur = 18; c.beginPath(); c.arc(e.x, e.y, e.r, 0, PI2); c.stroke(); c.shadowBlur = 0;
+          c.strokeStyle = 'rgba(238,224,255,.8)'; c.lineWidth = 2; c.setLineDash([8, 7]); c.beginPath(); c.arc(e.x, e.y, e.r - 9, 0, PI2); c.stroke(); c.setLineDash([]);
+          for (let i = 0; i < 6; i++) { const p = e.ps[i], q = e.ps[(i + 1) % 6]; glowLine(c, p.x, p.y, q.x, q.y, time * 8 + i, '#c9a8ff', 2.4 * pulse, 5); }
+          for (const id in e.captured) { const target = G.F.find(v => v.id == id && v.alive); if (target && Math.sin(time * 22 + target.id) > -0.25) { const a0 = time * 9 + target.id, x1 = e.x + Math.cos(a0) * e.r * .72, y1 = e.y + Math.sin(a0) * e.r * .72; glowLine(c, x1, y1, target.x, target.y, time * 30 + target.id, '#d8c0ff', 4, 12); } }
+          break;
         }
-        case 'whip': if (e.t >= e.wind) {
-          c.globalAlpha = clamp(e.life / 0.3, 0, 1);
-          if (!e.circ) { const an = e.cur != null ? e.cur : e.ang; let px = e.x, py = e.y; for (let k = 1; k <= 8; k++) { const u = k / 8, ba = an - 0.5 * (1 - u) * (e.u || 0), qx = e.x + Math.cos(ba) * e.R * u, qy = e.y + Math.sin(ba) * e.R * u; glowLine(c, px, py, qx, qy, time * 30 + k, '#8ad0ff', 7 - u * 3, 10); px = qx; py = qy; } }
-          else { const r = e.R * (e.u || 0); c.strokeStyle = '#8ad0ff'; c.shadowColor = '#8ad0ff'; c.shadowBlur = 16; c.lineWidth = 10; c.beginPath(); c.arc(e.x, e.y, Math.max(1, r), 0, PI2); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(e.x, e.y, Math.max(1, r), 0, PI2); c.stroke(); }
-        } break;
-        case 'orb': {
-          const pu = 1 + 0.12 * Math.sin(time * 16), warn = e.life < 1 ? 0.5 + 0.5 * Math.sin(time * 30) : 0;
-          c.shadowColor = '#b9a0ff'; c.shadowBlur = 18; const g = c.createRadialGradient(e.x - 4, e.y - 4, 2, e.x, e.y, e.r * 1.3 * pu); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, warn > 0.5 ? '#ff9ad0' : '#b9a0ff'); g.addColorStop(1, '#4a2aa0'); c.fillStyle = g; c.beginPath(); c.arc(e.x, e.y, e.r * pu, 0, PI2); c.fill(); c.shadowBlur = 0;
-          c.strokeStyle = '#fff'; c.lineWidth = 2; for (let k = 0; k < 3; k++) { const a = time * 9 + k * 2.1; zig(c, e.x, e.y, e.x + Math.cos(a) * e.r * 1.7, e.y + Math.sin(a) * e.r * 1.7, time * 20 + k, 5, 3); } break;
-        }
-        case 'cata': { const lift = clamp(e.t < 1 ? e.t : e.t < 5 ? 1 : 0, 0, 1); c.globalAlpha = 0.5 * lift; c.strokeStyle = '#ffffff'; c.shadowColor = '#fff'; c.shadowBlur = 20; c.lineWidth = 3; for (let k = 0; k < 6; k++) { const a = time * 5 + k * PI2 / 6; zig(c, e.x + Math.cos(a) * 30, e.y - 50 * lift + Math.sin(a) * 30, e.x + Math.cos(a + 0.6) * 90, e.y - 50 * lift + Math.sin(a + 0.6) * 90, time * 30 + k, 10, 4); } break; }
       }
       c.restore();
     }
