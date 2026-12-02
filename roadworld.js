@@ -19,15 +19,15 @@ window.WB = window.WB || {};
   let nodes = null, scroll = 0, target = 0, drag = null, lastScreenT = -1;
   function build() {
     nodes = []; WB.ROAD_LEVELS.forEach(function (L) {
-      if (L.acts) L.acts.forEach(function (a, i) { nodes.push({ lvl: L.n, act: a.id, name: a.sub, big: i === L.acts.length - 1, L: L }); });
-      else nodes.push({ lvl: L.n, act: null, name: L.name, big: true, L: L });
+      if (L.acts) L.acts.forEach(function (a, i) { nodes.push({ lvl: L.n, act: a.id, name: a.sub, big: i === L.acts.length - 1, bossId: i === L.acts.length - 1 ? L.bossId : null, L: L }); });
+      else nodes.push({ lvl: L.n, act: null, name: L.name, big: true, bossId: L.bossId || null, L: L });
     });
     nodes.forEach(function (n, i) { n.x = 80 + i * 118; n.y = 0.5 + 0.30 * Math.sin(i * 0.78 + 0.6) * (i % 2 ? 1 : 0.85); });
   }
   function state(n) {
     const d = WB.roadSave(), L = n.L;
     if (n.act) { const done = !!d.done[n.lvl + '.' + n.act]; return done ? 'done' : WB.roadActOpen(n.lvl, n.act) ? 'open' : 'locked'; }
-    return 'locked';
+    return WB.roadLevelDone(n.lvl) ? 'done' : 'locked';
   }
   U.screenPointer = function (kind, x, y, e) {
     if (U.screen !== 'road' || !U.mapRect) return false; const r = U.mapRect;
@@ -73,7 +73,8 @@ window.WB = window.WB || {};
       const g = c.createLinearGradient(0, Y - r, 0, Y + r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); c.fillStyle = g; c.strokeStyle = '#10142c'; c.lineWidth = 3.4; c.beginPath(); c.arc(X, Y, r, 0, PI2); c.fill(); c.stroke();
       if (n.big) { c.fillStyle = st === 'locked' ? '#565b78' : '#fff3b0'; c.strokeStyle = '#10142c'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(X - 15, Y - r - 2); c.lineTo(X - 10, Y - r - 16); c.lineTo(X - 4, Y - r - 6); c.lineTo(X, Y - r - 18); c.lineTo(X + 4, Y - r - 6); c.lineTo(X + 10, Y - r - 16); c.lineTo(X + 15, Y - r - 2); c.closePath(); c.fill(); c.stroke(); }
       c.restore();
-      if (st === 'locked') { c.save(); c.fillStyle = '#d9dcec'; c.strokeStyle = '#10142c'; c.lineWidth = 2; c.beginPath(); c.rect(X - 7, Y - 2, 14, 11); c.fill(); c.stroke(); c.beginPath(); c.arc(X, Y - 2, 5, Math.PI, 0); c.stroke(); c.restore(); }
+      if (n.bossId && WB.drawBossSprite) WB.drawBossSprite(c, n.bossId, X, Y, n.big ? 40 : 30, !WB.roadLevelDone(n.lvl));
+      else if (st === 'locked') { c.save(); c.fillStyle = '#d9dcec'; c.strokeStyle = '#10142c'; c.lineWidth = 2; c.beginPath(); c.rect(X - 7, Y - 2, 14, 11); c.fill(); c.stroke(); c.beginPath(); c.arc(X, Y - 2, 5, Math.PI, 0); c.stroke(); c.restore(); }
       else if (st === 'done') { c.save(); c.strokeStyle = '#10142c'; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(X - 8, Y); c.lineTo(X - 2, Y + 7); c.lineTo(X + 9, Y - 7); c.stroke(); c.restore(); }
       else T(n.act ? n.act.toUpperCase() : String(n.lvl), X, Y + 1, n.big ? 18 : 14, '#10142c', 'center', 0);
       T(n.lvl <= 2 || n.big ? 'Niv. ' + n.lvl + (n.act && !n.big ? ' · ' + n.act : '') : '', X, Y + r + 14, 11, '#fff', 'center', 3);
