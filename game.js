@@ -607,6 +607,7 @@
       else { G.t += dt; G.timeLeft -= dt; }
       W.time = G.t;
       for (const f of G.F.slice()) updateFighter(f, dt);
+      if (WB.exUpdate) WB.exUpdate(G, dt);
       // séparation douce
       for (let i = 0; i < G.F.length; i++) { const a = G.F[i]; if (!a.alive || (a.st.jump || a.ghost)) continue; for (let j = i + 1; j < G.F.length; j++) { const b = G.F[j]; if (!b.alive || (b.st.jump || b.ghost)) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r - 4; if (d < m && d > 0.01) { const p = (m - d) / d * 0.35; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } } }
       if (G.swap) { G.swap.t -= dt; const p = G.swap.pk; if (G.swap.t <= 0 || !G.pickups.includes(p) || dist(G.player, p) > 120 || !G.player.alive) G.swap = null; }
@@ -831,6 +832,7 @@
       ctx.globalCompositeOperation = 'source-over';
       for (const t of W.torches) { if (t.x < vx0 - 40 || t.x > vx0 + vw + 40 || t.y < vy0 - 40 || t.y > vy0 + vh + 40) continue; const fl = Math.sin(time * 9 + t.ph); ctx.fillStyle = '#5a3a20'; ctx.fillRect(t.x - 3, t.y - 4, 6, 10); ctx.fillStyle = '#ff9a2a'; ctx.beginPath(); ctx.ellipse(t.x, t.y - 9, 6, 9 + fl * 2, 0, 0, PI2); ctx.fill(); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(t.x, t.y - 7, 3, 5 + fl, 0, 0, PI2); ctx.fill(); }
     }
+    if (WB.exDraw) WB.exDraw(ctx, G, time);
     if (WB.ui && WB.ui.drawWorldOverlay) WB.ui.drawWorldOverlay(ctx, G, time);
     ctx.restore();
   };

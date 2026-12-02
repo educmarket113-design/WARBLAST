@@ -360,7 +360,7 @@
     else if (ab.n != null && ab.n < max && !(ab.rech && ab.rech.length) && !WB.windowAbil(ab)) ab.n = max;
     else if (ab.n != null && ab.n <= 0 && WB.windowAbil(ab)) ab.n = max;
   };
-  WB.restoreCharges = function (f) { for (const ab of f.slots) if (ab) { ab.n = WB.maxCharges(ab); ab.rech = []; ab.cd = 0; ab.gap = 0; } };
+  WB.restoreCharges = function (f) { if (f.excl && WB.exRestore) WB.exRestore(f); for (const ab of f.slots) if (ab) { ab.n = WB.maxCharges(ab); ab.rech = []; ab.cd = 0; ab.gap = 0; } };
   WB.nextRecharge = function (ab) { let b = null; if (ab.rech) for (const r of ab.rech) if (!b || r.t < b.t) b = r; return b; };
   WB.newAbility = function (id, lvl) { return { id: id, lvl: lvl || 1, kills: WB.abilXp[(lvl || 1) - 1] || 0, cd: 0, n: WB.maxCharges({ id: id }), gap: 0 }; };
 })(window.WB);

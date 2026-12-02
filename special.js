@@ -6,12 +6,14 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2;
   WB.SPECIALS = [
-    { id: 'gardien', name: 'Le Gardien des Tempêtes', tier: 'mini', level: 1, hint: 'Vaincre le mini-boss du niveau 1', caps: [['dash', 3], ['bolt', 3], ['shield', 2]], hpMul: 1.8, dmgMul: 1.25, size: 1.3 },
-    { id: 'seigneur', name: 'Le Seigneur de la Foudre', tier: 'boss', level: 1, hint: 'Vaincre le boss du niveau 1', caps: [['bolt', 4], ['tp', 3], ['dash', 3], ['shield', 3], ['wall', 3]], hpMul: 3.0, dmgMul: 1.5, size: 1.45 },
+    { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpMul: 1.8, dmgMul: 1.25, size: 1.3 },
+    { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpMul: 3.0, dmgMul: 1.5, size: 1.45 },
     { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'mini', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien', caps: [['ice', 3], ['tp', 2], ['jump', 3]], hpMul: 2.1, dmgMul: 1.3, size: 1.32 },
     { id: 'zero', name: 'Le Dieu du Zéro Éternel', tier: 'boss', level: 2, hint: 'Niveau 2 : boss suprême (pas encore jouable)', caps: [['ice', 5], ['wall', 3], ['shield', 3], ['cancel', 3], ['dash', 3]], hpMul: 3.6, dmgMul: 1.6, size: 1.5, later: true }
   ];
   WB.TIER_NAME = { mini: 'Mini-boss / gardien : 3 capacités', boss: 'Boss suprême : 5 capacités' };
+  WB.specCapNames = d => d.excl ? d.excl.map(WB.exName) : d.caps.map(c => WB.ABIL[c[0]].name);
+  WB.specCapCount = d => d.excl ? d.excl.length : d.caps.length;
   WB.specialDef = id => WB.SPECIALS.find(s => s.id === id) || null;
   WB.specialOwned = function (id) { try { const r = WB.roadSave(); return !!(r && r.unlocked && r.unlocked[id]); } catch (e) { return false; } };
   // donne au combattant ses capacités propres : cases fixes, jamais remplacées par des ramassages
@@ -19,6 +21,7 @@ window.WB = window.WB || {};
     const d = WB.specialDef(id); if (!d) return;
     f.special = id; f.fixed = d.caps.map(c => c.slice()); f.slots = new Array(d.caps.length).fill(null);
     f.fixed.forEach((s, i) => { f.slots[i] = WB.newAbility(s[0], s[1]); });
+    if (d.excl) WB.exInit(f, d.excl);   // capacités exclusives : rangée propre, recharge propre
     // plus résistants, plus puissants et visiblement plus grands qu'un personnage ordinaire (valeurs propres à chacun, à valider)
     f.maxhp = Math.round(f.maxhp * d.hpMul); f.hp = f.maxhp; f.dmgMul = d.dmgMul; f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
   };

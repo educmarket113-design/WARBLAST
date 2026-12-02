@@ -72,6 +72,7 @@
   function castSlot(i) {
     const G = WB.G, f = G.player; if (!G.started || G.over || f.thrall || f.swallowed) return;
     if (G.swap) { G.swapSlot(i); return; }
+    if (f.excl) { WB.exCast(f, i); return; }
     if (!f.alive || i >= f.slots.length) return;
     const ab = f.slots[i]; if (!ab || (ab.id === 'summon' && !ab.form)) { WB.snd.play('hit'); return; }
     if (ab.id === 'shield' && f.sh && f.sh.L >= 4) { if (!WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); return; }
@@ -148,6 +149,7 @@
     const id = e.pointerId;
     if (kind === 'down') {
       const at = U.atk, pf = G.player;
+      if (pf && pf.excl && pf.alive && !G.over && WB.exPointer(x, y)) return;
       if (at && pf && pf.alive && !G.over) {
         for (let i = 0; i < at.pos.length; i++) { const p = at.pos[i]; if (Math.hypot(x - (p.x + at.sw / 2), y - (p.y + at.sw / 2)) <= at.sw / 2 + 6) { if (G.swap) { castSlot(i); return; } if (pf.slots[i] && !U.dragSlot) U.dragSlot = { id: id, i: i, x: x, y: y, sx: x, sy: y, moved: false }; return; } }
         if (Math.hypot(x - at.A.x, y - at.A.y) <= at.R + 10 && !sticks.atk) { let only = null; at.icons.forEach(function (ic, k) { if (pf.loadout[k] != null && Math.hypot(x - (at.A.x + ic.x), y - (at.A.y + ic.y)) <= ic.r + 4) only = pf.loadout[k]; }); sticks.atk = { id: id, x: x, y: y, only: only }; tapFire(only); return; }
@@ -366,8 +368,9 @@
       }
       ctx.restore();
     }
+    if (f.excl) { U.atk = { A: { x: -9999, y: -9999 }, R: 0, sw: 0, pos: [], icons: [] }; WB.exHud(ctx, G, f, W, H, time, text); }
     // stick d'attaque
-    {
+    if (!f.excl) {
       const st = sticks.atk, act = !!st; ctx.save();
       ctx.fillStyle = act ? 'rgba(255,190,90,.22)' : 'rgba(255,190,90,.12)'; ctx.strokeStyle = act ? 'rgba(255,205,120,.95)' : 'rgba(255,205,120,.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(A0.x, A0.y, R, 0, PI2); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(A0.x, A0.y, R * 0.28, 0, PI2); ctx.stroke();
@@ -421,7 +424,7 @@
     // capacité en cours de déplacement
     if (dr && dr.moved && f.slots[dr.i]) drawAbilityDisc(ctx, f, f.slots[dr.i], dr.x, dr.y, sw / 2 + 4, { time: time, drag: true });
     // bombe
-    const bx = A0.x - R - 14 - bs, by = H - M - bs;
+    const bx = A0.x - R - 14 - bs, by = H - M - bs - (f.excl ? 92 : 0);
     { const pb = U.pressedBtn(); WB.input.btnAct = !!(pb && pb.tag === 'revive'); if (WB.roadCompNear && WB.roadCompNear(G)) btn(bx - bs - 14, by, bs, bs, { style: 'gold', tag: 'revive', instant: true, fn: function () {}, draw: function (cx, cy) { text('RÉANIMER', cx, cy - 4, 12, '#fff', 'center', 4); text('2 s', cx, cy + 14, 12, '#fff', 'center', 3); } }); }
     btn(bx, by, bs, bs, { style: (f.bombs > 0 || f.dome) ? 'red' : 'gray', instant: true, fn: function () { throwBomb(); }, draw: function (cx, cy) { WB.drawIcon(ctx, 'bomb', cx, cy - 4, 36); text(f.dome ? 'x\u221e' : 'x' + f.bombs, cx + 18, cy + 20, 15, '#fff', 'center', 4); } });
     // joysticks

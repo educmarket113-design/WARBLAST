@@ -288,7 +288,7 @@
         }, draw: function (cx, cy) {
           ctx.save(); if (!have) ctx.globalAlpha = 0.45; WB.drawBlob(ctx, Object.assign({}, sp, { special: d.id }), cx - 64, cy - 4, 1.3, { t: time, moving: false, fx: 1, fy: 0 }); ctx.restore();
           text(d.name.replace(/^Le /, ''), cx - 32, cy - 36, 10, '#fff', 'left', 3); text(d.tier === 'boss' ? '5 capacités' : '3 capacités', cx - 32, cy - 21, 10, '#ffd24a', 'left', 3);
-          if (have) { d.caps.forEach(function (c, k) { text(WB.ABIL[c[0]].name, cx - 32, cy - 8 + k * 11, 10, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx + 40, cy + 47, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
+          if (have) { WB.specCapNames(d).forEach(function (nm, k) { text(nm, cx - 32, cy - 8 + k * 11, 10, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx + 40, cy + 47, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
           else text('Verrouillé', cx, cy + 46, 12, '#ff9a9a', 'center', 3);
         } });
       });
@@ -317,7 +317,7 @@
     const lv = charLv(sp.char), spd = sp.special ? WB.specialDef(sp.special) : null; text(spd ? spd.name : WB.CHARS[sp.char].name, px, py + 118, spd ? 17 : 24, '#fff', 'center', 5);
     text(spd ? WB.TIER_NAME[spd.tier] : 'Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 144, spd ? 13 : 18, '#ffd24a', 'center', 4);
     // cases de capacité du niveau
-    const n = spd ? spd.caps.length : WB.slotCount(lv), sw = 38, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
+    const n = spd ? WB.specCapCount(spd) : WB.slotCount(lv), sw = 38, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
     for (let i = 0; i < 6; i++) { if (i >= n) break; ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx + i * (sw + gap) + sw / 2, py + 176, sw / 2 - 2, 0, PI2); ctx.stroke(); ctx.setLineDash([]); }
     if (!spd && WB.chainMax(lv) > 1) text('Enchaîne ' + WB.chainMax(lv) + ' capacités', px, py + 204, 14, '#ffb0ff', 'center', 3);
     // montée de niveau

@@ -536,3 +536,32 @@ Carte de progression (roadworld.js) : chemin qui serpente, étapes terminées (o
 Particuliers : vie, dégâts et taille propres à chacun (Gardien des Tempêtes x1,8 vie / x1,25 dégâts / taille 1,3 ; Gardien du Blizzard x2,1 / x1,3 / 1,32 ; Seigneur de la Foudre x3,0 / x1,5 / 1,45 ; Dieu du Zéro x3,6 / x1,6 / 1,5). Valeurs provisoires à valider.
 Iskarya (zone 3) et compagnons (roadiska.js, roadcomp.js) : un seul compagnon à la fois, K.-O. puis réanimation en maintenant l'action 2 s (touche E ou bouton RÉANIMER).
 Conflits avec le cahier des charges des personnages particuliers (à trancher) : (1) capacités exclusives uniques : les capacités actuelles des particuliers sont des capacités ordinaires, provisoires ; (2) cycle de 5 utilisations puis rechargement complet : le jeu recharge actuellement chaque charge individuellement ; (3) cœurs : un seul type (soin fixe de 100), pas de maxi-cœur ni de seuils de dégâts contre les boss ; (4) niveaux de puissance des particuliers non faits.
+
+## Épisode de l'électricité : capacités exclusives (2 décembre)
+
+Source : document « ÉPISODE DE L'ÉLECTRICITÉ » et précisions de recharge de l'utilisateur. Fichier `excl.js`.
+
+Personnages : Le Destructeur de Foudre (mini-boss, 3 capacités) et Le Souverain de l'Orage (boss, 5). Les noms du document remplacent « Gardien des Tempêtes » et « Seigneur de la Foudre ». Les ids internes (`gardien`, `seigneur`) restent identiques, donc les sauvegardes sont conservées.
+
+Règles de recharge implémentées, par capacité :
+- 5 charges, chacune se recharge individuellement après une pause (paramètre `rech` de `WB.EXCL`).
+- Si les 5 charges sont dépensées, la capacité est bloquée jusqu'au retour des 5, avec un grand compteur en secondes sur l'icône.
+- Une capacité en recharge n'empêche pas d'utiliser les autres.
+- Les effets déjà posés restent tant qu'ils durent, même si la capacité est réutilisée dans le cycle.
+- À la première utilisation d'un nouveau cycle (les 5 charges sont revenues), les effets du cycle précédent disparaissent.
+
+Capacités (dégâts de base avant `dmgMul`, tous esquivables par un télégraphe) :
+- Griffes électriques : arc devant, 2 coups rapides, 20 dégâts chacun.
+- Prison de foudre : 6 piliers autour de la cible après 0,75 s de marquage, pilier solide (repousse, 12 dégâts), arcs entre piliers (7 dégâts, ralentit), durée 5,5 s.
+- Charge du tonnerre : ligne de 0,5 s puis élan rapide, 34 dégâts, traînée au sol 4 s (8 dégâts toutes les 0,5 s).
+- Jugement céleste : 6 positions marquées, éclair après 1 s, 52 dégâts, rayon 74.
+- Fouet électrique : alterne frontal (arc 340) et circulaire (rayon 270), 40 dégâts.
+- Orbes de tempête : 4 sphères à poursuite lente (148 contre 205 pour le joueur), explosion au contact ou après 4,2 s, 36 dégâts.
+- Absorption de l'énergie : champ de 3,2 s, attire environ la moitié des projectiles ennemis, chaque projectile absorbé donne +12 % (max +60 %) à la prochaine capacité. Pas d'invulnérabilité, les attaques de mêlée passent.
+- Cataclysme électrique : 8 zones qui s'activent une à une, puis 5 éclairs, puis décharge circulaire de 400 qui repousse (6,2 s au total).
+
+Interface : rangée unique d'icônes en bas à droite, pas de stick d'attaque, toucher ou clic pour activer, touches 1 à 5 sur ordinateur. La bombe est remontée au-dessus de la rangée. Les autres personnages gardent leurs commandes.
+
+Valeurs à valider par l'utilisateur : tous les nombres ci-dessus (je les ai choisis, le document n'en donne pas), les 5 charges du Cataclysme avec une recharge de 16 s par charge, le fait que le Souverain s'élève seulement par un halo (pas de décollage du corps), la progression de puissance par niveau (non faite).
+
+Conflit signalé : les capacités ordinaires gardent le système existant (recharge individuelle sans verrou de 5). La règle de cycle du document n'est appliquée qu'aux capacités exclusives. Blizzard et Zéro gardent des capacités ordinaires provisoires en attendant leurs définitions.
