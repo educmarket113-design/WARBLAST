@@ -135,6 +135,7 @@ window.WB = window.WB || {};
   // ---------- récompenses ----------
   WB.roadRewards = function (G) {
     const R = G.results, s = U.save, r = WB.roadSave(), cfg = G.cfg; if (U.rewardDone) return; U.rewardDone = true;
+    G.rewSnap = { coins: s.coins, matches: s.stats.matches, kills: s.stats.kills, wins: s.stats.wins, lvKills: s.lvKills, level: s.level };   // permet de reprendre la partie sans garder la récompense de la défaite
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     if (R.win && cfg.level === 2) r.done['2.' + cfg.act] = 1;
     if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && R.boss) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.unlocked.seigneur && !r.freeUsed) r.pending = 'seigneur'; } }
@@ -142,6 +143,17 @@ window.WB = window.WB || {};
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
     if (s.level >= WB.MAXLV) s.lvKills = 0;
     U.rew = { coins: coins, tro: 0, up: up, unlock: unlock }; if (up) { WB.snd.play('levelup'); U.showToast('Niveau ' + s.level + ' atteint !', '#ffe27a'); } U.commit();
+  };
+  // reprise après une défaite : la partie repart exactement où elle s'est arrêtée
+  WB.roadContinue = function (G) {
+    const R = G.road, s = U.save; if (!R || !G.over || R.win) return false;
+    const q = G.rewSnap; if (q) { s.coins = q.coins; s.stats.matches = q.matches; s.stats.kills = q.kills; s.stats.wins = q.wins; s.lvKills = q.lvKills; s.level = q.level; G.rewSnap = null; U.commit(); }
+    const back = f => { f.alive = true; f.hp = f.maxhp; f.st = { invuln: 3 }; f.dots = []; f.vx = f.vy = f.kx = f.ky = 0; f.respawnT = 0; f.dash = null; f.drown = 0; f.swallowed = null; f.ghost = false; if (f.road) { f.road.ko = false; f.road.rev = 0; } if (f.ai) { f.ai.target = null; f.ai.path = null; }
+      G.fx('ring', f.x, f.y, { r: 100, col: '#7dff9a', life: 0.7, w: 7 }); G.fx('burst', f.x, f.y, { col: '#d6ffe0', n: 18, life: 0.7 }); };
+    for (const f of G.F) { if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot') && !f.alive) back(f); else if (f.road && (f.road.cls === 'npc') && !f.alive) { back(f); f.st.invuln = 3; } else if (f.road && f.road.comp && f.road.ko) back(f); }
+    if (R.npcObj) { const n = R.npcObj; if (G.F.indexOf(n) < 0) G.F.push(n); const k = R.npcIn || {}; if (k.foes && R.foes.indexOf(n) < 0) R.foes.push(n); if (k.allies && R.allies.indexOf(n) < 0) R.allies.push(n); back(n); n.st.invuln = 3; R.npcObj = null; }
+    G.timeLeft = 1e9; R.fail = null; R.npcDead = false; R.done = false; R.win = false; R.rev = {}; G.over = false; G.results = null; U.rewardDone = false; U.paused = false;
+    WB.input.reset(); WB.sdk.msg('gameplay_started'); G.sfx('levelup'); U.showToast('Tu reprends là où tu es tombé', '#9dffb0'); U.go('game'); return true;
   };
   WB.roadResults = function (ctx, G, time) {
     const W = U.VW, H = U.VH, R = G.results, T = U.text, P = U.panel, B = U.button, rw = U.rew || { coins: 0, up: 0 };
@@ -156,8 +168,10 @@ window.WB = window.WB || {};
     if (R.unlocks && R.unlocks.length) T('Débloqué : ' + R.unlocks.join(', '), W / 2, 358, 15, '#ffd24a', 'center', 4);
     const r = WB.roadSave(); const by = 380;
     if (R.win && r.pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.go('roadfree'); } });
-    else B(W / 2 - 150, by, 300, 56, { label: R.win ? 'Continuer' : 'Réessayer', style: R.win ? 'green' : 'red', size: 22, fn: function () { if (R.win) U.go('roadlvl'); else U.roadLaunch(U.roadCfg); } });
-    B(W / 2 - 150, by + 66, 300, 50, { label: R.win ? 'Rejouer' : 'Retour', style: 'blue', size: 18, fn: function () { if (R.win) U.roadLaunch(U.roadCfg); else U.go('roadlvl'); } });
+    else if (R.win) B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.go('roadlvl'); } });
+    else B(W / 2 - 150, by - 4, 300, 56, { label: 'Reprendre ici', style: 'green', size: 22, fn: function () { WB.roadContinue(G); } });
+    if (R.win) B(W / 2 - 150, by + 66, 300, 50, { label: 'Rejouer', style: 'blue', size: 18, fn: function () { U.roadLaunch(U.roadCfg); } });
+    else { B(W / 2 - 150, by + 62, 146, 46, { label: 'Recommencer', style: 'red', size: 16, fn: function () { U.roadLaunch(U.roadCfg); } }); B(W / 2 + 4, by + 62, 146, 46, { label: 'Retour', style: 'blue', size: 16, fn: function () { U.go('roadlvl'); } }); }
   };
 
   // ---------- écrans ----------

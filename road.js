@@ -146,7 +146,7 @@ window.WB = window.WB || {};
       if (c === 'gen') { R.stats.gens++; G.text(t.x, t.y - 50, 'Générateur détruit (' + R.stats.gens + '/3)', '#7fd0ff', 16); }
       else if (c === 'gardien') { R.miniDead = true; R.stats.mini = (R.stats.mini || 0) + 1; if (R.boss === t) R.boss = null; const r = WB.roadSave(); if (!r.unlocked.gardien) { r.unlocked.gardien = 1; R.newUnlock.push('Le Gardien des Tempêtes'); banner(R, 'PERSONNAGE DÉBLOQUÉ', 'Le Gardien des Tempêtes'); G.sfx('levelup'); WB.ui.commit(); } }
       else if (c === 'seigneur') { R.bossDead = true; R.stats.boss = 1; R.cine = { t: 0 }; R.freeze = true; R.camT = { x: W.pts.center.x, y: W.pts.center.y }; R.boss = null; for (const p of party(G)) p.st.invuln = 60; }
-      else if (c === 'npc') { R.npcDead = true; R.fail = 'Le prisonnier est tombé.'; }
+      else if (c === 'npc') { R.npcDead = true; R.npcObj = t; R.fail = 'Le prisonnier est tombé.'; }
     };
     const mk = ACTS[cfg.map]; R.steps = mk(G, R, W); R.actDef = cfg.map;
     if (WB.roadEvents && cfg.act !== 'mini') WB.roadEvents(G, R, W);

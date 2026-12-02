@@ -583,3 +583,13 @@ Progression par niveau des particuliers (`WB.SPEC_LEVEL` dans `special.js`, prov
 - Exemple Souverain de l'Orage : niveau 1 = 900 PV et dégâts x1,50, niveau 10 = 1710 PV et dégâts x2,04, recharge à 64 %.
 
 Limites : les capacités ordinaires de Blizzard et Zéro ne suivent pas encore de définition exclusive. Les cœurs de seuil ne s'appliquent qu'aux cibles listées ci-dessus, pas aux autres ennemis du Royaume des Glaces (Commandant, Dieu du Zéro Éternel jouable).
+
+## Reprise après une défaite (2 décembre)
+
+Écran « Mission échouée » du Road Game : le bouton « Reprendre ici » remplace « Réessayer ». La partie repart exactement où elle s'est arrêtée (même étape, même position, ennemis et progression conservés).
+- Les joueurs et compagnons tombés se relèvent sur place avec toute leur vie et 3 s d'invulnérabilité.
+- Si la défaite venait du prisonnier d'escorte, il est remis en jeu avec toute sa vie.
+- La récompense de la défaite (pièces, XP, statistiques) est annulée à la reprise : elle sera donnée à la fin réelle de la mission.
+- « Recommencer » relance la mission depuis le début, « Retour » ramène à la carte.
+- Reprises illimitées et gratuites pour l'instant. À décider : limite, coût en pièces ou publicité récompensée (PlayGama).
+- Non couvert : défaite de Battle Royale (rang final calculé pour tout le monde à la fin) et matchs d'arène (pas de défaite, on réapparaît).

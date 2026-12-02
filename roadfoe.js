@@ -379,6 +379,7 @@ window.WB = window.WB || {};
       R.stats.crates = (R.stats.crates || 0) + 1; return true;
     }
     if (cls === 'npc' || cls === 'gen') {
+      if (cls === 'npc') { R.npcObj = t; R.npcIn = { foes: R.foes.indexOf(t) >= 0, allies: R.allies.indexOf(t) >= 0 }; }
       const i0 = G.F.indexOf(t); if (i0 >= 0) G.F.splice(i0, 1); R.foes = R.foes.filter(x => x !== t); R.allies = R.allies.filter(x => x !== t);
       G.fx('burst', t.x, t.y, { col: '#7fd0ff', n: 26, life: 0.8 }); G.fx('ring', t.x, t.y, { r: cls === 'gen' ? 150 : 60, col: '#bfe9ff', life: 0.5, w: 6 }); if (cls === 'gen') { G.shake(7); snd('boom', 0.7); snd('el_boom', 0.6); R.flash = 0.6; R.ents.push({ type: 'smoke', x: t.x, y: t.y, t: 0, life: 2.4, big: true }); }
       if (killer && killer !== t && cls === 'gen') killer.kills++;
