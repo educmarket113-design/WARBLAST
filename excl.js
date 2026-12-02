@@ -182,13 +182,17 @@ window.WB = window.WB || {};
           e.life -= dt;
           for (const t of foes(f)) {
             if (!e.captured[t.id]) continue;
-            const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 0.001, limit = Math.max(12, e.r - t.r - 5);
-            if (d > limit) { t.x = e.x + dx / d * limit; t.y = e.y + dy / d * limit; }
+            const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 0.001;
+            // Paroi circulaire dure : on replace l'ennemi juste à l'intérieur et on annule
+            // vitesse, poussée et intention de déplacement à chaque frame.
+            const limit = Math.max(10, e.r - t.r - 8);
+            if (d >= limit) { t.x = e.x + dx / d * limit; t.y = e.y + dy / d * limit; }
             t.vx = 0; t.vy = 0; t.kx = 0; t.ky = 0; t.want.x = 0; t.want.y = 0;
-            G.status(t, 'root', 0.18);
+            if (t.dash) t.dash = null;
+            G.status(t, 'root', 0.24);
             if ((e.tick[t.id] || 0) <= G.t) {
-              e.tick[t.id] = G.t + 0.48;
-              G.damage(t, DEF.prison.dmg * (e.mul || 1), f, 'bolt');
+              e.tick[t.id] = G.t + 0.36;
+              G.damage(t, DEF.prison.dmg * 1.5 * (e.mul || 1), f, 'bolt');
               G.fx('burst', t.x + rnd(-t.r * .35, t.r * .35), t.y + rnd(-t.r * .35, t.r * .35), { col: '#d9c8ff', n: 7, life: 0.32 });
               G.fx('ring', t.x, t.y, { r: Math.max(18, t.r * .8), col: '#f4edff', life: 0.25, w: 3 });
               snd('ab_bolt', 0.18);

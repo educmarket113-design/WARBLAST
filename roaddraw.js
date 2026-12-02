@@ -89,17 +89,52 @@ window.WB = window.WB || {};
     ctx.restore();
   };
   BODY.brute = function (ctx, o) {
-    const w = o.anim, act = o.act > 0, bob = o.moving ? Math.abs(Math.sin(o.walk)) * -2.5 : Math.sin(o.t * 1.8) * 1;
-    stepFeet(ctx, o, 13, 17, 11, 7, C.dark, C.blue);
-    ctx.save(); ctx.translate(0, -2 + bob); ctx.scale(1 + w * 0.05, 1 - w * 0.06 + (act ? 0.08 : 0));
-    ball(ctx, 25, 23, K('#6a7698'), K('#39425a'), K('#0d111b'), 3.4);
-    ctx.fillStyle = K('#4a5572'); ctx.strokeStyle = K('#0d111b'); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(-21, -12, 10, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(21, -12, 10, 0, TAU); ctx.fill(); ctx.stroke();   // épaulières
-    ctx.fillStyle = C.blue; ctx.beginPath(); ctx.ellipse(0, 6, 10, 6, 0, 0, TAU); ctx.fill(); glow(ctx, 0, 6, 17, GB, 0.5);   // noyau du torse
-    ctx.fillStyle = K('#323b52'); ctx.beginPath(); ctx.ellipse(0, -13, 17, 8, 0, Math.PI, TAU); ctx.fill(); ctx.strokeStyle = K('#0d111b'); ctx.lineWidth = 2.4; ctx.stroke();   // casque bas
-    eyes(ctx, 0, -8, 12, 5, K('#9fe8ff'), true);
+    // Mini-boss niveau 1 : armure de foudre lisible, casque fermé sans bouche,
+    // silhouette compacte et marteau-hache clairement tenu pendant le déplacement.
+    const d = o.dir, w = o.anim, act = o.act > 0, t = o.t || 0;
+    const bob = o.moving ? Math.abs(Math.sin(o.walk)) * -3 : Math.sin(t * 1.8) * 1.1;
+    const stride = o.moving ? Math.sin(o.walk) : 0;
+    stepFeet(ctx, o, 13, 17, 11, 7, '#20283a', '#ffd45c');
+    // Arme derrière le corps : manche + tête de marteau-hache.
+    ctx.save(); ctx.translate(d * 25, -3 + bob + act * 4); ctx.rotate(d * (-0.28 + w * 0.5 + (o.moving ? stride * 0.08 : 0)));
+    ctx.strokeStyle = '#20283a'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, 22); ctx.lineTo(8, -34); ctx.stroke();
+    ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-2, 18); ctx.lineTo(8, -30); ctx.stroke();
+    ctx.fillStyle = '#35445d'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-8, -38); ctx.lineTo(18, -43); ctx.lineTo(27, -32); ctx.lineTo(16, -18); ctx.lineTo(-10, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd45c'; ctx.beginPath(); ctx.moveTo(17, -42); ctx.lineTo(34, -49); ctx.lineTo(29, -29); ctx.lineTo(17, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    const fy = 6 - w * 34 + (act ? 44 : 0);   // les poings montent puis s'abattent
-    for (const sd of [-1, 1]) { const fx = sd * (30 - w * 5 - (act ? 3 : 0)); mitt(ctx, fx, fy, 12, K('#556182'), K('#0d111b'), sd, C.blue); glow(ctx, fx, fy, 20, GB, 0.3 + w * 0.5); if (w > 0.3) { ctx.save(); ctx.translate(fx, fy); arcs(ctx, 0, 0, 17, 2, o.t, 1.5); ctx.restore(); } }
+    ctx.save(); ctx.translate(0, -2 + bob); ctx.scale(1 + w * 0.035, 1 - w * 0.035 + (act ? 0.06 : 0));
+    // Plastron massif en trois plaques distinctes.
+    ball(ctx, 25, 23, '#66758e', '#263249', '#101827', 3.4);
+    ctx.fillStyle = '#3b4961'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(-22, -13); ctx.lineTo(-15, -25); ctx.lineTo(-4, -20); ctx.lineTo(0, -10); ctx.lineTo(-8, 5); ctx.lineTo(-23, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22, -13); ctx.lineTo(15, -25); ctx.lineTo(4, -20); ctx.lineTo(0, -10); ctx.lineTo(8, 5); ctx.lineTo(23, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#202b40'; ctx.beginPath(); ctx.moveTo(-15, -17); ctx.lineTo(0, -23); ctx.lineTo(15, -17); ctx.lineTo(12, 5); ctx.lineTo(0, 13); ctx.lineTo(-12, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Noyau électrique central.
+    glow(ctx, 0, -3, 25, 'rgba(255,210,80,A)', 0.55 + 0.18 * Math.sin(t * 8));
+    ctx.fillStyle = '#fff2a6'; ctx.strokeStyle = '#d99b22'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(9, -3); ctx.lineTo(0, 9); ctx.lineTo(-9, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Casque fermé : deux yeux lumineux, aucun nez ni bouche.
+    ctx.fillStyle = '#202a40'; ctx.strokeStyle = '#0b1220'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-17, -23); ctx.lineTo(-12, -39); ctx.lineTo(-4, -34); ctx.lineTo(0, -42); ctx.lineTo(5, -34); ctx.lineTo(13, -39); ctx.lineTo(18, -22); ctx.lineTo(14, -9); ctx.lineTo(0, -5); ctx.lineTo(-14, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd45c'; ctx.shadowColor = '#ffd45c'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(-11, -22); ctx.lineTo(-2, -19); ctx.lineTo(-5, -15); ctx.lineTo(-12, -17); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(11, -22); ctx.lineTo(2, -19); ctx.lineTo(5, -15); ctx.lineTo(12, -17); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+    // Cornes courtes, épaulières et rivets : lecture nette de l'équipement.
+    ctx.fillStyle = '#596982'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 12, -31); ctx.lineTo(sd * 21, -44); ctx.lineTo(sd * 18, -25); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#ffd45c'; for (const x of [-18, 18]) { ctx.beginPath(); ctx.arc(x, -9, 2.4, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    // Main libre rattachée au corps, avec brassard électrique.
+    const hx = -d * (25 + stride * 2), hy = 5 + bob + Math.abs(stride) * 2;
+    mitt(ctx, hx, hy, 10, '#485873', '#101827', -d, '#ffd45c');
+    if (o.moving || w > 0.12 || act) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      bolt(ctx, -d * 20, -22 + bob, -d * 34, -39 + bob + Math.sin(t * 12) * 4, t, 7, 1.7);
+      bolt(ctx, d * 4, -3 + bob, d * 17, -13 + bob + Math.cos(t * 10) * 4, t + 1, 5, 1.3);
+      ctx.restore();
+    }
   };
   BODY.mage = function (ctx, o) {
     const d = o.dir, w = o.anim, hov = Math.sin(o.t * 3) * 1.6;   // le mage flotte légèrement
