@@ -91,7 +91,7 @@ window.WB = window.WB || {};
     const shaft = ctx.createLinearGradient(-4, 0, 4, 0);
     shaft.addColorStop(0, '#527da9'); shaft.addColorStop(0.45, '#e6f7ff'); shaft.addColorStop(1, '#416b9b');
     ctx.fillStyle = shaft; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.roundRect(-3.5, -len + 8, 7, len + 22, 3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(-3.5, -len + 8, 7, len + 22); ctx.fill(); ctx.stroke();
     for (const y of [-len * 0.3, -len * 0.62]) {
       ctx.fillStyle = '#dff5ff'; ctx.strokeStyle = '#315b88'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.roundRect(-6, y, 12, 5, 2); ctx.fill(); ctx.stroke();
@@ -166,7 +166,7 @@ window.WB = window.WB || {};
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 13 + power * 12, BLIZZARD_GLOW, 0.3 + power * 0.32); ctx.globalCompositeOperation = 'source-over';
     // Ceinture et plaques ventrales.
     ctx.fillStyle = '#244d78'; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(-19, 15, 38, 8, 3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(-19, 15, 38, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e7f8ff'; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(6, 19); ctx.lineTo(0, 24); ctx.lineTo(-6, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
     // Épaulières massives à pointes de cristal.
     for (const s of [-1, 1]) {
