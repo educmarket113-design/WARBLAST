@@ -113,9 +113,14 @@
           } else if (!user && !A.ready) showGate();
         });
       } catch (e) {
-        showGate();
-        const msg = document.getElementById('wb-auth-error');
-        if (msg) { msg.textContent = 'Firebase ne démarre pas. Vérifie les scripts et le domaine autorisé. ' + e.message; msg.style.display = 'block'; }
+        if (overlay) { overlay.remove(); overlay = null; }
+        overlay = document.createElement('div');
+        overlay.id = 'wb-auth-init-error';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;background:#080d20;color:#fff;font:16px system-ui;text-align:center';
+        overlay.innerHTML = '<section style="width:min(100%,430px);padding:25px;box-sizing:border-box;background:#111a35;border:1px solid #52699d;border-radius:18px"><h2 style="color:#f6c94a">WARBLAST</h2><p>Le service de connexion ne démarre pas. Vérifie ta connexion Internet et les réglages Firebase, puis réessaie.</p><button id="wb-auth-init-retry" style="padding:13px 24px;border:0;border-radius:9px;background:#e9b83c;color:#151515;font-weight:800">Réessayer</button></section>';
+        document.body.appendChild(overlay);
+        document.getElementById('wb-auth-init-retry').addEventListener('click', function () { location.reload(); });
+        console.error('[Warblast] Initialisation Firebase impossible', e);
       }
     });
     return gatePromise;
