@@ -162,61 +162,106 @@ window.WB = window.WB || {};
   function stars(ctx, y, t, n) { ctx.save(); ctx.fillStyle = '#ffe27a'; for (let i = 0; i < n; i++) { const a = t * 4 + i * TAU / n; ctx.save(); ctx.translate(Math.cos(a) * 24, y + Math.sin(a) * 6); ctx.rotate(a); ctx.beginPath(); for (let k = 0; k < 5; k++) { const b = k * TAU / 5; ctx.lineTo(Math.cos(b) * 5, Math.sin(b) * 5); ctx.lineTo(Math.cos(b + TAU / 10) * 2, Math.sin(b + TAU / 10) * 2); } ctx.closePath(); ctx.fill(); ctx.restore(); } ctx.restore(); }
 
   BODY.gardien = function (ctx, o) {
-    // Le Gardien des Tempêtes : boule d'acier sombre, casque à dôme, épaulières-blocs fusionnées, yeux électriques, hache de tempête
-    const d = o.dir, w = o.anim, st = o.stunned, ch = o.charging, cw = o.cwind, sw = Math.sin(o.walk * 0.9), t = o.t;
-    const en = ch ? 1 : (cw ? w : 0.25), hurt = o.hurt, dead = o.dead;
-    if (ch) {   // en charge : il se roule en boule hérissée, filant vers sa cible
-      ctx.save(); ctx.rotate(t * 16 * d); ball(ctx, 31, 31, '#46526a', '#151b27', '#05070b', 3);
-      for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 2 + 0.4); ctx.fillStyle = '#7f8da8'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -28); ctx.lineTo(0, -46); ctx.lineTo(9, -28); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      ctx.restore(); glow(ctx, 0, 0, 56, GB, 0.55); arcs(ctx, 0, 0, 46, 4, t, 2); return;
-    }
-    const sx = 1 + (cw ? w * 0.14 : 0) + (st ? 0.08 : 0) + (dead ? 0.15 : 0), sy = 1 - (cw ? w * 0.2 : 0) - (st ? 0.16 : 0) - (dead ? 0.3 : 0) + Math.sin(t * 3) * 0.015;
-    const lean = (hurt ? -d * 4 : 0) + (st ? Math.sin(t * 9) * 3 : 0), by = 6 + (1 - sy) * 30;
-    ctx.save(); ctx.translate(lean, by);
-    // pieds ronds
-    const lift = Math.abs(sw) * 3; foot(ctx, -13, 28 + (sw > 0 ? -lift : 0), 11, 8, '#4fc3ff', '#05070b', '#2f7fc0'); foot(ctx, 13, 28 + (sw > 0 ? 0 : -lift), 11, 8, '#4fc3ff', '#05070b', '#2f7fc0');
-    ctx.scale(sx, sy);
-    // corps : boule d'acier
-    ctx.save(); ball(ctx, 31, 29, '#4a566e', '#141a26', '#05070b', 3.2); ctx.restore();
-    ctx.fillStyle = '#10151f'; ctx.beginPath(); ctx.ellipse(0, 4, 21, 17, 0, 0, TAU); ctx.fill();   // visage sombre
-    // épaulières-blocs biseautées, collées au corps, fentes d'énergie
-    for (const sd of [-1, 1]) {
-      ctx.save(); ctx.translate(sd * 31, -8); ctx.rotate(sd * (st ? 0.15 : -0.12 + (cw ? w * 0.35 : 0)));
-      ctx.fillStyle = '#c7cedb'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.6; rr(ctx, -9, -22, 18, 38, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#7f8da8'; ctx.fillRect(-9, -22, 18, 6);
-      ctx.fillStyle = 'rgba(100,215,255,' + (0.55 + en * 0.45) + ')'; rr(ctx, -4, -13, 8, 22, 3); ctx.fill(); ctx.restore();
-    }
-    // casque à dôme (tempête), liseré doré
-    ctx.save(); ctx.translate(0, -24); const hg = ctx.createRadialGradient(-6, -8, 2, 0, 0, 26); hg.addColorStop(0, '#6d7a96'); hg.addColorStop(1, '#262e42');
-    ctx.fillStyle = hg; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 4, 24, 15, 0, Math.PI, TAU); ctx.lineTo(24, 8); ctx.lineTo(-24, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = C.gold; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-23, 7); ctx.lineTo(23, 7); ctx.stroke();
-    ctx.fillStyle = '#b8c2d6'; ctx.beginPath(); ctx.moveTo(-3, -10); ctx.lineTo(0, -22); ctx.lineTo(3, -10); ctx.closePath(); ctx.fill(); ctx.stroke();   // arête centrale
-    ctx.fillStyle = '#8590a8'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 20, 2); ctx.lineTo(sd * 34, -14); ctx.lineTo(sd * 24, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // Gardien des Tempêtes : silhouette blindée, massive et anguleuse, animée par un noyau d'orage.
+    const d = o.dir || 1, w = o.anim || 0, t = o.t || 0, hurt = o.hurt, dead = o.dead;
+    const ch = o.charging, cw = o.cwind, st = o.stunned, sw = Math.sin((o.walk || 0) * 0.9);
+    const en = ch ? 1 : (cw ? w : 0.28), swing = o.swing, hit = o.act > 0;
+    const sx = 1 + (cw ? w * .12 : 0) + (st ? .06 : 0) + (dead ? .12 : 0);
+    const sy = 1 - (cw ? w * .16 : 0) - (st ? .12 : 0) - (dead ? .26 : 0) + Math.sin(t * 3) * .012;
+    const lean = (hurt ? -d * 4 : 0) + (st ? Math.sin(t * 9) * 2 : 0);
+    const by = 5 + (1 - sy) * 28;
+
+    // Le noyau électrique et les arcs orbitaux restent visibles derrière l'armure.
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, -d * 27, -43, 37 + en * 15, '#69cfff', .34 + en * .3);
+    ctx.fillStyle = '#17365b'; ctx.strokeStyle = '#a9edff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(-d * 27, -43, 18 + en * 2, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2fdff'; ctx.beginPath(); ctx.arc(-d * 27, -43, 8 + en * 3, 0, TAU); ctx.fill();
+    for (let i = 0; i < 3; i++) { const a = t * 2.4 + i * TAU / 3; bolt(ctx, -d * 27 + Math.cos(a) * 22, -43 + Math.sin(a) * 22, -d * 27 + Math.cos(a + .8) * 32, -43 + Math.sin(a + .8) * 32, t + i, 5, 1.25); }
     ctx.restore();
-    // yeux : deux ovales verticaux lumineux (plissés quand il est touché)
-    const ey = 2, gl = 0.55 + en * 0.45;
+
+    if (ch) {
+      // Charge : le gardien se compacte, hérissé de pointes, puis jaillit en éclair.
+      ctx.save(); ctx.rotate(t * 13 * d); ball(ctx, 32, 30, '#637b99', '#111b2b', '#050a13', 3.4);
+      for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * TAU / 8 + .2); ctx.fillStyle = '#243e5e'; ctx.strokeStyle = '#07111f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-8, -27); ctx.lineTo(0, -48 - (i % 2) * 5); ctx.lineTo(9, -27); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      ctx.restore(); glow(ctx, 0, 0, 66, '#72dfff', .72); arcs(ctx, 0, 0, 52, 5, t, 2.6);
+      for (let i = 0; i < 4; i++) bolt(ctx, -30 + i * 20, -20, -42 + i * 28, 28, t + i, 7, 1.5);
+      return;
+    }
+
+    ctx.save(); ctx.translate(lean, by);
+    // Cape courte et déchirée, visible derrière les épaules.
+    ctx.fillStyle = '#17243a'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-22, -19); ctx.lineTo(22, -19); ctx.quadraticCurveTo(37 + Math.sin(t * 3) * 4, 8, 27, 39); ctx.lineTo(12, 30); ctx.lineTo(1, 43); ctx.lineTo(-8, 29); ctx.lineTo(-27, 39); ctx.quadraticCurveTo(-36, 7, -22, -19); ctx.fill(); ctx.stroke();
+    // Pieds lourds et bottes blindées.
+    const lift = Math.abs(sw) * 3;
+    foot(ctx, -15, 29 + (sw > 0 ? -lift : 0), 13, 9, '#314967', '#050a13', '#8bdfff');
+    foot(ctx, 15, 29 + (sw > 0 ? 0 : -lift), 13, 9, '#314967', '#050a13', '#8bdfff');
+    ctx.scale(sx, sy);
+
+    // Corps sombre sous une cuirasse segmentée.
+    ball(ctx, 32, 31, '#65758e', '#121b2a', '#050a13', 3.5);
+    ctx.fillStyle = '#101b2b'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(-24, -9); ctx.lineTo(-17, -25); ctx.lineTo(0, -31); ctx.lineTo(17, -25); ctx.lineTo(25, -8); ctx.lineTo(17, 20); ctx.lineTo(0, 27); ctx.lineTo(-18, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Plastron à facettes et rune d'éclair.
+    ctx.fillStyle = '#2c4968'; ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(0, -25); ctx.lineTo(16, -18); ctx.lineTo(20, 3); ctx.lineTo(0, 18); ctx.lineTo(-20, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b7edff'; ctx.strokeStyle = '#15314e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(3, -16); ctx.lineTo(-7, 1); ctx.lineTo(1, 1); ctx.lineTo(-3, 14); ctx.lineTo(10, -5); ctx.lineTo(2, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    glow(ctx, 0, 0, 26 + en * 18, '#65d9ff', .28 + en * .38);
+
+    // Épaulières massives en pointes, inspirées de la silhouette de référence.
     for (const sd of [-1, 1]) {
-      ctx.save(); ctx.translate(sd * 9, ey); ctx.fillStyle = 'rgba(120,230,255,' + gl + ')';
-      if (hurt || dead) { ctx.strokeStyle = '#9fefff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(4, 0); ctx.lineTo(-5, 4); ctx.scale(sd, 1); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.ellipse(0, 0, 5, 9 + (cw ? w * 2 : 0), 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-1, -3, 1.8, 3, 0, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.translate(sd * 27, -17); ctx.rotate(sd * -.16);
+      ctx.fillStyle = '#263b56'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-8, 10); ctx.lineTo(-17, -10); ctx.lineTo(-4, -8); ctx.lineTo(4, -28); ctx.lineTo(11, -10); ctx.lineTo(17, -3); ctx.lineTo(8, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#a8eaff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(4, -23); ctx.lineTo(8, -8); ctx.lineTo(13, -3); ctx.stroke();
+      ctx.fillStyle = '#78dfff'; ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(0, -13); ctx.lineTo(4, -4); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    glow(ctx, 0, ey, 30, GB, 0.18 + en * 0.4);
-    ctx.fillStyle = C.gold; ctx.fillRect(-4, 17, 8, 3);   // petit emblème de foudre sur le menton
+
+    // Casque fermé à cornes en forme d'éclairs et visière cyan.
+    ctx.fillStyle = '#182a42'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-22, -20); ctx.lineTo(-19, -43); ctx.lineTo(-8, -55); ctx.lineTo(0, -47); ctx.lineTo(8, -55); ctx.lineTo(19, -43); ctx.lineTo(22, -20); ctx.lineTo(12, -8); ctx.lineTo(-12, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 13, -43); ctx.lineTo(sd * 28, -62); ctx.lineTo(sd * 24, -35); ctx.lineTo(sd * 17, -27); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#07111e'; ctx.beginPath(); ctx.moveTo(-17, -28); ctx.lineTo(17, -28); ctx.lineTo(12, -15); ctx.lineTo(-12, -15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8fbff'; ctx.shadowColor = '#66dfff'; ctx.shadowBlur = 13 + en * 12;
+    ctx.beginPath(); ctx.moveTo(-14, -23); ctx.lineTo(-3, -21); ctx.lineTo(0, -18); ctx.lineTo(3, -21); ctx.lineTo(14, -23); ctx.lineTo(10, -17); ctx.lineTo(-10, -17); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+
+    // Chaîne de maillons d'acier autour du torse.
+    ctx.strokeStyle = '#b8d9ed'; ctx.lineWidth = 2.6;
+    for (let i = 0; i < 9; i++) { const x = -22 + i * 5.5, y = 8 + Math.sin(i / 8 * Math.PI) * 7; ctx.beginPath(); ctx.ellipse(x, y, 3.3, 2.1, i % 2 ? .7 : -.7, 0, TAU); ctx.stroke(); }
+
+    // Poing arrière et bras avant cuirassés.
+    mitt(ctx, -d * 34, 8 + sw * 1.5, 12, '#344f70', '#050a13', -d, '#9beaff');
+    ctx.save(); ctx.translate(d * 30, 5 + sw * -1.5);
+    ctx.fillStyle = '#263e5a'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-11, -7); ctx.lineTo(8, -12); ctx.lineTo(17, -3); ctx.lineTo(13, 12); ctx.lineTo(-7, 14); ctx.lineTo(-16, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    // mains rondes rattachées au corps + hache de tempête (main avant)
-    ctx.save(); ctx.translate(lean, by);
-    const swing = o.swing, hit = o.act > 0, rot = d * (0.5 - (swing ? w * 2.4 : 0) + (hit ? 2.7 : 0));
-    mitt(ctx, -d * 33, 8 + sw * 1.5, 10, '#4fc3ff', '#05070b', -d);
-    ctx.save(); ctx.translate(d * 33, 4 + sw * -1.5); ctx.rotate(rot);
-    ctx.strokeStyle = '#3a3f4f'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -44); ctx.stroke();
-    ctx.fillStyle = '#9aa8c4'; ctx.strokeStyle = '#05070b'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(d * 40, -54, d * 36, -16); ctx.quadraticCurveTo(d * 14, -26, 0, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(-d * 22, -50, -d * 20, -26); ctx.lineTo(0, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-    bolt(ctx, d * 4, -48, d * 30, -20, t, 5, 1.6); glow(ctx, d * 20, -34, 28, GB, 0.35 + en * 0.35);
-    mitt(ctx, 0, 0, 10, '#4fc3ff', '#05070b', d); ctx.restore();
+
+    // Hache-marteau de foudre : longue hampe, tête en double croc et noyau lumineux.
+    const rot = d * (.45 - (swing ? w * 2.25 : 0) + (hit ? 2.55 : 0));
+    ctx.save(); ctx.translate(d * 34, 3 + sw * -1.5); ctx.rotate(rot);
+    ctx.strokeStyle = '#15263b'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -57); ctx.stroke();
+    ctx.strokeStyle = '#a9eaff'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-2, 15); ctx.lineTo(-2, -48); ctx.stroke();
+    ctx.fillStyle = '#2b4869'; ctx.strokeStyle = '#050a13'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, -58); ctx.lineTo(-27, -70); ctx.lineTo(-34, -52); ctx.lineTo(-15, -43); ctx.lineTo(-28, -31); ctx.lineTo(-5, -34); ctx.lineTo(0, -43); ctx.lineTo(5, -34); ctx.lineTo(28, -31); ctx.lineTo(15, -45); ctx.lineTo(34, -54); ctx.lineTo(25, -72); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dff9ff'; ctx.beginPath(); ctx.moveTo(-26, -67); ctx.lineTo(-14, -60); ctx.lineTo(-25, -54); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(26, -68); ctx.lineTo(14, -60); ctx.lineTo(25, -54); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f5fdff'; ctx.beginPath(); ctx.arc(0, -52, 7 + en * 2, 0, TAU); ctx.fill();
+    glow(ctx, 0, -52, 30 + en * 18, '#68dfff', .5 + en * .35);
+    bolt(ctx, -24, -65, 22, -42, t, 7, 1.8);
+    mitt(ctx, 0, 0, 11, '#344f70', '#050a13', d, '#9beaff');
     ctx.restore();
-    if (en > 0.45) arcs(ctx, 0, -2, 40, 3, t, 1.8);
-    if (st) stars(ctx, -52, t, 3);
+
+    // Décharges qui parcourent l'armure, plus fréquentes pendant la préparation d'attaque.
+    if (en > .25 || t % 1.4 < .16) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) { const x = -22 + i * 21, y = -9 + Math.sin(t * 8 + i * 2) * 10; bolt(ctx, x, y - 10, x + (i - 1) * 9, y + 15, t + i * 2, 5, .9 + en * .9); }
+      ctx.restore();
+    }
+    if (en > .5) arcs(ctx, 0, -4, 43, 4, t, 2.2);
+    if (st) stars(ctx, -59, t, 3);
+    ctx.restore();
   };
 
   BODY.crate = function (ctx, o) {   // barricade de planches et de fer, avec des fissures qui s'élargissent
