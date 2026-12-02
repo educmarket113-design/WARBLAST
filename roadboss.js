@@ -86,29 +86,29 @@ window.WB = window.WB || {};
   // ===== Gardien du Blizzard : sentinelle en armure de cristal =====
   // Les états d'animation existants sont conservés : twist, storm, press, dwind, dash et tired.
   const BLIZZARD_GLOW = 'rgba(135,215,255,A)';
+  // Hallebarde-faux de givre : arme signature du Gardien du Blizzard.
   function iceWeapon(ctx, len, power, t) {
-    ctx.save(); ctx.lineCap = 'round';
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const shaft = ctx.createLinearGradient(-4, 0, 4, 0);
-    shaft.addColorStop(0, '#527da9'); shaft.addColorStop(0.45, '#e6f7ff'); shaft.addColorStop(1, '#416b9b');
-    ctx.fillStyle = shaft; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.rect(-3.5, -len + 8, 7, len + 22); ctx.fill(); ctx.stroke();
-    for (const y of [-len * 0.3, -len * 0.62]) {
-      ctx.fillStyle = '#dff5ff'; ctx.strokeStyle = '#315b88'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(-6, y, 12, 5, 2); ctx.fill(); ctx.stroke();
-    }
-    // Garde en forme de flocon.
+    shaft.addColorStop(0, '#183451'); shaft.addColorStop(.45, '#dff7ff'); shaft.addColorStop(1, '#315d86');
+    ctx.fillStyle = shaft; ctx.strokeStyle = '#07182b'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.rect(-4, -len + 7, 8, len + 28); ctx.fill(); ctx.stroke();
+    for (const y of [-len * .28, -len * .58]) { ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.rect(-7, y, 14, 6); ctx.fill(); ctx.stroke(); }
     ctx.save(); ctx.translate(0, -len + 5); ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 3;
-    for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke(); }
-    ctx.restore();
-    // Lame longue à facettes, avec éclats latéraux.
-    const blade = ctx.createLinearGradient(-12, 0, 12, 0);
-    blade.addColorStop(0, '#6eb5ec'); blade.addColorStop(0.48, '#ffffff'); blade.addColorStop(1, '#78caff');
-    ctx.fillStyle = blade; ctx.strokeStyle = '#245789'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(0, -len - 48); ctx.lineTo(12, -len - 12); ctx.lineTo(0, -len + 5); ctx.lineTo(-12, -len - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#bceaff';
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 10, -len - 12); ctx.lineTo(s * 25, -len - 29); ctx.lineTo(s * 13, -len - 25); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-2, -len - 39); ctx.lineTo(2, -len - 9); ctx.stroke();
-    if (power > 0.04) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -len - 24, 24 + power * 28, BLIZZARD_GLOW, 0.35 + power * 0.4); }
+    for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.stroke(); } ctx.restore();
+    const blade = ctx.createLinearGradient(-28, 0, 22, 0);
+    blade.addColorStop(0, '#397db4'); blade.addColorStop(.42, '#f3fdff'); blade.addColorStop(1, '#74c9f5');
+    ctx.fillStyle = blade; ctx.strokeStyle = '#153e66'; ctx.lineWidth = 3;
+    // Lame en croissant, pointe recourbée vers l'avant, silhouette de faux.
+    ctx.beginPath(); ctx.moveTo(-2, -len - 5); ctx.quadraticCurveTo(20, -len - 42, 48, -len - 48);
+    ctx.lineTo(36, -len - 25); ctx.quadraticCurveTo(24, -len - 14, 18, -len + 3);
+    ctx.lineTo(4, -len + 9); ctx.lineTo(-8, -len + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9efff'; ctx.beginPath(); ctx.moveTo(4, -len - 4); ctx.quadraticCurveTo(24, -len - 30, 40, -len - 39);
+    ctx.quadraticCurveTo(27, -len - 17, 15, -len - 7); ctx.closePath(); ctx.fill();
+    // Contrepoids cristallin à la base de la lame.
+    ctx.fillStyle = '#8bd8ff'; ctx.beginPath(); ctx.moveTo(-8, -len + 2); ctx.lineTo(-25, -len - 13); ctx.lineTo(-17, -len + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(0, -len - 8); ctx.quadraticCurveTo(23, -len - 33, 42, -len - 43); ctx.stroke();
+    if (power > .04) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 18, -len - 27, 28 + power * 30, BLIZZARD_GLOW, .38 + power * .42); }
     ctx.restore();
   }
   // Chaînes d'entrave et noyau de blizzard inspirés de la silhouette de référence.
