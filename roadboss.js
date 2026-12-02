@@ -86,30 +86,44 @@ window.WB = window.WB || {};
   // ===== Gardien du Blizzard : sentinelle en armure de cristal =====
   // Les états d'animation existants sont conservés : twist, storm, press, dwind, dash et tired.
   const BLIZZARD_GLOW = 'rgba(135,215,255,A)';
+  // Hallebarde-faux de givre : arme signature du Gardien du Blizzard.
   function iceWeapon(ctx, len, power, t) {
-    ctx.save(); ctx.lineCap = 'round';
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const shaft = ctx.createLinearGradient(-4, 0, 4, 0);
-    shaft.addColorStop(0, '#527da9'); shaft.addColorStop(0.45, '#e6f7ff'); shaft.addColorStop(1, '#416b9b');
-    ctx.fillStyle = shaft; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.rect(-3.5, -len + 8, 7, len + 22); ctx.fill(); ctx.stroke();
-    for (const y of [-len * 0.3, -len * 0.62]) {
-      ctx.fillStyle = '#dff5ff'; ctx.strokeStyle = '#315b88'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(-6, y, 12, 5, 2); ctx.fill(); ctx.stroke();
-    }
-    // Garde en forme de flocon.
+    shaft.addColorStop(0, '#183451'); shaft.addColorStop(.45, '#dff7ff'); shaft.addColorStop(1, '#315d86');
+    ctx.fillStyle = shaft; ctx.strokeStyle = '#07182b'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.rect(-4, -len + 7, 8, len + 28); ctx.fill(); ctx.stroke();
+    for (const y of [-len * .28, -len * .58]) { ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.rect(-7, y, 14, 6); ctx.fill(); ctx.stroke(); }
     ctx.save(); ctx.translate(0, -len + 5); ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 3;
-    for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.stroke(); } ctx.restore();
+    const blade = ctx.createLinearGradient(-28, 0, 22, 0);
+    blade.addColorStop(0, '#397db4'); blade.addColorStop(.42, '#f3fdff'); blade.addColorStop(1, '#74c9f5');
+    ctx.fillStyle = blade; ctx.strokeStyle = '#153e66'; ctx.lineWidth = 3;
+    // Lame en croissant, pointe recourbée vers l'avant, silhouette de faux.
+    ctx.beginPath(); ctx.moveTo(-2, -len - 5); ctx.quadraticCurveTo(20, -len - 42, 48, -len - 48);
+    ctx.lineTo(36, -len - 25); ctx.quadraticCurveTo(24, -len - 14, 18, -len + 3);
+    ctx.lineTo(4, -len + 9); ctx.lineTo(-8, -len + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9efff'; ctx.beginPath(); ctx.moveTo(4, -len - 4); ctx.quadraticCurveTo(24, -len - 30, 40, -len - 39);
+    ctx.quadraticCurveTo(27, -len - 17, 15, -len - 7); ctx.closePath(); ctx.fill();
+    // Contrepoids cristallin à la base de la lame.
+    ctx.fillStyle = '#8bd8ff'; ctx.beginPath(); ctx.moveTo(-8, -len + 2); ctx.lineTo(-25, -len - 13); ctx.lineTo(-17, -len + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(0, -len - 8); ctx.quadraticCurveTo(23, -len - 33, 42, -len - 43); ctx.stroke();
+    if (power > .04) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 18, -len - 27, 28 + power * 30, BLIZZARD_GLOW, .38 + power * .42); }
     ctx.restore();
-    // Lame longue à facettes, avec éclats latéraux.
-    const blade = ctx.createLinearGradient(-12, 0, 12, 0);
-    blade.addColorStop(0, '#6eb5ec'); blade.addColorStop(0.48, '#ffffff'); blade.addColorStop(1, '#78caff');
-    ctx.fillStyle = blade; ctx.strokeStyle = '#245789'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(0, -len - 48); ctx.lineTo(12, -len - 12); ctx.lineTo(0, -len + 5); ctx.lineTo(-12, -len - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#bceaff';
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 10, -len - 12); ctx.lineTo(s * 25, -len - 29); ctx.lineTo(s * 13, -len - 25); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-2, -len - 39); ctx.lineTo(2, -len - 9); ctx.stroke();
-    if (power > 0.04) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -len - 24, 24 + power * 28, BLIZZARD_GLOW, 0.35 + power * 0.4); }
+  }
+  // Chaînes d'entrave et noyau de blizzard inspirés de la silhouette de référence.
+  function iceChain(ctx, x1, y1, x2, y2, links, sway, color) {
+    ctx.save(); ctx.strokeStyle = color || '#b9eaff'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+    const dx = x2 - x1, dy = y2 - y1;
+    for (let i = 0; i <= links; i++) { const u = i / links, x = x1 + dx * u, y = y1 + dy * u + Math.sin(u * Math.PI) * sway;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + (i % 2 ? .75 : -.75)); ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.3, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
     ctx.restore();
+  }
+  function blizzardCore(ctx, x, y, r, t, power) {
+    ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, r * 1.9 + power * 12, BLIZZARD_GLOW, .24 + power * .2); ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createRadialGradient(-r * .28, -r * .35, 2, 0, 0, r); g.addColorStop(0, '#f5fdff'); g.addColorStop(.34, '#a9e4ff'); g.addColorStop(.72, '#397eb6'); g.addColorStop(1, '#102b4c');
+    ctx.fillStyle = g; ctx.strokeStyle = '#dff7ff'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,250,255,.9)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = t * .45 + i * TAU / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .28, Math.sin(a) * r * .28); ctx.lineTo(Math.cos(a) * r * .86, Math.sin(a) * r * .86); ctx.stroke(); } ctx.restore();
   }
   function iceShard(ctx, x, y, size, rot, alpha) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
@@ -127,6 +141,8 @@ window.WB = window.WB || {};
     const lean = dash ? d * 0.3 : dwind ? -d * 0.18 * dwind : 0;
     const sx = 1 + (dead ? 0.12 : 0) + tired * 0.04;
     const sy = 1 - (dead ? 0.3 : 0) - tired * 0.06 + Math.sin(t * 2.3) * 0.018;
+    // Noyau glacé flottant derrière l'épaule, à la place de l'orbe de feu de la référence.
+    blizzardCore(ctx, -d * 43, -48, 24 + power * 2, t, power);
     // Aura froide et fragments orbitaux.
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     glow(ctx, 0, 5, 54 + power * 22, BLIZZARD_GLOW, 0.17 + power * 0.24);
@@ -150,6 +166,8 @@ window.WB = window.WB || {};
       ctx.restore();
     }
     ctx.save(); ctx.scale(sx, sy);
+    // Chaîne de poitrine suspendue, avec maillons métalliques glacés.
+    iceChain(ctx, -34, -3, 34, -3, 12, 8, '#b8e9ff');
     // Cape bleu nuit, visible derrière les épaules.
     ctx.fillStyle = '#183b68'; ctx.strokeStyle = '#0b203d'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-20, -19); ctx.quadraticCurveTo(-39, 2, -31, 29); ctx.lineTo(-17, 24); ctx.lineTo(0, 31); ctx.lineTo(18, 24); ctx.lineTo(31, 29); ctx.quadraticCurveTo(39, 2, 20, -19); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -168,6 +186,9 @@ window.WB = window.WB || {};
     ctx.fillStyle = '#244d78'; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.rect(-19, 15, 38, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e7f8ff'; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(6, 19); ctx.lineTo(0, 24); ctx.lineTo(-6, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Arêtes d'armure sombres et incrustations de givre.
+    ctx.strokeStyle = '#07182b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-23, -14); ctx.lineTo(-17, 17); ctx.moveTo(23, -14); ctx.lineTo(17, 17); ctx.stroke();
+    ctx.strokeStyle = '#bceaff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-17, -8); ctx.lineTo(-11, 13); ctx.moveTo(17, -8); ctx.lineTo(11, 13); ctx.stroke();
     // Épaulières massives à pointes de cristal.
     for (const s of [-1, 1]) {
       ctx.fillStyle = '#a9dcfa'; ctx.strokeStyle = '#16385d'; ctx.lineWidth = 2.5;
@@ -175,6 +196,9 @@ window.WB = window.WB || {};
       ctx.fillStyle = '#f1fcff'; ctx.beginPath(); ctx.moveTo(s * 27, -27); ctx.lineTo(s * 31, -43); ctx.lineTo(s * 35, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#e9f8ff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(s * 24, -17); ctx.lineTo(s * 35, -22); ctx.stroke();
     }
+    // Cornes de cristal relevées : casque plus bestial et anguleux.
+    ctx.fillStyle = '#173451'; ctx.strokeStyle = '#07182b'; ctx.lineWidth = 3.2;
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(side * 13, -42); ctx.lineTo(side * 28, -60); ctx.lineTo(side * 24, -35); ctx.lineTo(side * 16, -27); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#c9f0ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(side * 19, -39); ctx.lineTo(side * 26, -55); ctx.stroke(); ctx.strokeStyle = '#07182b'; ctx.lineWidth = 3.2; }
     // Casque fermé, crête de glace et visière lumineuse.
     ctx.fillStyle = '#8fc9f0'; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-22, -24); ctx.lineTo(-19, -43); ctx.lineTo(-9, -53); ctx.lineTo(9, -53); ctx.lineTo(19, -43); ctx.lineTo(22, -24); ctx.lineTo(14, -12); ctx.lineTo(-14, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -198,9 +222,10 @@ window.WB = window.WB || {};
     if (dwind > 0) { front = { x: d * (20 - 8 * dwind), y: 8 }; back = { x: -d * 36, y: 9 }; }
     for (const h of [back, front]) {
       ctx.save(); ctx.translate(h.x, h.y);
-      ctx.fillStyle = '#7fb9e5'; ctx.strokeStyle = '#102b4c'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(6, -10); ctx.lineTo(12, -2); ctx.lineTo(9, 8); ctx.lineTo(-5, 10); ctx.lineTo(-12, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e7f8ff'; ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(4, -7); ctx.lineTo(7, -1); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#244968'; ctx.strokeStyle = '#07182b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(7, -13); ctx.lineTo(17, -5); ctx.lineTo(14, 9); ctx.lineTo(-5, 13); ctx.lineTo(-17, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c8efff'; ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(5, -10); ctx.lineTo(10, -3); ctx.lineTo(-3, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8bd8ff'; ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(-22, 11); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
     let weaponAngle = d * 0.18;
@@ -209,8 +234,10 @@ window.WB = window.WB || {};
     else if (press) weaponAngle = d * 0.04;
     else if (dwind) weaponAngle = d * 0.85;
     else if (dash) weaponAngle = d * 1.15;
+    // Manchettes articulées et chaînes pendantes aux deux poings.
+    for (const h of [back, front]) { ctx.save(); ctx.translate(h.x, h.y); ctx.strokeStyle = '#d7f5ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.stroke(); iceChain(ctx, -4, 10, -9, 34, 4, 3, '#b9eaff'); ctx.restore(); }
     ctx.save(); ctx.translate(front.x, front.y); ctx.rotate(weaponAngle);
-    iceWeapon(ctx, 58, power, t); ctx.restore();
+    iceWeapon(ctx, 68, power, t); ctx.restore();
     ctx.restore();
     // Traînées de givre pendant la charge.
     if (dash || dwind > 0.2) {
