@@ -162,6 +162,7 @@
       localStorage.setItem(KEY, s);
     } catch (e) {}
     if (S.ready) { try { S.bridge.storage.set(KEY, s); } catch (e) {} }
+    if (WB.auth && WB.auth.saveCloud) WB.auth.saveCloud(data);
   }
   S.save = function (data) {
     pendingData = data;
