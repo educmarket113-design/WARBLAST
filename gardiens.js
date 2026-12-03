@@ -4,21 +4,26 @@
 window.WB = window.WB || {};
 (function (WB) {
   const H = WB.exH, PI2 = Math.PI * 2, clamp = H.clamp, snd = (n, v) => H.snd(n, v), rnd = (a, b) => a + Math.random() * (b - a);
-  const SH = {
-    guerrier: { FR: { idle: 0, walk: 4, strike: 8, spears: 11, charge: 13, hurt: 15 } },
-    maitre: { FR: { idle: 0, walk: 4, orbs: 8, prison: 11, storm: 13, hurt: 15 } }
+  // Norme WARBLAST : cadre de création / hauteur visible cible : gardiens 144/120, mini-boss 168/140, boss 240/200 (personnage principal 96/80).
+  // Le personnage principal mesure environ 50 px à l'écran pour 80 px de hauteur visible : 1 px de sprite = 0,625 px à l'écran pour tout le monde.
+  const SH = WB.SHEETS = {
+    colosse: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, armor: 8, erupt: 11, aval: 15, hurt: 18 } },
+    guerrier: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, strike: 8, spears: 11, charge: 13, hurt: 15 } },
+    maitre: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, orbs: 8, prison: 11, storm: 13, hurt: 15 } },
+    souverain: { fw: 168, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
+    boss: { fw: 240, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
   };
-  const FW = 128, FOOT = 120, CX = 58;
+  WB.PX = 0.625;
   WB.gPose = function (f, tl) { let tot = 0; for (const s of tl) tot += s[1]; f.exPose = { tl: tl, t0: WB.G.t, tot: tot }; };
   function poseFrame(p) { if (!p) return -1; const t = WB.G.t - p.t0; if (t > p.tot) return -1; let a = 0; for (const s of p.tl) { a += s[1]; if (t <= a) return s[0]; } return -1; }
   WB.drawGarde = function (c, x, y, s, o, key) {
-    if (!WB.imgReady(key)) return false; const FR = SH[key].FR, pf = poseFrame(o.pose); let fr;
+    if (!WB.imgReady(key)) return false; const D = SH[key], FR = D.FR, FW = D.fw, pf = poseFrame(o.pose); let fr;
     if (o.dead || o.hurt) fr = FR.hurt; else if (pf >= 0) fr = pf; else if (o.moving) fr = FR.walk + (Math.floor((o.walk || 0) * 0.5) % 4 + 4) % 4; else fr = FR.idle + (Math.floor((o.t || 0) * 5) % 4);
-    const dir = (o.fx || 0) >= 0 ? 1 : -1, k = 1.2 * s;
-    c.save(); c.translate(x, y + 18 * s); if (o.alpha != null) c.globalAlpha = o.alpha;
-    c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, 34 * k, 8 * k, 0, 0, PI2); c.fill();
+    const dir = (o.fx || 0) >= 0 ? 1 : -1, k = WB.PX * s * ((o.scale || D.size) / D.size);
+    c.save(); c.translate(x, y + 0.7 * (o.hr || 28)); if (o.alpha != null) c.globalAlpha = o.alpha;
+    c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, FW * 0.2 * k, FW * 0.045 * k, 0, 0, PI2); c.fill();
     c.scale(dir * k, k); c.imageSmoothingEnabled = false;
-    c.drawImage(WB.IMG[key], fr * FW, 0, FW, FW, -CX, -FOOT, FW, FW);
+    c.drawImage(WB.IMG[key], fr * FW, 0, FW, FW, -FW / 2, -(FW - 6), FW, FW);
     c.restore(); return true;
   };
   const fxCol = '#9be8fa';
@@ -172,15 +177,15 @@ window.WB = window.WB || {};
   const PR = { mark: 0.85, dur: 3.2, dmg: 32, rad: 100 };
   WB.exRegister('prison_c', { name: 'Prison de cristal', col: '#a8f0ff', rech: 9, tier: 'mini', dmg: PR.dmg }, function (f, aim, c) {
     const t = aim.target || H.nearestFoe(f, 760);
-    H.add({ k: 'cprison', owner: f, ab: 'prison_c', keep: true, x: t ? t.x : f.x + aim.x * 220, y: t ? t.y : f.y + aim.y * 220, tgt: t, life: PR.mark + PR.dur + 1.3, mul: c.mul, closed: false, ended: false, seed: Math.random() * 99 });
+    H.add({ k: 'cprison', owner: f, ab: 'prison_c', keep: true, x: t ? t.x : f.x + aim.x * 220, y: t ? t.y : f.y + aim.y * 220, tgt: t, life: PR.mark + PR.dur + 1.3, pdur: PR.dur, mul: c.mul, closed: false, ended: false, seed: Math.random() * 99 });
     WB.gPose(f, [[MF.prison, 0.4], [MF.prison + 1, 0.55]]); f.excl.busy = 0.8; snd('gl_orb', 0.5);
   });
   WB.EXK.cprison = {
     upd: function (e, dt, f, G) {
       e.life -= dt; const t = e.tgt;
-      if (!e.closed) { if (t && t.alive) { e.x = t.x; e.y = t.y; } if (e.t >= PR.mark) { e.closed = true; e.t1 = e.t; if (t && t.alive) { G.status(t, 'root', PR.dur); WB.exSlow(t, PR.dur, 0.5); } WB.exShards(G, e.x, e.y, 14, 330, { s: 14, up: 160 }); G.shake(6); snd('gl_prison', 0.8); G.fx('ring', e.x, e.y, { r: 90, col: '#cdf6ff', life: 0.4, w: 6 }); } }
-      else if (!e.ended) { if (t && t.alive) { e.x = t.x; e.y = t.y; } const u = e.t - e.t1; if (u > PR.dur - 0.9 && !e.warnS) { e.warnS = true; snd('gl_crackle', 0.6); }
-        if (u >= PR.dur || !(t && t.alive)) { e.ended = true; e.t2 = e.t; for (const q of H.foes(f)) { const d = Math.hypot(q.x - e.x, q.y - e.y); if (d < PR.rad + q.r * 0.4) H.hit(f, q, PR.dmg, e, 360, (q.x - e.x) / (d || 1), (q.y - e.y) / (d || 1)); } WB.exShards(G, e.x, e.y, 26, 430, { s: 16, up: 150 }); G.fx('burst', e.x, e.y, { col: '#e8f6ff', n: 18, life: 0.6 }); G.fx('ring', e.x, e.y, { r: PR.rad + 30, col: '#cdf6ff', life: 0.45, w: 8 }); G.shake(9); snd('gl_prisonend', 0.9); } }
+      if (!e.closed) { if (t && t.alive) { e.x = t.x; e.y = t.y; } if (e.t >= PR.mark) { e.closed = true; e.t1 = e.t; if (t && t.alive) { G.status(t, 'root', e.pdur); WB.exSlow(t, e.pdur, 0.5); } WB.exShards(G, e.x, e.y, 14, 330, { s: 14, up: 160 }); G.shake(6); snd('gl_prison', 0.8); G.fx('ring', e.x, e.y, { r: 90, col: '#cdf6ff', life: 0.4, w: 6 }); } }
+      else if (!e.ended) { if (t && t.alive) { e.x = t.x; e.y = t.y; } const u = e.t - e.t1; if (u > e.pdur - 0.9 && !e.warnS) { e.warnS = true; snd('gl_crackle', 0.6); }
+        if (u >= e.pdur || !(t && t.alive)) { e.ended = true; e.t2 = e.t; for (const q of H.foes(f)) { const d = Math.hypot(q.x - e.x, q.y - e.y); if (d < PR.rad + q.r * 0.4) H.hit(f, q, PR.dmg, e, 360, (q.x - e.x) / (d || 1), (q.y - e.y) / (d || 1)); } WB.exShards(G, e.x, e.y, 26, 430, { s: 16, up: 150 }); G.fx('burst', e.x, e.y, { col: '#e8f6ff', n: 18, life: 0.6 }); G.fx('ring', e.x, e.y, { r: PR.rad + 30, col: '#cdf6ff', life: 0.45, w: 8 }); G.shake(9); snd('gl_prisonend', 0.9); } }
       return e.life <= 0;
     },
     ground: function (c, e, time) {
@@ -188,7 +193,7 @@ window.WB = window.WB || {};
       c.beginPath(); c.arc(0, 0, r, 0, PI2); c.stroke(); c.rotate(time * 2.4); for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(r + 4, 0); c.lineTo(r + 16, -7); c.lineTo(r + 16, 7); c.closePath(); c.stroke(); } c.restore();
     },
     top: function (c, e, time) {
-      if (!e.closed || e.ended) return; const u = e.t - e.t1, grow = clamp(u / 0.28, 0, 1), left = PR.dur - u, crack = clamp(1 - left / 1.3, 0, 1);
+      if (!e.closed || e.ended) return; const u = e.t - e.t1, grow = clamp(u / 0.28, 0, 1), left = e.pdur - u, crack = clamp(1 - left / 1.3, 0, 1);
       c.save(); c.translate(e.x, e.y); const shake = left < 0.9 ? Math.sin(time * 70) * 2 * (1 - left / 0.9) : 0; c.translate(shake, 0);
       // cristal translucide qui enferme la cible
       const H0 = 78 * grow, W0 = 46 * grow; c.globalAlpha = 0.34; const g = c.createLinearGradient(-W0, -H0, W0, 10); g.addColorStop(0, '#e8fdff'); g.addColorStop(0.5, '#6fd0ff'); g.addColorStop(1, '#2a7fd0'); c.fillStyle = g;
@@ -249,4 +254,5 @@ window.WB = window.WB || {};
   G.orbes_p = function (c, h) { for (const [x, y, r] of [[0, -0.45, 0.32], [-0.5, 0.35, 0.28], [0.5, 0.35, 0.28]]) { c.beginPath(); c.arc(x * h, y * h, r * h, 0, PI2); c.stroke(); c.beginPath(); c.arc(x * h - r * h * 0.2, y * h - r * h * 0.2, r * h * 0.3, 0, PI2); c.fill(); } };
   G.prison_c = function (c, h) { c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(h * 0.6, -h * 0.35); c.lineTo(h * 0.5, h * 0.7); c.lineTo(-h * 0.5, h * 0.7); c.lineTo(-h * 0.6, -h * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(0, h * 0.7); c.moveTo(-h * 0.6, -h * 0.35); c.lineTo(h * 0.6, -h * 0.35); c.stroke(); c.beginPath(); c.arc(0, h * 0.05, h * 0.16, 0, PI2); c.fill(); };
   G.tempete = function (c, h) { c.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 0.45, r = h * 0.1 + i * h * 0.03; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); for (const [x, y] of [[0.65, -0.6], [-0.7, 0.55], [0.7, 0.6]]) { c.beginPath(); c.arc(x * h, y * h, h * 0.1, 0, PI2); c.fill(); } };
+  WB.prisonCfg = PR;
 })(window.WB);

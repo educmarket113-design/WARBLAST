@@ -5,23 +5,12 @@ window.WB = window.WB || {};
 (function (WB) {
   const H = WB.exH, PI2 = Math.PI * 2, clamp = H.clamp;
   const FR = { idle: 0, walk: 4, armor: 8, erupt: 11, aval: 15, hurt: 18 };   // index des images dans la feuille
-  const FW = 128, FOOT = 120, CX = 58;                                           // taille d'une image, ligne des pieds, axe du corps
   WB.colossePose = function (f, tl) { let tot = 0; for (const s of tl) tot += s[1]; f.exPose = { tl: tl, t0: WB.G.t, tot: tot }; };
   function poseFrame(p) {
     if (!p) return -1; const t = WB.G.t - p.t0; if (t > p.tot) return -1; let a = 0; for (const s of p.tl) { a += s[1]; if (t <= a) return s[0]; } return -1;
   }
   // dessin du combattant (appelé par WB.drawSpecial)
-  WB.drawColosse = function (c, x, y, s, o) {
-    if (!WB.imgReady('colosse')) return false;
-    const pf = poseFrame(o.pose); let fr;
-    if (o.dead || o.hurt) fr = FR.hurt; else if (pf >= 0) fr = pf; else if (o.moving) fr = FR.walk + (Math.floor((o.walk || 0) * 0.5) % 4 + 4) % 4; else fr = FR.idle + (Math.floor((o.t || 0) * 5) % 4);
-    const dir = (o.fx || 0) >= 0 ? 1 : -1, k = 1.2 * s;
-    c.save(); c.translate(x, y + 18 * s); if (o.alpha != null) c.globalAlpha = o.alpha;
-    c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, 40 * k, 9 * k, 0, 0, PI2); c.fill();
-    c.scale(dir * k, k); c.imageSmoothingEnabled = false;
-    c.drawImage(WB.IMG.colosse, fr * FW, 0, FW, FW, -CX, -FOOT, FW, FW);
-    c.restore(); return true;
-  };
+  WB.drawColosse = function (ctx, x, y, s, o) { return WB.drawGarde(ctx, x, y, s, o, 'colosse'); };
   const snd = (n, v) => H.snd(n, v);
   const fxCol = '#9be8fa';
 

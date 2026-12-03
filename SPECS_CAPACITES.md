@@ -604,3 +604,12 @@ Toutes les valeurs ci-dessous sont provisoires, à valider.
 - Le Colosse est débloqué en avant-première (zone 5 pas encore jouable).
 - Correctif : l'affichage de l'absorbeur plantait si le combattant n'avait pas d'apparence (clone.js).
 - Tests : bureau et mobile paysage, 3 capacités, aucune erreur console. Non testé : combats complets contre le Colosse comme ennemi.
+
+## Royaume de Glace : lot complet (valeurs provisoires, à valider)
+Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss 240/200 px (cadre / hauteur visible). Affichage : 1 px de sprite = 0,625 px à l'écran pour toutes les catégories (le personnage principal fait environ 50 px pour 80 px de hauteur visible). Tailles de jeu : gardiens 1,5, mini-boss 1,75, boss 2,5 (la zone de contact suit la formule existante du moteur).
+- Gardiens : Colosse des Glaciers (maillet), Guerrier du Givre (lance : Frappe cryogénique, Lances de glace, Charge du blizzard), Maître des Tempêtes Polaires (bâton, id interne « blizzard » : Orbes polaires, Prison de cristal, Tempête polaire).
+- Mini-boss : Souverain des Profondeurs Gelées (épée géante : Épée du zéro absolu, Cercle de congélation, Déchaînement du glacier).
+- Boss : Maître Absolu du Royaume des Glaces (id interne « zero » : Rayon du zéro absolu, Prison éternelle, Pluie de météorites glaciales, Colère du blizzard, Cataclysme du royaume).
+- Cataclysme : pics géants en 8 rayons (on passe entre les rayons), puis explosion avec une zone sûre de 130 px autour du boss (cercle vert).
+- Limites connues : quelques poses d'attaque touchent le bord du cadre (arme qui dépasse), le halo du boss est rogné de quelques pixels sur 2 images ; la tempête et la colère du blizzard voilent aussi l'interface (superposition d'écran).
+- Les gardiens électriques (Destructeur de Foudre, Souverain de l'Orage) restent dessinés avec le corps rond d'origine : à refaire pour respecter la norme.

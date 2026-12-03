@@ -858,7 +858,7 @@
     }
     if (jh > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 18, 20 - jh * 0.1, 7, 0, 0, PI2); ctx.fill(); }
     const px = f.x, py = f.y - jh - (f.kind === 'boss' ? 6 : 0);
-    const o = { t: f.t, walk: f.walk, moving: f.moving, fx: f.face.x, fy: f.face.y, alpha: alpha, flash: f.flash > 0, hurt: f.hurtT > 0, pose: f.exPose, arm: (f.armT || 0) > 0, cast: Math.min(1, (f.castT || 0) / 0.3), jump: f.st.jump ? Math.sin(Math.min(1, f.st.jump.t / (f.st.jump.dur || 1)) * Math.PI) : 0 };
+    const o = { t: f.t, walk: f.walk, moving: f.moving, fx: f.face.x, fy: f.face.y, alpha: alpha, flash: f.flash > 0, hurt: f.hurtT > 0, pose: f.exPose, scale: f.scale, hr: f.r, arm: (f.armT || 0) > 0, cast: Math.min(1, (f.castT || 0) / 0.3), jump: f.st.jump ? Math.sin(Math.min(1, f.st.jump.t / (f.st.jump.dur || 1)) * Math.PI) : 0 };
     if (f.kind === 'minion') WB.drawMinion(ctx, px, py, 1, o);
     else if (f.kind === 'boss') WB.drawMinion(ctx, px, py, f.scale, Object.assign(o, { boss: true }));
     else if (f.kind === 'golem' && !f.cl) WB.drawGolem(ctx, f, px, py, time, o);

@@ -131,6 +131,17 @@
       case 'gl_storm': { const j = J(); noise(1.6, 0.34, j(700)); noise(1.3, 0.16, j(3500), 0.2); tone(j(70), 1.4, 'sine', 0.28, 36); tone(j(130), 1.1, 'sawtooth', 0.06, j(260), 0.3); break; }
       case 'gl_wind': { const j = J(); noise(0.7, 0.12, j(1400)); break; }
       case 'gl_meteor': { const j = J(); noise(0.35, 0.34, j(900)); tone(j(75), 0.4, 'sine', 0.34, 30); noise(0.12, 0.2, j(7000), 0.03); break; }
+      case 'gl_summon': { const j = J(); tone(j(220), 0.7, 'sawtooth', 0.1, j(880)); noise(0.6, 0.18, j(4500)); for (let i = 0; i < 5; i++) tone(j(1800 + i * 300), 0.07, 'sine', 0.05, null, 0.1 + i * 0.1); break; }
+      case 'gl_slash': { const j = J(); noise(0.28, 0.4, j(3200)); tone(j(900), 0.25, 'sawtooth', 0.14, j(120)); tone(j(60), 0.3, 'sine', 0.3, 30, 0.04); break; }
+      case 'gl_circle': { const j = J(); tone(j(70), 0.9, 'sine', 0.34, 36); for (let i = 0; i < 8; i++) { noise(0.06, 0.14, j(7000), 0.1 + i * 0.1); tone(j(2400 - i * 160), 0.05, 'triangle', 0.06, null, 0.1 + i * 0.1); } break; }
+      case 'gl_rumble': { const j = J(); noise(1.2, 0.3, j(300)); tone(j(48), 1.2, 'sine', 0.34, 32); break; }
+      case 'gl_block': { const j = J(); noise(0.4, 0.4, j(700)); tone(j(60), 0.45, 'sine', 0.4, 26); for (let i = 0; i < 5; i++) tone(j(2600 - i * 300), 0.04, 'triangle', 0.07, null, i * 0.03); break; }
+      case 'gl_raycharge': { const j = J(); tone(j(120), 1.2, 'sawtooth', 0.1, j(1200)); tone(j(240), 1.2, 'sine', 0.12, j(2400)); noise(1.1, 0.12, j(5000), 0.1); break; }
+      case 'gl_ray': { const j = J(); noise(1.4, 0.34, j(2600)); tone(j(180), 1.4, 'sawtooth', 0.16, j(160)); tone(j(900), 1.2, 'square', 0.05, j(700)); tone(j(55), 1.2, 'sine', 0.3, 40); break; }
+      case 'gl_gust': { const j = J(); noise(0.9, 0.3, j(1800)); tone(j(260), 0.8, 'sawtooth', 0.05, j(600)); break; }
+      case 'gl_cata': { const j = J(); tone(j(50), 3, 'sine', 0.34, 120); tone(j(100), 3, 'sawtooth', 0.08, j(500)); noise(3, 0.22, j(1500)); for (let i = 0; i < 10; i++) tone(j(1200 + i * 280), 0.2, 'sine', 0.04, null, 0.2 + i * 0.25); break; }
+      case 'gl_catablast': { const j = J(); noise(1.2, 0.5, j(1200)); tone(j(45), 1.2, 'sine', 0.5, 20); tone(j(300), 0.5, 'sawtooth', 0.2, j(60)); for (let i = 0; i < 10; i++) tone(j(3000 - i * 220), 0.05, 'triangle', 0.08, null, i * 0.04); break; }
+      case 'gl_meteorfall': { const j = J(); tone(j(1500), 0.9, 'sine', 0.05, j(300)); noise(0.7, 0.08, j(5000)); break; }
       // ---- élimination, tirs, impacts ----
       // ---- MAÎTRE DE LA FOUDRE (28/11) : une identité sonore par événement, avec de petites variations aléatoires ----
       case 'el_light': { const j = J(); noise(0.12, 0.07, j(6500)); tone(j(2400), 0.05, 'square', 0.03, j(1500)); tone(j(3100), 0.04, 'square', 0.025, j(1900), 0.05); break; }
