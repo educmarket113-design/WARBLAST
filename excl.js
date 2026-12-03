@@ -9,6 +9,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, MAXC = 5;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // paramètres modifiables : rech = secondes par charge, dmg = dégâts de base (avant dmgMul du personnage)
