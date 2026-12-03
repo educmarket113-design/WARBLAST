@@ -274,7 +274,7 @@
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 0.95, r * 0.35, 0, 0, PI2); ctx.fill();
     const gl = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * (1.5 + ratio * 0.4)); gl.addColorStop(0, 'rgba(255,170,60,' + (0.25 + 0.35 * ratio) + ')'); gl.addColorStop(1, 'rgba(255,120,20,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, PI2); ctx.fill();
     const o = { t: f.t, walk: f.walk, moving: f.moving, fx: f.face.x, fy: f.face.y, alpha: 0.96, flash: f.flash > 0, hurt: f.hurtT > 0, arm: false, cast: 0, jump: 0 };
-    WB.drawBlob(ctx, f.spec, x, y, 1.75, o);
+    WB.drawBlob(ctx, f.spec || WB.defaultSpec(), x, y, 1.75, o);
     ctx.globalAlpha = 0.3 + 0.2 * pu; ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.arc(x, y, r, 0, PI2); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r + 4, -Math.PI / 2, -Math.PI / 2 + PI2 * ratio); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, PI2); ctx.stroke();

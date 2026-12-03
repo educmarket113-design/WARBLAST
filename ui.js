@@ -260,7 +260,7 @@
   U.drawToast = drawToast;
 
   // ----- personnage et boutique -----
-  let charTab = 'color';
+  let charTab = 'color', specPage = 0;
   const TABS = [['color', 'Couleur'], ['cape', 'Cape'], ['armor', 'Armure'], ['hat', 'Chapeau'], ['scarf', 'Écharpe'], ['shoes', 'Chaussures'], ['spec', 'Particuliers']];
   function owned(kind, it) { return it.price === 0 || U.save.owned[kind + ':' + it.id]; }
 
@@ -280,7 +280,9 @@
     if (charTab === 'color') {
       for (let i = 0; i < 15; i++) { const col = i % 5, row = (i / 5) | 0, x = X0 + 18 + col * 80, y = cy0 + 8 + row * 80; button(x, y, 70, 70, { style: 'dark', sel: sp.color === i, fn: function () { s.spec.color = i; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { ctx.fillStyle = WB.COLORS[i]; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy - 4, 22, 0, PI2); ctx.fill(); ctx.stroke(); text(WB.COLOR_NAMES[i], cx, cy + 26, 11, '#fff', 'center', 3); } }); }
     } else if (charTab === 'spec') {
-      WB.SPECIALS.forEach(function (d, i) {
+      const SPG = 4, npg = Math.ceil(WB.SPECIALS.length / SPG); specPage = Math.min(specPage, npg - 1);
+      if (npg > 1) { button(X0 + 330, cy0 - 40, 36, 32, { label: '<', size: 16, style: 'dark', fn: function () { specPage = (specPage + npg - 1) % npg; } }); button(X0 + 374, cy0 - 40, 36, 32, { label: '>', size: 16, style: 'dark', fn: function () { specPage = (specPage + 1) % npg; } }); }
+      WB.SPECIALS.slice(specPage * SPG, specPage * SPG + SPG).forEach(function (d, i) {
         const col = i % 2, row = (i / 2) | 0, x = X0 + 14 + col * 200, y = cy0 + 6 + row * 124, have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
         button(x, y, 194, 116, { style: on ? 'green' : 'dark', sel: on, fn: function () {
           if (!have) { WB.snd.play('hit'); U.showToast(d.hint, '#ffb0b0'); return; }

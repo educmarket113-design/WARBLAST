@@ -106,6 +106,16 @@
       case 'ab_glut': tone(160, 0.12, 'sine', 0.3, 60); tone(130, 0.14, 'sine', 0.3, 50, 0.16); tone(600, 0.08, 'triangle', 0.1, 900, 0.3); break;
       case 'ab_summon': for (let i = 0; i < 5; i++) tone(392 * Math.pow(1.19, i), 0.2, 'triangle', 0.11, null, i * 0.07); tone(120, 0.5, 'sine', 0.18, 60, 0.1); break;
       case 'ab_cancel': tone(500, 0.3, 'sawtooth', 0.1, 120); tone(530, 0.3, 'square', 0.06, 110); noise(0.15, 0.12, 3000, 0.25); break;
+      // ---- ROYAUME DES GLACES : sons des capacités du Colosse des Glaciers ----
+      case 'gl_charge': { const j = J(); tone(j(110), 0.7, 'sine', 0.16, j(260)); tone(j(1400), 0.6, 'triangle', 0.05, j(3200), 0.1); noise(0.6, 0.06, j(2500), 0.05); break; }
+      case 'gl_armor': { const j = J(); noise(0.5, 0.18, j(1800)); tone(j(200), 0.4, 'sawtooth', 0.1, j(90)); for (let i = 0; i < 5; i++) tone(j(1800 + i * 330), 0.08, 'triangle', 0.07, null, 0.08 + i * 0.06); tone(j(90), 0.5, 'sine', 0.22, 50, 0.05); break; }
+      case 'gl_armorhit': { const j = J(); noise(0.07, 0.3, j(5200)); tone(j(180), 0.12, 'square', 0.13, 70); tone(j(2600), 0.06, 'triangle', 0.06, j(1500)); break; }
+      case 'gl_armorbreak': { const j = J(); noise(0.35, 0.34, j(6500)); tone(j(120), 0.4, 'sawtooth', 0.14, 40); for (let i = 0; i < 6; i++) tone(j(2400 - i * 220), 0.05, 'triangle', 0.08, null, 0.03 + i * 0.045); break; }
+      case 'gl_armorend': { const j = J(); noise(0.25, 0.14, j(5000)); for (let i = 0; i < 4; i++) tone(j(2200 - i * 260), 0.05, 'triangle', 0.06, null, i * 0.05); break; }
+      case 'gl_slam': { const j = J(); noise(0.5, 0.42, j(700)); tone(j(70), 0.6, 'sine', 0.4, 26); tone(j(160), 0.18, 'square', 0.18, 60); noise(0.12, 0.3, j(6500), 0.03); tone(j(2800), 0.1, 'triangle', 0.08, j(1200), 0.05); break; }
+      case 'gl_spike': { const j = J(); tone(j(500), 0.14, 'triangle', 0.1, j(2400)); noise(0.1, 0.16, j(7000), 0.03); tone(j(2600), 0.06, 'square', 0.04, null, 0.09); break; }
+      case 'gl_ava': { const j = J(); noise(1.4, 0.4, j(500)); noise(1.2, 0.22, j(2800), 0.1); tone(j(60), 1.3, 'sine', 0.3, 30); tone(j(95), 0.9, 'sawtooth', 0.07, 55, 0.2); break; }
+      case 'gl_avahit': { const j = J(); noise(0.3, 0.32, j(1400)); tone(j(95), 0.3, 'sine', 0.3, 38); noise(0.1, 0.2, j(7000)); break; }
       // ---- élimination, tirs, impacts ----
       // ---- MAÎTRE DE LA FOUDRE (28/11) : une identité sonore par événement, avec de petites variations aléatoires ----
       case 'el_light': { const j = J(); noise(0.12, 0.07, j(6500)); tone(j(2400), 0.05, 'square', 0.03, j(1500)); tone(j(3100), 0.04, 'square', 0.025, j(1900), 0.05); break; }

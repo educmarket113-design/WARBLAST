@@ -593,3 +593,14 @@ Limites : les capacités ordinaires de Blizzard et Zéro ne suivent pas encore d
 - « Recommencer » relance la mission depuis le début, « Retour » ramène à la carte.
 - Reprises illimitées et gratuites pour l'instant. À décider : limite, coût en pièces ou publicité récompensée (PlayGama).
 - Non couvert : défaite de Battle Royale (rang final calculé pour tout le monde à la fin) et matchs d'arène (pas de défaite, on réapparaît).
+
+## Royaume de Glace : Colosse des Glaciers (premier gardien, version d'essai)
+Toutes les valeurs ci-dessous sont provisoires, à valider.
+- Corps : sprite pixel art 128x128, 19 images (repos, marche, coups, blessé), généré par script (pix/colosse.py) puis ouvert dans SpriteForge pour retouche. Fichiers : img/colosse_sheet.png et img/fx_*.png.
+- Armure glaciaire : 150 PV de glace, 6 s, absorbe 60 % des dégâts (pas d'invulnérabilité), fissures selon l'usure, éclatement à la fin. Recharge 12 s.
+- Éruption de glace : préparation 0,7 s, fissure au sol, 3 anneaux de pics (8/12/16), 30 dégâts + ralentissement, un seul coup par pic. Recharge 6,5 s.
+- Avalanche : préparation 0,95 s avec couloir signalé (820x240), vague 640 px/s, 36 dégâts, recul 560 + ralentissement. Recharge 8 s.
+- Cycle : 5 utilisations par capacité avant recharge (constante MAXC dans excl.js). CONFLIT À TRANCHER : le document Royaume de Glace parle de « trois utilisations avant recharge », alors que la règle donnée plus tôt pour l'électricité est de 5.
+- Le Colosse est débloqué en avant-première (zone 5 pas encore jouable).
+- Correctif : l'affichage de l'absorbeur plantait si le combattant n'avait pas d'apparence (clone.js).
+- Tests : bureau et mobile paysage, 3 capacités, aucune erreur console. Non testé : combats complets contre le Colosse comme ennemi.

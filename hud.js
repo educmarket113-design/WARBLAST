@@ -369,6 +369,7 @@
       ctx.restore();
     }
     if (f.excl) { U.atk = { A: { x: -9999, y: -9999 }, R: 0, sw: 0, pos: [], icons: [] }; WB.exHud(ctx, G, f, W, H, time, text); }
+    if (WB.exScreen && G.exfx) WB.exScreen(ctx, G, W, H, time);
     // stick d'attaque
     if (!f.excl) {
       const st = sticks.atk, act = !!st; ctx.save();

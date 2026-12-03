@@ -22,7 +22,7 @@ window.WB = window.WB || {};
     absorption: { name: "Absorption de l'énergie", col: '#7affc8', rech: 8, tier: 'boss', dmg: 0 },
     cataclysme: { name: 'Cataclysme électrique', col: '#ffffff', rech: 16, tier: 'boss', dmg: 48 }
   };
-  WB.EXCL = DEF;
+  WB.EXCL = DEF; WB.EXK = {}; WB.EXGLYPH = {}; WB.EXUP = []; WB.EXDRAW = [];
   WB.exName = id => DEF[id] ? DEF[id].name : id;
 
   function snd(n, v) { try { if (WB.snd && WB.snd.play) WB.snd.play(n, v == null ? 0.6 : v); } catch (e) { /* audio absent */ } }
@@ -77,6 +77,7 @@ window.WB = window.WB || {};
   }
   function marker(f, x, y, r, delay, then, ab, col) { add({ k: 'mark', x: x, y: y, r: r, delay: delay, life: delay, owner: f, ab: ab, col: col || '#fff3a0', then: then }); }
 
+  WB.exRegister = function (id, def, cast) { DEF[id] = def; DEFS_CAST[id] = cast; };
   const DEFS_CAST = {
     griffes(f, aim, c) {
       const ang = Math.atan2(aim.y, aim.x), R = 160, half = 1.05;
@@ -149,6 +150,7 @@ window.WB = window.WB || {};
         if (a.n >= MAXC) { if (a.lock || a.uses > 0) a.fresh = true; a.lock = false; }   // les 5 charges sont revenues : nouveau cycle
       }
     }
+    for (const fn of WB.EXUP) fn(G, dt);
     const L = G.exfx; if (!L || !L.length) return;
     for (let i = L.length - 1; i >= 0; i--) {
       const e = L[i], f = e.owner; e.t += dt; let dead = false;
@@ -252,7 +254,7 @@ window.WB = window.WB || {};
           break;
         }
         case 'dischWarn': e.life -= dt; dead = e.life <= 0; break;
-        default: dead = true;
+        default: { const K = WB.EXK[e.k]; dead = K && K.upd ? !!K.upd(e, dt, f, G) : true; }
       }
       if (dead) L.splice(i, 1);
     }
@@ -276,11 +278,12 @@ window.WB = window.WB || {};
     c.strokeStyle = col; c.lineWidth = w; zig(c, x1, y1, x2, y2, seed, amp); c.shadowBlur = 0; c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1, w * 0.4); zig(c, x1, y1, x2, y2, seed, amp); c.restore();
   }
   WB.exDraw = function (c, G, time) {
-    const L = G.exfx; if (!L || !L.length) return;
+    const L = G.exfx || [];
     const cv = c.canvas;   // pas de culling poussé : peu d'effets, bornés à 160
     // couche sol : télégraphes, zones, piliers, traînées
     for (const e of L) {
       c.save();
+      const K0 = WB.EXK[e.k]; if (K0 && K0.ground) K0.ground(c, e, time, G);
       switch (e.k) {
         case 'mark': {
           const u = clamp(1 - e.life / e.delay, 0, 1);
@@ -302,6 +305,7 @@ window.WB = window.WB || {};
     // couche haute : éclairs, piliers, orbes, lames
     for (const e of L) {
       c.save();
+      const K1 = WB.EXK[e.k]; if (K1 && K1.top) K1.top(c, e, time, G);
       switch (e.k) {
         case 'bolt': { const a = clamp(e.life / 0.45, 0, 1); c.globalAlpha = a; glowLine(c, e.x + Math.sin(e.seed) * 40, e.y - 520, e.x, e.y, e.seed + Math.floor(time * 20), '#fff3a0', 7, 34); c.globalAlpha = a * 0.5; c.fillStyle = '#fffbd0'; c.beginPath(); c.arc(e.x, e.y, e.r * (1.2 - a * 0.5), 0, PI2); c.fill(); break; }
         case 'strikeLine': { c.globalAlpha = clamp(e.life / 0.3, 0, 1); glowLine(c, e.x, e.y, e.x2, e.y2, time * 9, '#c9a8ff', 4, 14); break; }
@@ -320,6 +324,8 @@ window.WB = window.WB || {};
     }
   };
 
+  WB.exDrawPost = function (c, G, time) { for (const fn of WB.EXDRAW) fn(c, G, time); };
+  WB.exScreen = function (c, G, W, H, time) { const L = G.exfx; if (!L) return; for (const e of L) { const K = WB.EXK[e.k]; if (K && K.screen) K.screen(c, e, W, H, time, G); } if (WB.exScreenPost) WB.exScreenPost(c, G, W, H, time); };
   // ---------- interface : une seule rangée horizontale, en bas à droite, aucun stick ----------
   function drawIconGlyph(c, id, x, y, s, col) {
     c.save(); c.translate(x, y); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(2, s * 0.09); c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = col; c.shadowBlur = 6;
@@ -332,10 +338,12 @@ window.WB = window.WB || {};
       case 'fouet': c.beginPath(); c.moveTo(-h * 0.8, h * 0.6); c.bezierCurveTo(-h * 0.3, -h * 0.9, h * 0.2, h * 0.9, h * 0.8, -h * 0.5); c.stroke(); break;
       case 'orbes': for (const p of [[-0.4, -0.3, 0.3], [0.45, -0.1, 0.24], [0, 0.5, 0.27]]) { c.beginPath(); c.arc(p[0] * h, p[1] * h, p[2] * h, 0, PI2); c.fill(); } break;
       case 'absorption': for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(0, 0, h * (0.3 + k * 0.25), k * 2, k * 2 + 4); c.stroke(); } c.beginPath(); c.arc(0, 0, h * 0.1, 0, PI2); c.fill(); break;
+      default: if (WB.EXGLYPH[id]) WB.EXGLYPH[id](c, h, col, PI2); break;
       case 'cataclysme': c.beginPath(); c.moveTo(0, -h * 0.9); c.lineTo(-h * 0.3, -h * 0.05); c.lineTo(h * 0.15, -h * 0.05); c.lineTo(-h * 0.1, h * 0.9); c.stroke(); c.globalAlpha = 0.6; c.beginPath(); c.arc(0, h * 0.2, h * 0.75, 0, PI2); c.stroke(); break;
     }
     c.restore();
   }
+  WB.exH = { add: add, hit: hit, foes: foes, nearestFoe: nearestFoe, marker: marker, snd: snd, clamp: clamp, zig: zig, glowLine: glowLine, dist: dist, inArc: inArc, segDist: segDist };
   WB.exLayout = function (f, W, H) {
     const n = f.excl.abs.length, sw = n <= 3 ? 74 : 62, gap = 12, M = 14, tot = n * sw + (n - 1) * gap, x0 = W - M - tot, y = H - M - sw - 16, out = [];
     for (let i = 0; i < n; i++) out.push({ x: x0 + i * (sw + gap), y: y, w: sw, h: sw, i: i });

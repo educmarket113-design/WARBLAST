@@ -120,6 +120,7 @@
       if (!t.alive || amt <= 0) return;
       if (t.st.shield > 0 || t.st.jump || t.st.invuln > 0) return;
       if (WB.shieldFilter && !opt.noShield) { amt = WB.shieldFilter(t, amt, src, ab, opt); if (amt <= 0) return; }
+      if (t.exArmor && WB.exArmorHit) { amt = WB.exArmorHit(t, amt); if (amt <= 0) return; }
       if (t.thralls.length && !opt.noRedirect) { const th = t.thralls.find(x => x.alive && (x.thrall || x.kind === 'golem') && dist(x, t) < 560); if (th) { G.fx('burst', th.x, th.y, { col: '#8affc8', n: 4, life: 0.3 }); G.damage(th, amt, src, ab, Object.assign({}, opt, { noRedirect: true })); return; } }
       let s = src; if (s && (s.kind === 'thrall' || s.kind === 'golem') && s.owner) s = s.owner; else if (s && s.thrall && s.thrall.owner) s = s.thrall.owner;
       if (s && s.kind === 'minion' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.5; else if (s && s.kind === 'boss' && (t.kind === 'player' || t.kind === 'bot')) amt *= 0.7;
@@ -609,6 +610,7 @@
       W.time = G.t;
       for (const f of G.F.slice()) updateFighter(f, dt);
       if (WB.exUpdate) WB.exUpdate(G, dt);
+      if (WB.exAI) for (const f of G.F) if (f.excl && f.exAi) WB.exAI(f, dt);
       // séparation douce
       for (let i = 0; i < G.F.length; i++) { const a = G.F[i]; if (!a.alive || (a.st.jump || a.ghost)) continue; for (let j = i + 1; j < G.F.length; j++) { const b = G.F[j]; if (!b.alive || (b.st.jump || b.ghost)) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r - 4; if (d < m && d > 0.01) { const p = (m - d) / d * 0.35; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } } }
       if (G.swap) { G.swap.t -= dt; const p = G.swap.pk; if (G.swap.t <= 0 || !G.pickups.includes(p) || dist(G.player, p) > 120 || !G.player.alive) G.swap = null; }
@@ -835,6 +837,7 @@
       for (const t of W.torches) { if (t.x < vx0 - 40 || t.x > vx0 + vw + 40 || t.y < vy0 - 40 || t.y > vy0 + vh + 40) continue; const fl = Math.sin(time * 9 + t.ph); ctx.fillStyle = '#5a3a20'; ctx.fillRect(t.x - 3, t.y - 4, 6, 10); ctx.fillStyle = '#ff9a2a'; ctx.beginPath(); ctx.ellipse(t.x, t.y - 9, 6, 9 + fl * 2, 0, 0, PI2); ctx.fill(); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(t.x, t.y - 7, 3, 5 + fl, 0, 0, PI2); ctx.fill(); }
     }
     if (WB.exDraw) WB.exDraw(ctx, G, time);
+    if (WB.exDrawPost) WB.exDrawPost(ctx, G, time);
     if (WB.ui && WB.ui.drawWorldOverlay) WB.ui.drawWorldOverlay(ctx, G, time);
     ctx.restore();
   };
@@ -855,7 +858,7 @@
     }
     if (jh > 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 18, 20 - jh * 0.1, 7, 0, 0, PI2); ctx.fill(); }
     const px = f.x, py = f.y - jh - (f.kind === 'boss' ? 6 : 0);
-    const o = { t: f.t, walk: f.walk, moving: f.moving, fx: f.face.x, fy: f.face.y, alpha: alpha, flash: f.flash > 0, hurt: f.hurtT > 0, arm: (f.armT || 0) > 0, cast: Math.min(1, (f.castT || 0) / 0.3), jump: f.st.jump ? Math.sin(Math.min(1, f.st.jump.t / (f.st.jump.dur || 1)) * Math.PI) : 0 };
+    const o = { t: f.t, walk: f.walk, moving: f.moving, fx: f.face.x, fy: f.face.y, alpha: alpha, flash: f.flash > 0, hurt: f.hurtT > 0, pose: f.exPose, arm: (f.armT || 0) > 0, cast: Math.min(1, (f.castT || 0) / 0.3), jump: f.st.jump ? Math.sin(Math.min(1, f.st.jump.t / (f.st.jump.dur || 1)) * Math.PI) : 0 };
     if (f.kind === 'minion') WB.drawMinion(ctx, px, py, 1, o);
     else if (f.kind === 'boss') WB.drawMinion(ctx, px, py, f.scale, Object.assign(o, { boss: true }));
     else if (f.kind === 'golem' && !f.cl) WB.drawGolem(ctx, f, px, py, time, o);
