@@ -116,6 +116,21 @@
       case 'gl_spike': { const j = J(); tone(j(500), 0.14, 'triangle', 0.1, j(2400)); noise(0.1, 0.16, j(7000), 0.03); tone(j(2600), 0.06, 'square', 0.04, null, 0.09); break; }
       case 'gl_ava': { const j = J(); noise(1.4, 0.4, j(500)); noise(1.2, 0.22, j(2800), 0.1); tone(j(60), 1.3, 'sine', 0.3, 30); tone(j(95), 0.9, 'sawtooth', 0.07, 55, 0.2); break; }
       case 'gl_avahit': { const j = J(); noise(0.3, 0.32, j(1400)); tone(j(95), 0.3, 'sine', 0.3, 38); noise(0.1, 0.2, j(7000)); break; }
+      // ---- ROYAUME DES GLACES : Guerrier du Givre et Maître des Tempêtes Polaires ----
+      case 'gl_frost': { const j = J(); noise(0.6, 0.4, j(500)); tone(j(55), 0.7, 'sine', 0.42, 24); tone(j(210), 0.12, 'square', 0.2, 70); for (let i = 0; i < 7; i++) { noise(0.05, 0.18, j(7500), 0.05 + i * 0.045); tone(j(2800 - i * 240), 0.04, 'triangle', 0.06, null, 0.05 + i * 0.045); } break; }
+      case 'gl_lance': { const j = J(); noise(0.07, 0.22, j(3500)); tone(j(260), 0.16, 'sawtooth', 0.12, j(1500)); tone(j(3200), 0.05, 'square', 0.05, j(2000), 0.07); break; }
+      case 'gl_shatter': { const j = J(); noise(0.2, 0.26, j(8000)); for (let i = 0; i < 5; i++) tone(j(3000 - i * 300), 0.03, 'triangle', 0.07, null, i * 0.03); break; }
+      case 'gl_blizz': { const j = J(); noise(0.7, 0.2, j(900)); tone(j(180), 0.7, 'sawtooth', 0.07, j(520)); noise(0.55, 0.1, j(5200), 0.1); break; }
+      case 'gl_blizz2': { const j = J(); noise(0.45, 0.34, j(2200)); tone(j(900), 0.35, 'sawtooth', 0.1, j(150)); tone(j(80), 0.3, 'sine', 0.26, 40); break; }
+      case 'gl_orb': { const j = J(); tone(j(330), 0.55, 'sine', 0.12, j(990)); tone(j(660), 0.45, 'triangle', 0.09, j(1980), 0.08); for (let i = 0; i < 4; i++) tone(j(2000 + i * 400), 0.08, 'sine', 0.05, null, 0.15 + i * 0.1); break; }
+      case 'gl_orbfly': { const j = J(); tone(j(1600), 0.3, 'sine', 0.07, j(700)); noise(0.25, 0.08, j(6000)); break; }
+      case 'gl_orbhit': { const j = J(); noise(0.2, 0.28, j(5500)); tone(j(140), 0.2, 'sine', 0.3, 50); for (let i = 0; i < 4; i++) tone(j(2600 - i * 300), 0.05, 'triangle', 0.08, null, i * 0.035); break; }
+      case 'gl_prison': { const j = J(); for (let i = 0; i < 6; i++) { tone(j(900 + i * 260), 0.1, 'triangle', 0.09, j(2400), i * 0.05); noise(0.05, 0.1, j(6500), i * 0.05); } tone(j(110), 0.4, 'sine', 0.22, 60, 0.1); break; }
+      case 'gl_crackle': { const j = J(); for (let i = 0; i < 6; i++) { noise(0.03, 0.12, j(7500), i * 0.12 + Math.random() * 0.05); tone(j(2200 + i * 150), 0.03, 'square', 0.04, null, i * 0.12); } break; }
+      case 'gl_prisonend': { const j = J(); noise(0.45, 0.36, j(6000)); tone(j(100), 0.35, 'sawtooth', 0.14, 40); for (let i = 0; i < 8; i++) tone(j(2800 - i * 230), 0.05, 'triangle', 0.08, null, 0.02 + i * 0.04); break; }
+      case 'gl_storm': { const j = J(); noise(1.6, 0.34, j(700)); noise(1.3, 0.16, j(3500), 0.2); tone(j(70), 1.4, 'sine', 0.28, 36); tone(j(130), 1.1, 'sawtooth', 0.06, j(260), 0.3); break; }
+      case 'gl_wind': { const j = J(); noise(0.7, 0.12, j(1400)); break; }
+      case 'gl_meteor': { const j = J(); noise(0.35, 0.34, j(900)); tone(j(75), 0.4, 'sine', 0.34, 30); noise(0.12, 0.2, j(7000), 0.03); break; }
       // ---- élimination, tirs, impacts ----
       // ---- MAÎTRE DE LA FOUDRE (28/11) : une identité sonore par événement, avec de petites variations aléatoires ----
       case 'el_light': { const j = J(); noise(0.12, 0.07, j(6500)); tone(j(2400), 0.05, 'square', 0.03, j(1500)); tone(j(3100), 0.04, 'square', 0.025, j(1900), 0.05); break; }

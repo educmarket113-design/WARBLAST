@@ -3,7 +3,7 @@
 window.WB = window.WB || {};
 (function (WB) {
   const IMG = WB.IMG = {}, FX = WB.FXI = { spike: [64, 96, 9], burst: [64, 64, 6], shard: [16, 16, 6], plates: [128, 128, 4], snow: [96, 64, 4], crack: [96, 96, 3] };
-  const files = { spike: 'img/fx_spike.png', burst: 'img/fx_burst.png', shard: 'img/fx_shard.png', plates: 'img/fx_plates.png', snow: 'img/fx_snow.png', crack: 'img/fx_crack.png', colosse: 'img/colosse_sheet.png' };
+  const files = { spike: 'img/fx_spike.png', burst: 'img/fx_burst.png', shard: 'img/fx_shard.png', plates: 'img/fx_plates.png', snow: 'img/fx_snow.png', crack: 'img/fx_crack.png', colosse: 'img/colosse_sheet.png', guerrier: 'img/guerrier_sheet.png', maitre: 'img/maitre_sheet.png' };
   for (const k in files) { const im = new Image(); im.src = files[k] + '?v=20261203a'; IMG[k] = im; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
   WB.imgReady = ok;
