@@ -14,7 +14,7 @@
     let save;
     try { save = await WB.sdk.load(); } catch (e) { save = WB.defaultSave(); }
     try {
-      save = await WB.auth.syncSave(save);
+      if (!WB.auth.localGuest) save = await WB.auth.syncSave(save);
     } catch (e) {
       console.error('[Warblast] Synchronisation cloud impossible', e);
       const b = document.getElementById('boot');
