@@ -338,6 +338,7 @@
 
   // ----- choix du mode et de la carte -----
   const prevCache = {};
+  let arenaScroll = 0;
   function availableArenas() {
     const list = WB.ARENAS.slice();
     const road = U.save && U.save.road;
@@ -383,15 +384,28 @@
       });
       text('Arène tirée au sort, 4 minutes. Le terrain s\'effondre depuis les bords : le dernier présent gagne, même sans élimination.', X0 + 430, 352, 14, '#cfe0ff', 'center', 3);
     } else {
-    text('Carte', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
-    availableArenas().forEach(function (a, i) {
-      const x = X0 + 20 + i * 280, on = sel.arena === a.id;
+    text('Choisir une arène', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
+    const arenaItems = availableArenas(), arenaMaxScroll = Math.max(0, arenaItems.length - 2);
+    const selectedIndex = arenaItems.findIndex(a => a.id === sel.arena);
+    if (selectedIndex >= 0 && (selectedIndex < arenaScroll || selectedIndex > arenaScroll + 2)) arenaScroll = Math.max(0, Math.min(arenaMaxScroll, selectedIndex));
+    arenaScroll = Math.max(0, Math.min(arenaMaxScroll, arenaScroll));
+    // Fenêtre horizontale : les cartes défilent sans sortir de la zone de sélection.
+    ctx.save(); ctx.beginPath(); ctx.rect(X0 + 18, 207, 824, 184); ctx.clip();
+    arenaItems.forEach(function (a, i) {
+      const x = X0 + 20 + (i - arenaScroll) * 280, on = sel.arena === a.id;
+      if (x > X0 + 842 || x + 262 < X0 + 18) return;
       button(x, 212, 262, 170, { style: on ? 'green' : 'dark', sel: on, fn: function () { sel.arena = a.id; WB.snd.play('click'); }, draw: function (cx, cy) {
         ctx.drawImage(arenaPreview(a.id), cx - 100, cy - 78, 200, 110);
         ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 2; ctx.strokeRect(cx - 100, cy - 78, 200, 110);
         text(a.name, cx, cy + 46, 22, '#fff', 'center', 5); text(a.desc, cx, cy + 68, 12, '#cfe0ff', 'center', 3);
       } });
     });
+    ctx.restore();
+    if (arenaMaxScroll > 0) {
+      button(X0 + 4, 274, 34, 48, { label: '‹', style: 'blue', size: 25, fn: function () { arenaScroll = Math.max(0, arenaScroll - 1); WB.snd.play('click'); } });
+      button(X0 + 822, 274, 34, 48, { label: '›', style: 'blue', size: 25, fn: function () { arenaScroll = Math.min(arenaMaxScroll, arenaScroll + 1); WB.snd.play('click'); } });
+      text((arenaScroll + 1) + ' / ' + arenaItems.length, X0 + 430, 398, 12, '#cfe0ff', 'center', 2);
+    }
     // durée de la partie : 3, 4 ou 5 minutes au choix du joueur
     text('Durée', X0 + 150, 402, 20, '#cfe0ff', 'center', 4);
     [180, 240, 300].forEach(function (d, i) {
