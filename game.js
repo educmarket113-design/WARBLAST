@@ -17,7 +17,7 @@
   };
 
   WB.startMatch = function (cfg) {
-    const W = cfg.road ? WB.makeRoadWorld(cfg.map, cfg.seed || 9) : WB.makeWorld(cfg.arena, (Math.random() * 1e9) | 0);
+    const W = cfg.road ? WB.makeRoadWorld(cfg.map, cfg.seed || 9) : WB.makeWorld(cfg.arena, cfg.seed || ((Math.random() * 1e9) | 0));
     const G = WB.G = {
       cfg: cfg, world: W, F: [], pickups: [], projs: [], fxs: [], walls: [], turrets: [], clowns: [], holes: [], hands: [], timers: [], spiders: [], feed: [],
       t: 0, timeLeft: cfg.road ? 1e9 : (cfg.duration || MATCH_TIME), score: {}, over: false, shakeV: 0, cam: { x: 0, y: 0 }, player: null, swap: null, spawnT: 0, heartT: 0, coinsGot: 0,
