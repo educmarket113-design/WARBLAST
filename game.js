@@ -115,6 +115,8 @@
     G.setNetworkInput = function (netId, input) {
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
+      if (Number.isFinite(input.level)) f.level = input.level;
+      if (Number.isFinite(input.maxhp)) f.maxhp = input.maxhp;
       if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) { if (!f.slots[i] || f.slots[i].id !== s.id) f.slots[i] = Object.assign({}, s); else if (s.lvl > f.slots[i].lvl) f.slots[i].lvl = s.lvl; } });
       if (Array.isArray(input.loadout)) f.loadout = input.loadout.slice(0, WB.chainMax(f.level || 1));
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
@@ -807,7 +809,7 @@
         if (netTick <= 0) {
           netTick = 0.05;
           if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', state: G.netSnapshot() });
-          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), loadout: G.player.loadout || [] } });
+          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, level: G.player.level, maxhp: G.player.maxhp, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), loadout: G.player.loadout || [] } });
         }
       }
       if (G.over) { for (const e of G.fxs) e.t += dt; return; }
