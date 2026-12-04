@@ -11,12 +11,15 @@ window.WB = window.WB || {};
     mini:     { damageTaken: 0.70, hitCap: 0.18, ccMax: 0.25, ccImmune: 4.5, knock: 0.08, kcap: 80,  slowAmt: 0.12, slowMax: 0.8, holeSec: 3.0, holeCool: 3.5, resistance: 0.30 },
     boss:     { damageTaken: 0.60, hitCap: 0.15, ccMax: 0.12, ccImmune: 6.0, knock: 0.03, kcap: 35,  slowAmt: 0.05, slowMax: 0.5, holeSec: 2.4, holeCool: 4.5, resistance: 0.40 }
   };
-  WB.resInit = function (f, tier, element, weakness) {
+  WB.resInit = function (f, tier, element, weakness, resistance) {
     const d = WB.specialDefForFighter ? WB.specialDefForFighter(f) : null;
     tier = (d && d.tier) || tier || 'boss';
     const base = WB.RES[tier] || WB.RES.boss;
+    const resist = resistance == null ? (d && d.resistance) : resistance;
     f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0,
-      element: element || (d && d.element) || null, weakness: weakness || (d && d.weakness) || null }, base);
+      element: element || (d && d.element) || null, weakness: weakness || (d && d.weakness) || null,
+      resistance: resist == null ? base.resistance : resist,
+      damageTaken: 1 - (resist == null ? base.resistance : resist) }, base);
   };
 
   // Applique la résistance réelle : 40 % de résistance signifie que la cible reçoit 60 % des dégâts.
