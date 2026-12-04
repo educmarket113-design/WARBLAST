@@ -66,6 +66,63 @@
       await N._waitIce(e.pc);
       return N._pack({ type: 'answer', peerId: id, sdp: e.pc.localDescription.sdp });
     },
+    // Salon à code court : Firestore sert uniquement à échanger les descriptions WebRTC.
+    _roomDb: () => {
+      const A = WB.auth;
+      if (!A || !A.user || !A.db) throw new Error('Connecte-toi à ton compte WARBLAST pour créer ou rejoindre un salon.');
+      return A.db.collection('friendRooms');
+    },
+    createShortRoom: async id => {
+      const db = N._roomDb(), alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '', ref = null;
+      for (let tries = 0; tries < 12; tries++) {
+        code = ''; for (let i = 0; i < 4; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+        ref = db.doc(code);
+        const snap = await ref.get(); if (!snap.exists) break;
+        ref = null;
+      }
+      if (!ref) throw new Error('Impossible de trouver un code libre. Réessaie.');
+      const offer = await N.createOffer(id);
+      await ref.set({
+        code, hostUid: WB.auth.user.uid, peerId: id, offer,
+        guestUid: null, answer: null, status: 'waiting',
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      return { code, ref };
+    },
+    watchShortRoom: (ref, onAnswer, onClosed) => {
+      return ref.onSnapshot(snap => {
+        if (!snap.exists) { if (onClosed) onClosed('Le salon a été fermé.'); return; }
+        const d = snap.data() || {};
+        if (d.expiresAt && d.expiresAt < Date.now()) { if (onClosed) onClosed('Le code a expiré.'); return; }
+        if (d.status === 'closed') { if (onClosed) onClosed('Le salon a été fermé.'); return; }
+        if (d.answer && d.guestUid && !d.answerApplied) onAnswer(d);
+      }, err => { if (onClosed) onClosed('Erreur de salon : ' + (err.message || 'connexion Firestore')); });
+    },
+    joinShortRoom: async code => {
+      const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-Z0-9]{4}$/.test(clean)) throw new Error('Entre le code de salon à 4 caractères.');
+      const db = N._roomDb(), ref = db.doc(clean);
+      const data = await db.firestore.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) throw new Error('Code introuvable. Vérifie les 4 caractères.');
+        const d = snap.data();
+        if (d.status !== 'waiting' || (d.expiresAt && d.expiresAt < Date.now())) throw new Error('Ce salon est fermé ou son code a expiré.');
+        if (d.hostUid === WB.auth.user.uid) throw new Error('Tu ne peux pas rejoindre ton propre salon.');
+        if (d.guestUid && d.guestUid !== WB.auth.user.uid) throw new Error('Ce salon a déjà un invité. Demande un autre code.');
+        tx.update(ref, { guestUid: WB.auth.user.uid });
+        return d;
+      });
+      const answer = await N.acceptOffer('invite', data.offer);
+      const peerId = N.lastAcceptedPeerId || data.peerId;
+      await ref.update({ answer, status: 'answered' });
+      return { peerId, code: clean };
+    },
+    closeShortRoom: async ref => {
+      if (!ref) return;
+      try { await ref.update({ status: 'closed', answer: null }); } catch (e) {}
+    },
     send: (id, data) => {
       const e = peers.get(id); if (!e || !e.channel || e.channel.readyState !== 'open') return false;
       e.channel.send(JSON.stringify(data)); return true;
