@@ -124,6 +124,9 @@
       if (action.type === 'fusion' && WB.castFusion) return !!WB.castFusion(f);
       if (action.type === 'shield' && WB.shieldRelease) return !!WB.shieldRelease(f);
       if (action.type === 'orb' && WB.orbBoom) return !!WB.orbBoom(f);
+      if (action.type === 'fuse' && WB.fuse) return !!WB.fuse(f);
+      if (action.type === 'unfuse' && WB.unfuse) return !!WB.unfuse(f);
+      if (action.type === 'tpWave' && WB.tpWave) return !!WB.tpWave(f);
       return false;
     };
     G.applyNetworkSnapshot = function (players) {
