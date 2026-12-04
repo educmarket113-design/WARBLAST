@@ -8,13 +8,13 @@ window.WB = window.WB || {};
   WB.SPECIALS = [
     // Statistiques exprimées sur une base de conception : 1 point de PV = 3 PV en jeu.
     // Les valeurs sont individuelles et progressent du niveau 1 au niveau 10.
-    { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 210, dmgMul: 1.25, size: 1.3, auraRange: 420 },
-    { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 260, dmgMul: 1.5, size: 1.45, auraRange: 520 },
-    { id: 'colosse', name: 'Le Colosse des Glaciers', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 5 pas encore jouable : débloqué en avant-première)', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 185, dmgMul: 1.3, size: 1.5, sprite: 'colosse', preview: true, auraRange: 440 },
-    { id: 'guerrierg', name: 'Le Guerrier du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 4 pas encore jouable : débloqué en avant-première)', excl: ['cryo', 'lances', 'blizzcharge'], caps: [], hpBase: 170, dmgMul: 1.25, size: 1.5, sprite: 'guerrier', preview: true, auraRange: 440 },
-    { id: 'blizzard', name: 'Le Maître des Tempêtes Polaires', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien (débloqué en avant-première)', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 175, dmgMul: 1.3, size: 1.5, sprite: 'maitre', preview: true, auraRange: 460 },
-    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Mini-boss du niveau 2 (débloqué en avant-première)', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 220, dmgMul: 1.4, size: 1.75, sprite: 'souverain', preview: true, auraRange: 480 },
-    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2 : boss suprême (débloqué en avant-première)', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 280, dmgMul: 1.6, size: 2.5, sprite: 'boss', preview: true, auraRange: 560 }
+    { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 210, resistance: 0.32, dmgMul: 1.25, size: 1.3, auraRange: 420 },
+    { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 260, resistance: 0.42, dmgMul: 1.5, size: 1.45, auraRange: 520 },
+    { id: 'colosse', name: 'Le Colosse des Glaciers', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 5 pas encore jouable : débloqué en avant-première)', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 185, resistance: 0.28, dmgMul: 1.3, size: 1.5, sprite: 'colosse', preview: true, auraRange: 440 },
+    { id: 'guerrierg', name: 'Le Guerrier du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 4 pas encore jouable : débloqué en avant-première)', excl: ['cryo', 'lances', 'blizzcharge'], caps: [], hpBase: 170, resistance: 0.25, dmgMul: 1.25, size: 1.5, sprite: 'guerrier', preview: true, auraRange: 440 },
+    { id: 'blizzard', name: 'Le Maître des Tempêtes Polaires', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien (débloqué en avant-première)', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 175, resistance: 0.29, dmgMul: 1.3, size: 1.5, sprite: 'maitre', preview: true, auraRange: 460 },
+    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Mini-boss du niveau 2 (débloqué en avant-première)', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 220, resistance: 0.34, dmgMul: 1.4, size: 1.75, sprite: 'souverain', preview: true, auraRange: 480 },
+    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2 : boss suprême (débloqué en avant-première)', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 280, resistance: 0.44, dmgMul: 1.6, size: 2.5, sprite: 'boss', preview: true, auraRange: 560 }
   ];
   // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
   WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
@@ -39,7 +39,7 @@ window.WB = window.WB || {};
     f.dmgMul = d.dmgMul * WB.specLevelDmg(f.level);
     f.specialAuraRange = d.auraRange || (d.tier === 'boss' ? 520 : d.tier === 'mini' ? 460 : 420);
     f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
-    if (WB.resInit) WB.resInit(f, d.tier, d.element, d.weakness);
+    if (WB.resInit) WB.resInit(f, d.tier, d.element, d.weakness, d.resistance);
   };
   // Types élémentaires des capacités déjà présentes dans le moteur.
   // Les capacités non élémentaires ne reçoivent aucun bonus ou malus élémentaire.
