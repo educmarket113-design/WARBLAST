@@ -71,18 +71,10 @@
     if (lastType === 'mouse' && I.aim.active && I.aim.m > 0.08) return { x: I.aim.x, y: I.aim.y, m: Math.max(0.3, I.aim.m) };
     return ab ? G.autoAim(f, ab) : { x: f.aimLast.x, y: f.aimLast.y, m: 0.6 };
   }
-  let netActionSeq = 0;
   function netAction(type, payload) {
     const G = WB.G;
     if (G && G.cfg.friends && G.cfg.netRole === 'guest') {
-      const f = G.player, peer = G.cfg.netPeerId || 'invite';
-      const sent = WB.net.send(peer, {
-        type: 'action', actionId: ++netActionSeq,
-        player: { name: f.name, spec: f.spec, level: f.level },
-        input: { faceX: f.face.x, faceY: f.face.y, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) },
-        action: Object.assign({ type: type }, payload || {})
-      });
-      if (!sent && U.showToast) U.showToast('Connexion avec l’hôte interrompue. Attaque non envoyée.', '#ffb0b0');
+      WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: Object.assign({ type: type }, payload || {}) });
       return true;
     }
     return false;
@@ -105,7 +97,7 @@
     const G = WB.G, f = G.player; if (!G.started || G.over || f.thrall) return;
     let a = aim; if (!a && lastType !== 'mouse') { const t = G.nearest(f, 400); if (t) { const d = Math.hypot(t.x - f.x, t.y - f.y) || 1; a = { x: (t.x - f.x) / d, y: (t.y - f.y) / d, m: clamp(d / 400, 0.2, 1) }; } }
     if (!a) a = I.aim.active ? { x: I.aim.x, y: I.aim.y, m: Math.max(0.3, I.aim.m) } : { x: f.aimLast.x, y: f.aimLast.y, m: 0.65 };
-    if (G.cfg.friends && G.cfg.netRole === 'guest') { netAction('bomb', { aim: { x: a.x, y: a.y, m: a.m } }); return; }
+    if (G.cfg.friends && G.cfg.netRole === 'guest') { WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: { type: 'bomb', aim: { x: a.x, y: a.y, m: a.m } } }); return; }
     if (!G.throwBomb(f, a)) { if (f.bombs <= 0 && !f.dome) U.showToast('Plus de bombes', '#ffb0b0'); }
   }
 
