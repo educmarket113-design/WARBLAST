@@ -404,7 +404,11 @@
       catch (e) { $('wb-fn-offer').focus(); $('wb-fn-offer').select(); status('Sélectionne le code puis copie-le.'); }
     };
     WB.net.onState = function (id, state) { connected = state === 'connected'; status('Joueur ' + id + ' : ' + state); if (hostPeer && connected) $('wb-fn-start').style.display = 'block'; };
-    WB.net.onMessage = function (id, msg) {\n      if (msg && msg.type === 'match-start' && msg.cfg) {\n        status('L’hôte lance la partie…');\n        const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: 'invite', playerId: msg.peerId || 'host' });\n        U.startGame(cfg);\n        WB.net.send('invite', { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });\n        ov.remove();\n      }\n    };\n    $('wb-fn-start').onclick = function () {\n      if (!hostPeer || !connected) return status('Aucun ami connecté.');\n      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };\n      WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });\n      U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));\n      ov.remove();\n    };
+    WB.net.onMessage = function (id, msg) {
+      if (msg && msg.type === 'match-start' && msg.cfg) {\n        status('L’hôte lance la partie…');\n        const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: 'invite', playerId: msg.peerId || 'host' });\n        U.startGame(cfg);\n        WB.net.send('invite', { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });\n        ov.remove();
+      }
+    };
+    $('wb-fn-start').onclick = function () {\n      if (!hostPeer || !connected) return status('Aucun ami connecté.');\n      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };\n      WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });\n      U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));\n      ov.remove();\n    };
     $('wb-fn-close').onclick = function () { WB.net.onState = null; WB.net.onMessage = null; ov.remove(); };
   };
 
