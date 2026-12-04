@@ -16,10 +16,12 @@ window.WB = window.WB || {};
     tier = (d && d.tier) || tier || 'boss';
     const base = WB.RES[tier] || WB.RES.boss;
     const resist = resistance == null ? (d && d.resistance) : resistance;
-    f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0,
+    f.res = Object.assign({}, base, {
+      tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0,
       element: element || (d && d.element) || null, weakness: weakness || (d && d.weakness) || null,
       resistance: resist == null ? base.resistance : resist,
-      damageTaken: 1 - (resist == null ? base.resistance : resist) }, base);
+      damageTaken: 1 - (resist == null ? base.resistance : resist)
+    });
   };
 
   // Applique la résistance réelle : 40 % de résistance signifie que la cible reçoit 60 % des dégâts.
