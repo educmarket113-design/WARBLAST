@@ -428,7 +428,7 @@
     // bouclier niveaux 4 et 5 : libérer l'énergie absorbée
     if (f.sh && f.sh.L >= 4 && f.alive && !G.over) {
       const bw = 150, bh = 34, rx = A0.x - bw / 2, ry = A0.y - R - 14 - bh - ((f.level || 1) >= 7 ? 40 : 0), pc = Math.round(100 * f.sh.energy / f.sh.emax);
-      btn(rx, ry, bw, bh, { label: 'LIBÉRER ' + pc + ' %', size: 14, style: f.sh.energy >= 10 ? 'gold' : 'gray', fn: function () { if (!WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); } });
+      btn(rx, ry, bw, bh, { label: 'LIBÉRER ' + pc + ' %', size: 14, style: f.sh.energy >= 10 ? 'gold' : 'gray', fn: function () { if (!netAction('shield') && !WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); } });
     }
     // boutons de fusion (niveau 7 et plus)
     if ((f.level || 1) >= 7 && f.alive && !G.over) {
