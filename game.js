@@ -81,7 +81,10 @@
     G.text = function (x, y, txt, col, size) { G.fx('text', x, y - 20, { txt: txt, col: col || '#fff', size: size || 15, life: 0.8 }); };
     G.enemiesIn = function (f, x, y, r) {
       const out = [];
-      for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; if (Math.hypot(t.x - x, t.y - y) <= r + t.r) out.push(t); }
+      // Les capacités de zone lancées depuis le personnage particulier utilisent son rayon d'influence étendu.
+      const fromSelf = f && f.special && Math.hypot(x - f.x, y - f.y) <= 2;
+      const effectiveR = fromSelf ? Math.max(r, f.specialAuraRange || r) : r;
+      for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; if (Math.hypot(t.x - x, t.y - y) <= effectiveR + t.r) out.push(t); }
       return out;
     };
     // maisons : la pièce où se trouve un combattant (0 = dehors). Dedans et dehors ne se voient pas, ni ne se ciblent.
@@ -118,6 +121,9 @@
       if (src && src.dmgMul && src !== t) amt *= src.dmgMul;   // personnages particuliers : plus de dégâts
       if (G.srcOverride && src === G.srcOverride.from) { src = G.srcOverride.to; amt *= G.srcOverride.mul || 1; }
       if (!t.alive || amt <= 0) return;
+      // Affinités élémentaires des personnages particuliers : immunité, résistance ou faiblesse.
+      if (WB.specialDamageMultiplier) amt *= WB.specialDamageMultiplier(t, ab);
+      if (amt <= 0) return;
       if (t.st.shield > 0 || t.st.jump || t.st.invuln > 0) return;
       if (WB.shieldFilter && !opt.noShield) { amt = WB.shieldFilter(t, amt, src, ab, opt); if (amt <= 0) return; }
       if (t.exArmor && WB.exArmorHit) { amt = WB.exArmorHit(t, amt); if (amt <= 0) return; }
