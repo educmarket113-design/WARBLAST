@@ -61,7 +61,7 @@
     if (m) { const n = parseInt(m[2], 10); if (G.formPrompt && n >= 7) { G.formPrompt.ab.form = ['shark', 'golem', 'dragon'][n - 7]; G.formPrompt = null; return; } castSlot(n - 1); return; }
     if (k === ' ') throwBomb();
     else if (k === 'x' && G.swap) G.declineSwap();
-    else if (k === 'e' && WB.orbBoom) { if (!WB.orbBoom(G.player)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); }
+    else if (k === 'e' && WB.orbBoom) { if (!netAction('orb') && !WB.orbBoom(G.player)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); }
   };
 
   function curAim(f, ab) {
@@ -424,7 +424,7 @@
       const vi = WB.voltInfo(f);
       if (vi) {
         const bw = 150, bh = 34, extra = ((f.tp && f.tp.L >= 5 && f.tp.used >= 1) ? 40 : 0) + ((f.sh && f.sh.L >= 4) ? 40 : 0), rx = A0.x - bw / 2, ry = A0.y - R - 14 - bh - ((f.level || 1) >= 7 ? 40 : 0) - extra;
-        btn(rx, ry, bw, bh, { label: vi.ready ? 'EXPLOSION ' + vi.pc + ' %' : 'ORBE ' + vi.pc + ' %', size: 14, style: vi.ready ? 'gold' : 'gray', fn: function () { if (!WB.orbBoom(f)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); } });
+        btn(rx, ry, bw, bh, { label: vi.ready ? 'EXPLOSION ' + vi.pc + ' %' : 'ORBE ' + vi.pc + ' %', size: 14, style: vi.ready ? 'gold' : 'gray', fn: function () { if (!netAction('orb') && !WB.orbBoom(f)) U.showToast('Orbe pas encore pleine', '#bfe6ff'); } });
         const gx = rx + 4, gy = ry + bh + 3; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(gx, gy, bw - 8, 6); ctx.fillStyle = vi.ready ? '#ffffff' : '#6fb6ff'; ctx.fillRect(gx + 1, gy + 1, (bw - 10) * Math.min(1, vi.pc / 100), 4);
       }
     }
