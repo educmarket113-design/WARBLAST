@@ -106,7 +106,7 @@ window.WB = window.WB || {};
 
   // ======================= MAÎTRE ABSOLU DU ROYAUME DES GLACES (boss suprême) =======================
   // 1. Rayon du zéro absolu
-  const RY = { charge: 1.25, lock: 0.4, dur: 1.5, len: 900, w: 120, tick: 0.2, dmg: 13 };
+  const RY = { charge: 1.0, lock: 0.25, dur: 2.0, len: 1100, w: 220, tick: 0.16, dmg: 32 };
   WB.exRegister('rayon0', { name: 'Rayon du zéro absolu', col: '#8fe6ff', rech: 10, tier: 'boss', dmg: RY.dmg }, function (f, aim, c) {
     const a = Math.atan2(aim.y, aim.x);
     H.add({ k: 'rayon0', owner: f, ab: 'rayon0', keep: true, x: f.x, y: f.y, ang: a, life: RY.charge + RY.dur + 3, mul: c.mul, fired: false, nt: 0, hit: {} });
@@ -120,7 +120,7 @@ window.WB = window.WB || {};
       else if (e.t < RY.charge + RY.dur) {
         if (!e.fired) { e.fired = true; G.shake(12); snd('gl_ray', 1); e.lane = []; }
         const ux = Math.cos(e.ang), uy = Math.sin(e.ang);
-        if (e.t >= RY.charge + e.nt * RY.tick) { e.nt++; for (const t of H.foes(f)) { const rx = t.x - e.x, ry = t.y - e.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (al > 0 && al < RY.len && Math.abs(pp) < RY.w / 2 + t.r * 0.5) { H.hit(f, t, RY.dmg, e, 130, ux, uy); WB.exSlow(t, 0.8, 0.45, 'ice'); if (e.nt % 2 === 0) WB.exShards(G, t.x, t.y, 4, 280, { s: 12, up: 90 }); } } if (Math.random() < 0.8) { const s = Math.random() * RY.len; e.lane.push({ x: e.x + ux * s, y: e.y + uy * s }); } }
+        if (e.t >= RY.charge + e.nt * RY.tick) { e.nt++; for (const t of G.F) { if (!t.alive || t.team === f.team || t.st.jump || t.ghost) continue; const rx = t.x - e.x, ry = t.y - e.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (al > 0 && al < RY.len && Math.abs(pp) < RY.w / 2 + t.r * 0.5) { H.hit(f, t, RY.dmg, e, 130, ux, uy); WB.exSlow(t, 0.8, 0.45, 'ice'); if (e.nt % 2 === 0) WB.exShards(G, t.x, t.y, 4, 280, { s: 12, up: 90 }); } } if (Math.random() < 0.8) { const s = Math.random() * RY.len; e.lane.push({ x: e.x + ux * s, y: e.y + uy * s }); } }
         WB.exSnow(G, e.x + ux * Math.random() * RY.len, e.y + uy * Math.random() * RY.len, 2, 120, {});
       }
       return e.life <= 0;
@@ -144,6 +144,25 @@ window.WB = window.WB || {};
       c.restore();
     }
   };
+  // Rendu renforcé du rayon : contour lumineux, noyau blanc et particules sur toute sa portée.
+  WB.EXDRAW.push(function (c, G, time) {
+    for (const e of G.exfx || []) {
+      if (e.k !== 'rayon0' || e.t < RY.charge || e.t > RY.charge + RY.dur) continue;
+      const u = (e.t - RY.charge) / RY.dur;
+      const fade = Math.min(1, u / 0.08, (1 - u) / 0.08);
+      const width = RY.w * (0.88 + 0.12 * Math.sin(time * 34));
+      c.save(); c.translate(e.x, e.y); c.rotate(e.ang); c.globalCompositeOperation = 'lighter';
+      c.lineCap = 'round'; c.shadowColor = '#58cfff'; c.shadowBlur = 34;
+      c.strokeStyle = 'rgba(35,145,255,' + (0.62 * fade) + ')'; c.lineWidth = width;
+      c.beginPath(); c.moveTo(18, 0); c.lineTo(RY.len, 0); c.stroke();
+      c.shadowBlur = 18; c.strokeStyle = 'rgba(155,235,255,' + (0.92 * fade) + ')'; c.lineWidth = width * 0.48;
+      c.beginPath(); c.moveTo(18, 0); c.lineTo(RY.len, 0); c.stroke();
+      c.shadowBlur = 8; c.strokeStyle = 'rgba(255,255,255,' + fade + ')'; c.lineWidth = Math.max(10, width * 0.16);
+      c.beginPath(); c.moveTo(18, 0); c.lineTo(RY.len, 0); c.stroke();
+      c.restore();
+    }
+  });
+
   // 2. Prison éternelle : plusieurs joueurs désignés, grandes prisons de glace (réutilise la prison de cristal, plus longue et plus grande)
   WB.exRegister('prisons0', { name: 'Prison éternelle', col: '#bdeeff', rech: 12, tier: 'boss', dmg: 36 }, function (f, aim, c) {
     const fs = H.foes(f).filter(t => H.dist(f, t) < 900).sort((a, b) => H.dist(f, a) - H.dist(f, b)).slice(0, 3);
