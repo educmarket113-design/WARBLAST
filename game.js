@@ -113,6 +113,7 @@
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
       if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) { if (!f.slots[i] || f.slots[i].id !== s.id) f.slots[i] = Object.assign({}, s); else if (s.lvl > f.slots[i].lvl) f.slots[i].lvl = s.lvl; } });
+      if (Array.isArray(input.loadout)) f.loadout = input.loadout.slice(0, WB.chainMax(f.level || 1));
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
     };
     G.netAction = function (netId, action) {
@@ -155,9 +156,54 @@
       f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
       if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
+      if (Array.isArray(p.loadout)) f.loadout = p.loadout.slice(0, WB.chainMax(f.level || 1));
+      if (Number.isFinite(p.fusionCd)) f.fusionCd = p.fusionCd;
+      if (Array.isArray(p.fusionIds)) {
+        const abs = p.fusionIds.map(id => f.slots.find(a => a && a.id === id)).filter(Boolean);
+        f.fusion = abs.length ? { abs: abs, ids: p.fusionIds.slice(), busy: !!p.fusionBusy } : null;
+      } else if (p.fusionIds === null) f.fusion = null;
+      if (p.tp) {
+        const ab = f.slots.find(a => a && a.id === 'tp') || null;
+        f.tp = Object.assign(f.tp || {}, p.tp, { ab: ab });
+      } else if (p.tp === null) f.tp = null;
+      if (p.orb) {
+        if (!f.orb) f.orb = { seen: new Set(), beams: [], drain: new Map() };
+        Object.assign(f.orb, p.orb);
+        if (!(f.orb.seen instanceof Set)) f.orb.seen = new Set();
+        if (!(f.orb.drain instanceof Map)) f.orb.drain = new Map();
+        if (!Array.isArray(f.orb.beams)) f.orb.beams = [];
+      } else if (p.orb === null) f.orb = null;
+      if (p.sh) {
+        const ab = f.slots.find(a => a && a.id === 'shield') || null;
+        f.sh = Object.assign(f.sh || {}, p.sh, { ab: ab });
+        if (Array.isArray(p.sh.panels)) f.sh.panels = p.sh.panels.map(v => Object.assign({}, v));
+      } else if (p.sh === null) f.sh = null;
+      if (p.excl && Array.isArray(p.excl.abs)) {
+        if (!f.excl && WB.exInit) WB.exInit(f, p.excl.abs.map(a => a.id));
+        if (f.excl) {
+          f.excl.busy = p.excl.busy || 0; f.excl.boost = p.excl.boost || 0;
+          p.excl.abs.forEach((a, i) => {
+            if (!f.excl.abs[i] || f.excl.abs[i].id !== a.id) return;
+            Object.assign(f.excl.abs[i], a);
+            f.excl.abs[i].rech = Array.isArray(a.rech) ? a.rech.map(q => Object.assign({}, q)) : [];
+          });
+        }
+      } else if (p.excl === null) f.excl = null;
     }
     G.netSnapshot = function () {
-      return { players: G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, kills: f.kills, deaths: f.deaths, mk: f.mk, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y })), t: G.t, timeLeft: G.timeLeft, score: G.score, started: G.started, over: G.over, results: G.results };
+      return { players: G.F.filter(f => f.kind === 'player').map(f => ({
+        id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team,
+        x: f.x, y: f.y, hp: f.hp, alive: f.alive, kills: f.kills, deaths: f.deaths,
+        mk: f.mk, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs,
+        slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null),
+        loadout: Array.isArray(f.loadout) ? f.loadout.slice() : [],
+        fusionIds: f.fusion ? f.fusion.ids.slice() : null, fusionBusy: !!(f.fusion && f.fusion.busy), fusionCd: f.fusionCd || 0,
+        tp: f.tp ? { L: f.tp.L, age: f.tp.age, max: f.tp.max, used: f.tp.used, waveUsed: !!f.tp.waveUsed, finish: !!f.tp.finish } : null,
+        orb: f.orb ? { x: f.orb.x, y: f.orb.y, energy: f.orb.energy, ready: !!f.orb.ready, dying: !!f.orb.dying, dieT: f.orb.dieT, t: f.orb.t, L: f.orb.L, life: f.orb.life, side: f.orb.side, flash: f.orb.flash, pulse: f.orb.pulse } : null,
+        sh: f.sh ? { L: f.sh.L, age: f.sh.age, hp: f.sh.hp, maxhp: f.sh.maxhp, rot: f.sh.rot, energy: f.sh.energy, emax: f.sh.emax, panels: Array.isArray(f.sh.panels) ? f.sh.panels.map(v => ({ hp: v.hp, maxhp: v.maxhp, alive: v.alive, flash: v.flash })) : null } : null,
+        excl: f.excl ? { busy: f.excl.busy, boost: f.excl.boost, abs: f.excl.abs.map(a => ({ id: a.id, n: a.n, lock: a.lock, gap: a.gap, uses: a.uses, cycle: a.cycle, fresh: a.fresh, rech: (a.rech || []).map(q => ({ t: q.t, T: q.T })) })) } : null,
+        faceX: f.face.x, faceY: f.face.y
+      })), t: G.t, timeLeft: G.timeLeft, score: G.score, started: G.started, over: G.over, results: G.results };
     };
 
     // sbires noirs
@@ -747,7 +793,7 @@
         if (netTick <= 0) {
           netTick = 0.05;
           if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', state: G.netSnapshot() });
-          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) } });
+          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), loadout: G.player.loadout || [] } });
         }
       }
       if (G.over) { for (const e of G.fxs) e.t += dt; return; }
