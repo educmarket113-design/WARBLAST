@@ -103,7 +103,7 @@
       }
     };
     G.netSnapshot = function () {
-      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, x: f.x, y: f.y, hp: f.hp, alive: f.alive, faceX: f.face.x, faceY: f.face.y }));
+      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, faceX: f.face.x, faceY: f.face.y }));
     };
 
     // sbires noirs
