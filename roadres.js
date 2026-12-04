@@ -7,15 +7,23 @@ window.WB = window.WB || {};
 (function (WB) {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   WB.RES = {
-    mini: { dmg: 0.05, hitCap: 0.02, ccMax: 0.3, ccImmune: 4.0, knock: 0.08, kcap: 80, slowAmt: 0.12, slowMax: 0.8, holeSec: 3.0, holeCool: 3.5 },
-    boss: { dmg: 0.045, hitCap: 0.012, ccMax: 0.12, ccImmune: 6.0, knock: 0.03, kcap: 35, slowAmt: 0.05, slowMax: 0.5, holeSec: 2.4, holeCool: 4.5 }
+    guardian: { damageTaken: 0.75, hitCap: 0.20, ccMax: 0.35, ccImmune: 3.5, knock: 0.12, kcap: 100, slowAmt: 0.18, slowMax: 1.0, holeSec: 3.2, holeCool: 3.2, resistance: 0.25 },
+    mini:     { damageTaken: 0.70, hitCap: 0.18, ccMax: 0.25, ccImmune: 4.5, knock: 0.08, kcap: 80,  slowAmt: 0.12, slowMax: 0.8, holeSec: 3.0, holeCool: 3.5, resistance: 0.30 },
+    boss:     { damageTaken: 0.60, hitCap: 0.15, ccMax: 0.12, ccImmune: 6.0, knock: 0.03, kcap: 35,  slowAmt: 0.05, slowMax: 0.5, holeSec: 2.4, holeCool: 4.5, resistance: 0.40 }
   };
-  WB.resInit = function (f, tier) { f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0 }, WB.RES[tier]); };
+  WB.resInit = function (f, tier, element, weakness) {
+    const d = WB.specialDefForFighter ? WB.specialDefForFighter(f) : null;
+    tier = (d && d.tier) || tier || 'boss';
+    const base = WB.RES[tier] || WB.RES.boss;
+    f.res = Object.assign({ tier: tier, ccT: 0, immuneT: 0, absorb: 0, holeImm: 0, ccBlocked: 0, hits: 0,
+      element: element || (d && d.element) || null, weakness: weakness || (d && d.weakness) || null }, base);
+  };
 
-  // dégâts : pourcentage de référence, plafonné par coup (aucune élimination instantanée possible)
+  // Applique la résistance réelle : 40 % de résistance signifie que la cible reçoit 60 % des dégâts.
+  // Le plafond évite seulement les dégâts instantanés extrêmes ; il ne réduit plus chaque attaque à 1-5 %.
   WB.resDmg = function (t, amt, opt) {
     const r = t.res; r.hits++;
-    return Math.min(amt * r.dmg, t.maxhp * r.hitCap);
+    return Math.min(amt * (r.damageTaken == null ? 1 : r.damageTaken), t.maxhp * r.hitCap);
   };
   // durée d'un effet de contrôle au moment où il est appliqué
   WB.resCC = function (t, name, dur) {
