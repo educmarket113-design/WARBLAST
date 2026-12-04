@@ -895,6 +895,21 @@
     else if (f.kind === 'golem' && !f.cl) WB.drawGolem(ctx, f, px, py, time, o);
     else if (f.kind === 'thrall') WB.drawBlob(ctx, f.spec, px, py, 1, Object.assign(o, { color: '#8e95a3', dead: true, alpha: 0.85 * alpha }));
     else {
+      if (f.special && f.specialAuraRange > 0 && alpha > 0.1) {
+        // Cercle permanent de portée autour des personnages particuliers.
+        const rr = f.specialAuraRange, pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
+        ctx.save();
+        ctx.globalAlpha = 0.07 + pulse * 0.035;
+        ctx.fillStyle = f.specialElement === 'ice' ? '#9ceaff' : '#ffd66e';
+        ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, PI2); ctx.fill();
+        ctx.globalAlpha = 0.58 + pulse * 0.18;
+        ctx.strokeStyle = f.specialElement === 'ice' ? '#9ceaff' : '#ffd66e';
+        ctx.lineWidth = 2.5; ctx.setLineDash([13, 9]); ctx.lineDashOffset = -time * 18;
+        ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, PI2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(f.x, f.y, rr - 5, 0, PI2); ctx.stroke();
+        ctx.restore();
+      }
       if (alpha > 0.1) WB.drawAura(ctx, f, time);
       let sc = 1; if (f.eat) sc = WB.drawEat(ctx, f, time, o.fx >= 0 ? 1 : -1); if (f.glutBig) sc *= 1.3; if (f.cl && f.cl.sc) sc *= f.cl.sc;
       if (f.thrall) o.color = '#8e95a3', o.dead = true, o.alpha = 0.85 * alpha;
