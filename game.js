@@ -123,6 +123,7 @@
       if (action.type === 'excl' && Number.isInteger(action.index) && WB.exCast) return !!WB.exCast(f, action.index);
       if (action.type === 'fusion' && WB.castFusion) return !!WB.castFusion(f);
       if (action.type === 'shield' && WB.shieldRelease) return !!WB.shieldRelease(f);
+      if (action.type === 'orb' && WB.orbBoom) return !!WB.orbBoom(f);
       return false;
     };
     G.applyNetworkSnapshot = function (players) {
