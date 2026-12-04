@@ -115,6 +115,15 @@
       if (name === 'frozen') { t.vx = t.vy = 0; }
       t.st[name] = Math.max(t.st[name] || 0, dur);
     };
+    // Ralentissement élémentaire : respecte les affinités et les résistances des personnages particuliers.
+    WB.exSlow = function (t, dur, amt, ab) {
+      if (!t || !t.alive) return;
+      if (ab && WB.specialDamageMultiplier) { const em = WB.specialDamageMultiplier(t, ab); if (em <= 0) return; dur *= Math.min(1.5, em); }
+      if (t.res && WB.resCC) { dur = WB.resCC(t, 'slowT', dur); if (dur <= 0) return; }
+      t.st.slowT = Math.max(t.st.slowT || 0, dur);
+      t.st.slowMax = Math.max(t.st.slowMax || 0, dur);
+      t.st.slowAmt = Math.max(t.st.slowAmt || 0, amt || 0);
+    };
     G.knock = function (t, dx, dy, force) { if (!t.alive || (t.st.jump || t.ghost)) return; if (t.res) force *= t.res.knock; else if (t.kind === 'boss') force *= 0.5; t.kx += dx * force; t.ky += dy * force; };
     G.burn = function (t, total, dur, src, ab) { if (WB.shieldCovers && WB.shieldCovers(t, src)) return; if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'taper', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
     G.dotFlat = function (t, total, dur, src, ab) { if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'flat', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
