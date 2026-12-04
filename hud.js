@@ -66,6 +66,8 @@
 
   function curAim(f, ab) {
     const G = WB.G;
+    // Pour un personnage particulier, le verrouillage automatique prime sur la visée manuelle.
+    if (f.special && ab) return G.autoAim(f, ab);
     if (lastType === 'mouse' && I.aim.active && I.aim.m > 0.08) return { x: I.aim.x, y: I.aim.y, m: Math.max(0.3, I.aim.m) };
     return ab ? G.autoAim(f, ab) : { x: f.aimLast.x, y: f.aimLast.y, m: 0.6 };
   }
