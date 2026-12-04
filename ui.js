@@ -366,72 +366,70 @@
     if (document.getElementById('wb-friend-network')) return;
     const ov = document.createElement('div'); ov.id = 'wb-friend-network';
     ov.style.cssText = 'position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#050a18ef;color:#fff;font:14px system-ui,sans-serif;overflow:auto';
-    ov.innerHTML = '<section style="width:min(100%,560px);max-height:94vh;overflow:auto;background:#111b38;border:1px solid #526b9f;border-radius:18px;padding:18px;box-sizing:border-box">' +
-      '<h2 style="margin:0 0 8px;color:#f6c94a;text-align:center">Salon local WARBLAST</h2>' +
-      '<p style="color:#c7d5f3;line-height:1.45">Jusqu’à 10 joueurs au total. Tous les téléphones doivent être sur le même Wi-Fi ou le même partage de connexion. Les codes sont échangés directement entre joueurs.</p>' +
+    ov.innerHTML = '<section style="width:min(100%,520px);max-height:94vh;overflow:auto;background:#111b38;border:1px solid #526b9f;border-radius:18px;padding:18px;box-sizing:border-box">' +
+      '<h2 style="margin:0 0 8px;color:#f6c94a;text-align:center">Salon entre amis</h2>' +
+      '<p style="color:#c7d5f3;line-height:1.45">Crée un code de 4 caractères et partage-le. Tes amis saisissent ce code pour rejoindre. Internet est nécessaire uniquement pour établir la connexion. Le combat passe ensuite directement entre les téléphones, sur le même Wi-Fi ou partage de connexion.</p>' +
       '<div style="padding:10px;background:#091329;border-radius:8px;color:#9fd6ff;font-weight:700">Joueurs connectés : <span id="wb-fn-count">0 / 9 invités</span></div>' +
       '<div style="display:grid;gap:9px;margin-top:10px">' +
-      '<button id="wb-fn-host" style="padding:12px;border:0;border-radius:9px;background:#287d52;color:white;font-weight:800">Créer une invitation pour un ami</button>' +
-      '<textarea id="wb-fn-offer" placeholder="Le code d’invitation apparaîtra ici" rows="4" style="width:100%;box-sizing:border-box;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:9px;overflow-wrap:anywhere"></textarea>' +
-      '<button id="wb-fn-copy" style="padding:10px;border:1px solid #8297c2;border-radius:8px;background:#24365f;color:white">Copier le code affiché</button>' +
+      '<button id="wb-fn-host" style="padding:12px;border:0;border-radius:9px;background:#287d52;color:white;font-weight:800">Créer un code de salon</button>' +
+      '<div id="wb-fn-codebox" style="display:none;text-align:center;padding:14px;background:#080f23;border:1px solid #526b9f;border-radius:10px"><div style="font-size:12px;color:#aebfe5">CODE À PARTAGER</div><div id="wb-fn-code" style="font-size:38px;font-weight:900;letter-spacing:9px;color:#f6c94a;margin:7px 0"></div><button id="wb-fn-copy" style="padding:9px 18px;border:1px solid #8297c2;border-radius:8px;background:#24365f;color:white">Copier le code</button></div>' +
       '<div style="border-top:1px solid #34466d;margin:7px 0"></div>' +
-      '<textarea id="wb-fn-answer-in" placeholder="Colle ici la réponse d’un ami qui vient de rejoindre" rows="3" style="width:100%;box-sizing:border-box;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:9px"></textarea>' +
-      '<button id="wb-fn-accept-answer" style="padding:11px;border:0;border-radius:8px;background:#287d52;color:white;font-weight:700">Valider la réponse de cet ami</button>' +
-      '<div style="border-top:1px solid #34466d;margin:7px 0"></div>' +
-      '<textarea id="wb-fn-join-in" placeholder="Pour rejoindre : colle ici le code d’invitation reçu" rows="3" style="width:100%;box-sizing:border-box;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:9px"></textarea>' +
+      '<label for="wb-fn-join-in" style="font-weight:700">Rejoindre le salon d’un ami</label>' +
+      '<input id="wb-fn-join-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE À 4 CARACTÈRES" style="width:100%;box-sizing:border-box;text-align:center;text-transform:uppercase;letter-spacing:6px;font-size:24px;font-weight:800;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:12px">' +
       '<button id="wb-fn-join" style="padding:11px;border:0;border-radius:8px;background:#315b9a;color:white;font-weight:700">Rejoindre la partie</button>' +
       '<button id="wb-fn-start" style="display:none;padding:12px;border:0;border-radius:9px;background:#bd3e35;color:white;font-weight:800">Lancer la partie (maximum 10 joueurs)</button>' +
       '<div id="wb-fn-status" role="status" style="padding:10px;background:#091329;border-radius:8px;color:#d6e4ff;min-height:22px">En attente de connexion.</div>' +
       '<button id="wb-fn-close" style="width:100%;padding:11px;border:1px solid #63759d;border-radius:8px;background:transparent;color:white">Fermer</button></div></section>';
     document.body.appendChild(ov);
-    const $ = id => ov.querySelector('#' + id), connected = new Set(), hostPeers = new Set();
+    const $ = id => ov.querySelector('#' + id), connected = new Set(), hostPeers = new Set(), roomRefs = [];
+    let guestPeerId = null, currentCode = '';
     const status = msg => { $('wb-fn-status').textContent = msg; };
     const refresh = () => {
-      const ids = WB.net.connected(); ids.forEach(id => connected.add(id));
+      WB.net.connected().forEach(id => connected.add(id));
       $('wb-fn-count').textContent = connected.size + ' / 9 invités';
       $('wb-fn-start').style.display = connected.size ? 'block' : 'none';
       $('wb-fn-host').disabled = hostPeers.size >= 9;
-      $('wb-fn-host').textContent = hostPeers.size >= 9 ? 'Salon complet' : 'Créer une invitation pour un ami';
+      $('wb-fn-host').textContent = hostPeers.size >= 9 ? 'Salon complet' : (hostPeers.size ? 'Créer un autre code' : 'Créer un code de salon');
     };
     $('wb-fn-host').onclick = async function () {
       try {
         if (hostPeers.size >= 9) throw new Error('Le salon est complet : 9 invités maximum.');
         const id = 'ami-' + Math.random().toString(36).slice(2, 10);
-        hostPeers.add(id);
-        $('wb-fn-offer').value = await WB.net.createOffer(id);
-        status('Invitation créée. Envoie ce code à un ami. Tu peux créer d’autres invitations pour les suivants.');
-      } catch (e) { status(e.message || 'Impossible de créer l’invitation.'); }
+        const room = await WB.net.createShortRoom(id);
+        hostPeers.add(id); roomRefs.push(room.ref); currentCode = room.code;
+        $('wb-fn-code').textContent = room.code; $('wb-fn-codebox').style.display = 'block';
+        status('Code créé. Envoie les 4 caractères à ton ami. En attente de sa connexion…');
+        const unsub = WB.net.watchShortRoom(room.ref, async function (d) {
+          try {
+            if (d.answerApplied) return;
+            await WB.net.acceptAnswer(id, d.answer);
+            await room.ref.update({ answerApplied: true, status: 'connected' });
+            status('Un ami est connecté. Tu peux partager un autre code ou lancer la partie.');
+            refresh();
+          } catch (e) { status(e.message || 'Impossible de valider la connexion.'); }
+        }, status);
+        roomRefs.push({ unsubscribe: unsub });
+      } catch (e) { status(e.message || 'Impossible de créer le salon.'); }
       refresh();
     };
     $('wb-fn-join').onclick = async function () {
+      const btn = $('wb-fn-join'); btn.disabled = true;
       try {
-        const answer = await WB.net.acceptOffer('invite', $('wb-fn-join-in').value);
-        const peerId = WB.net.lastAcceptedPeerId;
-        $('wb-fn-offer').value = answer;
-        status('Réponse créée. Renvoie ce code à l’hôte. Attends le lancement de la partie.');
-        guestPeerId = peerId;
+        const result = await WB.net.joinShortRoom($('wb-fn-join-in').value);
+        guestPeerId = result.peerId;
+        status('Code accepté. Connexion directe en cours… Attends que l’hôte lance la partie.');
       } catch (e) { status(e.message || 'Connexion impossible.'); }
-    };
-    $('wb-fn-accept-answer').onclick = async function () {
-      try {
-        const code = $('wb-fn-answer-in').value;
-        const data = WB.net._unpack(code);
-        if (!data.peerId) throw new Error('La réponse ne contient pas l’identifiant de l’invitation.');
-        await WB.net.acceptAnswer(data.peerId, code);
-        status('Réponse acceptée. Connexion directe en cours…');
-      } catch (e) { status(e.message || 'Réponse invalide.'); }
+      finally { btn.disabled = false; }
     };
     $('wb-fn-copy').onclick = async function () {
-      const value = $('wb-fn-offer').value;
-      if (!value) return status('Aucun code à copier.');
-      try { await navigator.clipboard.writeText(value); status('Code copié.'); }
-      catch (e) { $('wb-fn-offer').focus(); $('wb-fn-offer').select(); status('Sélectionne le code puis copie-le.'); }
+      if (!currentCode) return;
+      try { await navigator.clipboard.writeText(currentCode); status('Code copié.'); }
+      catch (e) { const el = $('wb-fn-code'); const range = document.createRange(); range.selectNodeContents(el); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); status('Sélectionne le code affiché puis copie-le.'); }
     };
-    let guestPeerId = null;
     WB.net.onState = function (id, state) {
       if (state === 'connected') connected.add(id);
       if (state === 'disconnected' || state === 'failed' || state === 'closed') connected.delete(id);
-      refresh(); status('Joueur ' + id + ' : ' + state);
+      refresh(); status(state === 'connected' ? 'Connexion établie avec un joueur.' : 'Joueur ' + id + ' : ' + state);
     };
     WB.net.onMessage = function (id, msg) {
       if (msg && msg.type === 'full') { status('Le salon est complet. Maximum 10 joueurs.'); return; }
@@ -452,7 +450,14 @@
       U.startGame(Object.assign({}, cfg, { role: 'host' }));
       ov.remove();
     };
-    $('wb-fn-close').onclick = function () { WB.net.onState = null; WB.net.onMessage = null; ov.remove(); };
+    $('wb-fn-close').onclick = async function () {
+      WB.net.onState = null; WB.net.onMessage = null;
+      for (const item of roomRefs) {
+        if (item && item.unsubscribe) item.unsubscribe();
+        else if (item) await WB.net.closeShortRoom(item);
+      }
+      ov.remove();
+    };
     refresh();
   };
   screens.play = function (time) {
