@@ -314,6 +314,8 @@
   let seedv = 7; function rnd() { seedv = (seedv * 1664525 + 1013904223) >>> 0; return seedv / 4294967296; }
 
   WB.buildSprites = function (arena) {
+    // Habillage donjon pour l'arène spéciale du Royaume de la Foudre.
+    if (arena === 'storm_hall') arena = 'donjon';
     const TS = 64, S = { floors: [], wall: null, wall2: null, water: null, rock: null, trees: [], houses: [], arena: arena };
     seedv = 11;
     const noise = (c, n, cols, rmin, rmax) => { for (let i = 0; i < n; i++) { c.fillStyle = cols[(rnd() * cols.length) | 0]; c.beginPath(); c.arc(rnd() * TS, rnd() * TS, rmin + rnd() * (rmax - rmin), 0, PI2); c.fill(); } };
