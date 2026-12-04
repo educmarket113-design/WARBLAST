@@ -90,7 +90,7 @@
     G.setNetworkInput = function (netId, input) {
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
-      if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id] && (!f.slots[i] || f.slots[i].id !== s.id)) f.slots[i] = Object.assign({}, s); });
+      if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) { if (!f.slots[i] || f.slots[i].id !== s.id) f.slots[i] = Object.assign({}, s); else if (s.lvl > f.slots[i].lvl) f.slots[i].lvl = s.lvl; } });
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
     };
     G.netAction = function (netId, action) {
@@ -111,12 +111,12 @@
     };
     function applyNetState(f, p) {
       f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
-      f.alive = !!p.alive; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
+      f.alive = !!p.alive; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
       if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
     }
     G.netSnapshot = function () {
-      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y }));
+      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y }));
     };
 
     // sbires noirs
