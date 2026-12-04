@@ -379,7 +379,11 @@ window.WB = window.WB || {};
   // clic ou toucher sur une icône : activation immédiate
   WB.exPointer = function (x, y) {
     const G = WB.G, f = G && G.player; if (!f || !f.excl || !WB.ui.exBtns) return false;
-    for (const b of WB.ui.exBtns) if (x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6) { WB.exCast(f, b.i); return true; }
+    for (const b of WB.ui.exBtns) if (x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6) {
+      const sent = WB.ui.netAction ? WB.ui.netAction('excl', { index: b.i }) : false;
+      if (!sent) WB.exCast(f, b.i);
+      return true;
+    }
     return false;
   };
 })(window.WB);
