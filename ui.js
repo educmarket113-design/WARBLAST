@@ -433,21 +433,31 @@
       if (state === 'disconnected' || state === 'failed' || state === 'closed') connected.delete(id);
       refresh(); status(state === 'connected' ? 'Connexion établie avec un joueur.' : 'Joueur ' + id + ' : ' + state);
     };
-    let guestLaunching = false;
+    let guestLaunching = false, guestLaunchId = null;
     WB.net.onMessage = function (id, msg) {
-      if (msg && msg.type === 'full') { status('Le salon est complet. Maximum 10 joueurs.'); return; }
-      if (msg && msg.type === 'match-start' && msg.cfg) {
-        if (guestLaunching) return;
-        guestLaunching = true;
+      if (!msg) return;
+      if (msg.type === 'full') { status('Le salon est complet. Maximum 10 joueurs.'); return; }
+      if (msg.type === 'match-start' && msg.cfg) {
+        const launchId = msg.cfg.launchId;
+        if (guestLaunching) {
+          if (launchId && launchId === guestLaunchId) {
+            WB.net.send(id, { type: 'match-ready', launchId: launchId });
+            WB.net.send(id, { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });
+          }
+          return;
+        }
+        if (!WB.net.connected().includes(id)) { status('Le code est reçu, mais la connexion directe n’est pas encore prête.'); return; }
+        guestLaunching = true; guestLaunchId = launchId || null;
         status('L’hôte lance la partie…');
         const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: id, playerId: id });
         try {
-          WB.net.send(id, { type: 'match-ack' });
           U.startGame(cfg);
+          if (U.screen !== 'game' || !WB.G || !WB.G.cfg.friends || WB.G.cfg.netRole !== 'guest') throw new Error('Le jeu n’a pas confirmé son ouverture.');
           WB.net.send(id, { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });
+          WB.net.send(id, { type: 'match-ready', launchId: launchId });
           ov.remove();
         } catch (e) {
-          guestLaunching = false;
+          guestLaunching = false; guestLaunchId = null;
           status('Impossible d’ouvrir la partie : ' + (e.message || 'erreur inconnue'));
         }
       }
@@ -456,20 +466,28 @@
       const ids = WB.net.connected();
       if (!ids.length) return status('Aucun ami connecté.');
       const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;
-      const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
-      status('Envoi du lancement aux ' + ids.length + ' joueur(s)…');
-      ids.forEach(id => {
-        WB.net.send(id, { type: 'match-start', cfg: cfg });
-        let attempts = 0;
-        const retry = setInterval(function () {
-          attempts++;
-          if (attempts >= 12) { clearInterval(retry); return; }
-          if (!WB.net.connected().includes(id)) { clearInterval(retry); return; }
-          WB.net.send(id, { type: 'match-start', cfg: cfg });
-        }, 300);
-      });
-      U.startGame(Object.assign({}, cfg, { role: 'host' }));
-      ov.remove();
+      const launchId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0, launchId: launchId };
+      try {
+        U.startGame(Object.assign({}, cfg, { role: 'host' }));
+        if (U.screen !== 'game' || !WB.G || !WB.G.cfg.friends || WB.G.cfg.netRole !== 'host') throw new Error('Le jeu hôte n’a pas confirmé son ouverture.');
+        ov.remove();
+        ids.forEach(function (id) {
+          let attempts = 0;
+          const retry = setInterval(function () {
+            if (!WB.G || !WB.G.cfg || WB.G.cfg.netLaunchId !== launchId) { clearInterval(retry); return; }
+            if ((WB.G.netReadyPeers || {})[id] === launchId) { clearInterval(retry); return; }
+            if (!WB.net.connected().includes(id)) { clearInterval(retry); return; }
+            attempts++;
+            if (attempts > 45) {
+              clearInterval(retry);
+              if (U.showToast) U.showToast('Un joueur n’a pas confirmé son entrée dans la partie.', '#ffb0b0');
+              return;
+            }
+            WB.net.send(id, { type: 'match-start', cfg: cfg });
+          }, 400);
+        });
+      } catch (e) { status('Impossible de lancer la partie : ' + (e.message || 'erreur inconnue')); }
     };
     $('wb-fn-close').onclick = async function () {
       WB.net.onState = null; WB.net.onMessage = null;
@@ -542,7 +560,7 @@
     const s = U.save, sp = specOf();
     WB.snd.unlock(); WB.input.reset();
     const br = sel.mode === 'br', arenaList = availableArenas(), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
-    WB.startMatch({ arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId, seed: netOpts && netOpts.seed, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', netRole: netOpts && netOpts.role, netPeerId: netOpts && netOpts.peerId, netPlayerId: netOpts && netOpts.playerId, duration: netOpts && netOpts.duration || (br ? 240 : (s.duration || 240)) });
+    WB.startMatch({ arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId, seed: netOpts && netOpts.seed, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', netRole: netOpts && netOpts.role, netPeerId: netOpts && netOpts.peerId, netPlayerId: netOpts && netOpts.playerId, netLaunchId: netOpts && netOpts.launchId, duration: netOpts && netOpts.duration || (br ? 240 : (s.duration || 240)) });
     U.matchCfg = { arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();
   };
