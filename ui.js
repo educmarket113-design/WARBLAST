@@ -377,17 +377,17 @@
       '<div style="border-top:1px solid #34466d;margin:8px 0"></div>' +
       '<textarea id="wb-fn-join-in" placeholder="Sur le téléphone invité : coller le code d’invitation reçu" rows="3" style="width:100%;box-sizing:border-box;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:9px"></textarea>' +
       '<button id="wb-fn-join" style="padding:11px;border:0;border-radius:8px;background:#315b9a;color:white;font-weight:700">Rejoindre avec ce code</button>' +
-      '<div id="wb-fn-status" role="status" style="padding:10px;background:#091329;border-radius:8px;color:#d6e4ff;min-height:22px">En attente de connexion.</div>' +
+      '<button id="wb-fn-start" style="display:none;padding:12px;border:0;border-radius:9px;background:#bd3e35;color:white;font-weight:800">Lancer la partie</button>' +\n      '<div id="wb-fn-status" role="status" style="padding:10px;background:#091329;border-radius:8px;color:#d6e4ff;min-height:22px">En attente de connexion.</div>' +
       '<button id="wb-fn-close" style="width:100%;padding:11px;border:1px solid #63759d;border-radius:8px;background:transparent;color:white">Fermer</button></div></section>';
     document.body.appendChild(ov);
     const $ = id => ov.querySelector('#' + id), status = msg => { $('wb-fn-status').textContent = msg; };
-    let hostPeer = null;
+    let hostPeer = null, guestPeer = null, connected = false;
     $('wb-fn-host').onclick = async function () {
       try { hostPeer = 'ami-' + Math.random().toString(36).slice(2, 8); $('wb-fn-offer').value = await WB.net.createOffer(hostPeer); status('Invitation créée. Envoie ce code à ton ami.'); }
       catch (e) { status(e.message || 'Impossible de créer l’invitation.'); }
     };
     $('wb-fn-join').onclick = async function () {
-      try { const answer = await WB.net.acceptOffer('invite', $('wb-fn-join-in').value); $('wb-fn-offer').value = answer; status('Réponse créée. Renvoie ce code au joueur qui a créé la partie.'); }
+      try { const answer = await WB.net.acceptOffer('invite', $('wb-fn-join-in').value); guestPeer = 'invite'; $('wb-fn-offer').value = answer; status('Réponse créée. Renvoie ce code à l’hôte. Attends qu’il lance la partie.'); }
       catch (e) { status(e.message || 'Connexion impossible.'); }
     };
     $('wb-fn-accept-answer').onclick = async function () {
@@ -403,8 +403,8 @@
       try { await navigator.clipboard.writeText(value); status('Code copié.'); }
       catch (e) { $('wb-fn-offer').focus(); $('wb-fn-offer').select(); status('Sélectionne le code puis copie-le.'); }
     };
-    WB.net.onState = function (id, state) { status('Joueur ' + id + ' : ' + state); };
-    $('wb-fn-close').onclick = function () { WB.net.onState = null; ov.remove(); };
+    WB.net.onState = function (id, state) { connected = state === 'connected'; status('Joueur ' + id + ' : ' + state); if (hostPeer && connected) $('wb-fn-start').style.display = 'block'; };\n    WB.net.onMessage = function (id, msg) {\n      if (msg && msg.type === 'match-start' && msg.cfg) {\n        status('L’hôte lance la partie…');\n        const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: msg.peerId || 'invite' });\n        U.startGame(cfg);\n        WB.net.broadcast({ type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });\n        ov.remove();\n      }\n    };\n    $('wb-fn-start').onclick = function () {\n      if (!hostPeer || !connected) return status('Aucun ami connecté.');\n      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };\n      WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });\n      U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));\n      ov.remove();\n    };
+    $('wb-fn-close').onclick = function () { WB.net.onState = null; WB.net.onMessage = null; ov.remove(); };
   };
 
   screens.play = function (time) {
