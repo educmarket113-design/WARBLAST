@@ -38,6 +38,7 @@
         } else if (msg.type === 'welcome') G.netReady = true;
       };
       WB.net.onState = function (peerId, state) {
+        if (G.cfg.netRole === 'host' && (state === 'disconnected' || state === 'failed' || state === 'closed')) G.removeNetworkPlayer(peerId);
         if (state === 'connected' && G.cfg.netRole === 'guest' && !netHelloSent) {
           netHelloSent = true;
           WB.net.send(peerId, { type: 'hello', player: { name: cfg.name, spec: cfg.spec, level: cfg.playerLevel } });
@@ -90,6 +91,10 @@
       const pos = W.nearFloor(base.x, base.y, 3); f.x = pos.x; f.y = pos.y; f.st.invuln = 3.2;
       G.F.push(f); G.netPlayers[netId] = f; return f;
     };
+    G.removeNetworkPlayer = function (netId) {
+      const f = G.netPlayers[netId]; if (!f) return;
+      f.alive = false; G.F = G.F.filter(x => x !== f); delete G.netPlayers[netId];
+    };
     G.setNetworkInput = function (netId, input) {
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
@@ -123,8 +128,8 @@
       }
     };
     function applyNetState(f, p) {
-      f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
-      f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
+      f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
+      f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
       if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
     }
@@ -142,7 +147,7 @@
     }
     // mode Jouer entre amis : pas de sbires ni de boss, seuls les joueurs s'affrontent
     if (!cfg.friends && !mode.br && !mode.road) { for (let i = 0; i < 10; i++) addMinion(false); for (let i = 0; i < 2; i++) addMinion(true, i); }
-    for (const h of W.spiderHomes) G.spiders.push({ x: h.x, y: h.y, hx: h.x, hy: h.y, hp: 30, r: 16, alive: true, respawn: 0, biteCd: 0, tx: h.x, ty: h.y, wt: 0, t: Math.random() * 5, ang: 0 });
+    if (!cfg.friends) for (const h of W.spiderHomes) G.spiders.push({ x: h.x, y: h.y, hx: h.x, hy: h.y, hp: 30, r: 16, alive: true, respawn: 0, biteCd: 0, tx: h.x, ty: h.y, wt: 0, t: Math.random() * 5, ang: 0 });
     for (const f of G.F) if (f.team !== 'S' && G.score[f.team] == null) G.score[f.team] = 0;
 
     // ---- utilitaires ----
