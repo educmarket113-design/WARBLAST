@@ -90,8 +90,7 @@
     G.setNetworkInput = function (netId, input) {
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
-      if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
-      if (Number.isFinite(input.bombs)) f.bombs = clamp(input.bombs, 0, 10);
+      if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id] && (!f.slots[i] || f.slots[i].id !== s.id)) f.slots[i] = Object.assign({}, s); });
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
     };
     G.netAction = function (netId, action) {
@@ -707,7 +706,7 @@
         if (netTick <= 0) {
           netTick = 0.05;
           if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', players: G.netSnapshot() });
-          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, bombs: G.player.bombs, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) } });
+          else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) } });
         }
       }
       if (G.over) { for (const e of G.fxs) e.t += dt; return; }
