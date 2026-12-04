@@ -97,6 +97,9 @@
       const f = G.netPlayers[netId]; if (!f || !action || !f.alive) return false;
       if (action.type === 'bomb') return G.throwBomb(f, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
       if (action.type === 'slot' && Number.isInteger(action.index)) return !!G.useSlot(f, action.index, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
+      if (action.type === 'excl' && Number.isInteger(action.index) && WB.exCast) return !!WB.exCast(f, action.index);
+      if (action.type === 'fusion' && WB.castFusion) return !!WB.castFusion(f);
+      if (action.type === 'shield' && WB.shieldRelease) return !!WB.shieldRelease(f);
       return false;
     };
     G.applyNetworkSnapshot = function (players) {
