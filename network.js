@@ -4,7 +4,7 @@
   // L'invitation et la réponse SDP sont échangées manuellement entre les téléphones.
   const peers = new Map();
   const N = WB.net = {
-    onMessage: null, onState: null,
+    onMessage: null, onState: null, lastAcceptedPeerId: null,
     _pack: v => btoa(unescape(encodeURIComponent(JSON.stringify(v)))),
     _unpack: code => {
       try { return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }
@@ -55,6 +55,7 @@
     acceptOffer: async (id, code) => {
       const d = N._unpack(code); if (d.type !== 'offer') throw new Error('Ce code n’est pas une invitation.');
       id = d.peerId || id;
+      N.lastAcceptedPeerId = id;
       const e = N._new(id);
       await e.pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
       await e.pc.setLocalDescription(await e.pc.createAnswer());
