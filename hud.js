@@ -82,6 +82,7 @@
     if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'host-action', playerId: 'host', action: action });
     return false;
   }
+  U.netAction = netAction;
   function useSlot(f, i, aim) {
     if (netAction('slot', { index: i, aim: { x: aim.x, y: aim.y, m: aim.m } })) return true;
     return WB.G.useSlot(f, i, aim);
@@ -417,7 +418,7 @@
     // téléportation niveau 5 : onde finale à la demande
     if (f.tp && f.tp.L >= 5 && f.tp.used >= 1 && f.alive && !G.over) {
       const bw = 150, bh = 34, rx = A0.x - bw / 2, ry = A0.y - R - 14 - bh - ((f.level || 1) >= 7 ? 40 : 0);
-      btn(rx, ry, bw, bh, { label: 'ONDE FINALE', size: 14, style: 'gold', fn: function () { WB.tpWave(f); } });
+      btn(rx, ry, bw, bh, { label: 'ONDE FINALE', size: 14, style: 'gold', fn: function () { if (!netAction('tpWave') ) WB.tpWave(f); } });
     }
     // Électricité niveau 3 et plus : jauge de l'orbe et explosion électromagnétique manuelle
     if (WB.voltInfo && f.alive && !G.over) {
@@ -436,8 +437,8 @@
     // boutons de fusion (niveau 7 et plus)
     if ((f.level || 1) >= 7 && f.alive && !G.over) {
       const bw = 118, bh = 34, fx0 = A0.x - bw / 2, fy0 = A0.y - R - 14 - bh;
-      if (f.fusion) btn(fx0, fy0, bw, bh, { label: 'DÉFUSIONNER', size: 14, style: 'gray', fn: function () { WB.unfuse(f); } });
-      else if (WB.canFuse(f)) btn(fx0, fy0, bw, bh, { label: 'FUSIONNER', size: 15, style: 'gold', fn: function () { if (!WB.fuse(f)) U.showToast('Place au moins 2 capacités dans l\'analogue', '#ffd0a0'); } });
+      if (f.fusion) btn(fx0, fy0, bw, bh, { label: 'DÉFUSIONNER', size: 14, style: 'gray', fn: function () { if (!netAction('unfuse')) WB.unfuse(f); } });
+      else if (WB.canFuse(f)) btn(fx0, fy0, bw, bh, { label: 'FUSIONNER', size: 15, style: 'gold', fn: function () { if (!netAction('fuse') && !WB.fuse(f)) U.showToast('Place au moins 2 capacités dans l\'analogue', '#ffd0a0'); } });
       else if (f.loadout.filter(function (v) { return v != null; }).length < 2) { text('Fusion : 2 capacités minimum', A0.x, fy0 + 14, 12, 'rgba(255,233,168,.8)', 'center', 3); }
     }
     // capacité en cours de déplacement
