@@ -155,6 +155,7 @@
       f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
       f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
+      if (p.st && typeof p.st === 'object') f.st = Object.assign({}, p.st);
       if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
       if (Array.isArray(p.loadout)) f.loadout = p.loadout.slice(0, WB.chainMax(f.level || 1));
       if (Number.isFinite(p.fusionCd)) f.fusionCd = p.fusionCd;
@@ -194,7 +195,7 @@
       return { players: G.F.filter(f => f.kind === 'player').map(f => ({
         id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team,
         x: f.x, y: f.y, hp: f.hp, alive: f.alive, kills: f.kills, deaths: f.deaths,
-        mk: f.mk, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs,
+        mk: f.mk, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs, st: Object.assign({}, f.st || {}),
         slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null),
         loadout: Array.isArray(f.loadout) ? f.loadout.slice() : [],
         fusionIds: f.fusion ? f.fusion.ids.slice() : null, fusionBusy: !!(f.fusion && f.fusion.busy), fusionCd: f.fusionCd || 0,
