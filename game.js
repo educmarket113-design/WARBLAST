@@ -107,8 +107,10 @@
     };
 
     // ---- statuts, dégâts ----
-    G.status = function (t, name, dur) {
+    G.status = function (t, name, dur, ab) {
       if (!t.alive || (t.st.jump || t.ghost)) return;
+      // Les effets de contrôle suivent aussi les affinités : immunité à l'élément naturel, effet réduit si résistance.
+      if (ab && WB.specialDamageMultiplier) { const em = WB.specialDamageMultiplier(t, ab); if (em <= 0) return; dur *= Math.min(1.5, em); }
       if (t.res && WB.resCC) { dur = WB.resCC(t, name, dur); if (dur <= 0) return; } else if (t.kind === 'boss') dur *= 0.5;
       if (name === 'frozen') { t.vx = t.vy = 0; }
       t.st[name] = Math.max(t.st[name] || 0, dur);
