@@ -64,7 +64,7 @@ window.WB = window.WB || {};
       }
       if (e.slam) {
         const s = Math.min(CR.R, CR.speed * (e.t - CR.wind)); e.s = s;
-        for (const t of H.foes(f)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (!e.hit[t.id] && Math.abs(d - s) < CR.band + t.r * 0.4) { e.hit[t.id] = 1; H.hit(f, t, CR.dmg, e, 380, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1)); WB.exSlow(t, 1.4, 0.4); WB.exShards(G, t.x, t.y, 6, 300, { s: 13, up: 120 }); snd('gl_armorhit', 0.5); } }
+        for (const t of H.foes(f)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (!e.hit[t.id] && Math.abs(d - s) < CR.band + t.r * 0.4) { e.hit[t.id] = 1; H.hit(f, t, CR.dmg, e, 380, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1)); WB.exSlow(t, 1.4, 0.4, 'ice'); WB.exShards(G, t.x, t.y, 6, 300, { s: 13, up: 120 }); snd('gl_armorhit', 0.5); } }
         if (s < CR.R) { for (let i = 0; i < 2; i++) { const a = Math.random() * PI2; WB.exShards(G, e.x + Math.cos(a) * s, e.y + Math.sin(a) * s * 0.92, 1, 240, { s: 12, up: 200, dir: a, spread: 0.5 }); } }
       }
       return e.life <= 0;
@@ -122,7 +122,7 @@ window.WB = window.WB || {};
       if (!e.go) { e.x = f.x; e.y = f.y; converge(G, f.x, f.y, 3, 60); if (e.t >= BC.wind) { e.go = true; e.x0 = f.x; e.y0 = f.y; f.dash = { dx: e.dx, dy: e.dy, t: BC.dist / 1700, hit: new Set(), dmg: BC.dmg * e.mul }; snd('gl_blizz2', 0.8); } return false; }
       if (f.dash) {
         WB.exSnow(G, f.x - e.dx * 20, f.y - e.dy * 20, 3, 160, { dir: Math.atan2(-e.dy, -e.dx), spread: 0.7 }); if (Math.random() < 0.7) WB.exShards(G, f.x, f.y, 1, 120, { s: 12, g: 60, dir: Math.atan2(-e.dy, -e.dx), spread: 0.8 });
-        for (const id of f.dash.hit) if (!e.seen[id]) { e.seen[id] = 1; const t = G.F.find(q => q.id === id); if (t) { WB.exSlow(t, 1.6, 0.45); WB.exShards(G, t.x, t.y, 10, 380, { s: 14, up: 120 }); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 14, life: 0.5 }); G.shake(7); snd('gl_avahit', 0.7); } }
+        for (const id of f.dash.hit) if (!e.seen[id]) { e.seen[id] = 1; const t = G.F.find(q => q.id === id); if (t) { WB.exSlow(t, 1.6, 0.45, 'ice'); WB.exShards(G, t.x, t.y, 10, 380, { s: 14, up: 120 }); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 14, life: 0.5 }); G.shake(7); snd('gl_avahit', 0.7); } }
       } else if (!e.done) { e.done = true; const big = Object.keys(e.seen).length > 0; WB.exShards(G, f.x, f.y, big ? 16 : 10, 340, { s: 14, up: 100 }); G.fx('ring', f.x, f.y, { r: big ? 110 : 70, col: '#cdf6ff', life: 0.4, w: 6 }); snd('gl_slam', big ? 0.6 : 0.4); f.exPose = null; return true; }
       return false;
     },
@@ -166,7 +166,7 @@ window.WB = window.WB || {};
         let boom = e.t - o.t0 > OR.life || o.x < 40 || o.y < 40 || o.x > 6000 || o.y > 6000;
         for (const t of H.foes(f)) if (Math.hypot(t.x - o.x, t.y - o.y) < OR.r + t.r) boom = true;
         if (boom) {
-          o.dead = true; o.boom = e.t; for (const t of H.foes(f)) { const d = Math.hypot(t.x - o.x, t.y - o.y); if (d < OR.rad + t.r * 0.4) { H.hit(f, t, OR.dmg, e, 300, (t.x - o.x) / (d || 1), (t.y - o.y) / (d || 1)); WB.exSlow(t, 1.2, 0.35); } }
+          o.dead = true; o.boom = e.t; for (const t of H.foes(f)) { const d = Math.hypot(t.x - o.x, t.y - o.y); if (d < OR.rad + t.r * 0.4) { H.hit(f, t, OR.dmg, e, 300, (t.x - o.x) / (d || 1), (t.y - o.y) / (d || 1)); WB.exSlow(t, 1.2, 0.35, 'ice'); } }
           WB.exShards(G, o.x, o.y, 9, 330, { s: 12, up: 100 }); G.fx('burst', o.x, o.y, { col: '#bfeaff', n: 10, life: 0.4 }); snd('gl_orbhit', 0.55);
         }
       }
@@ -190,7 +190,7 @@ window.WB = window.WB || {};
   WB.EXK.cprison = {
     upd: function (e, dt, f, G) {
       e.life -= dt; const t = e.tgt;
-      if (!e.closed) { if (t && t.alive) { e.x = t.x; e.y = t.y; } if (e.t >= PR.mark) { e.closed = true; e.t1 = e.t; if (t && t.alive) { G.status(t, 'root', e.pdur); WB.exSlow(t, e.pdur, 0.5); } WB.exShards(G, e.x, e.y, 14, 330, { s: 14, up: 160 }); G.shake(6); snd('gl_prison', 0.8); G.fx('ring', e.x, e.y, { r: 90, col: '#cdf6ff', life: 0.4, w: 6 }); } }
+      if (!e.closed) { if (t && t.alive) { e.x = t.x; e.y = t.y; } if (e.t >= PR.mark) { e.closed = true; e.t1 = e.t; if (t && t.alive) { G.status(t, 'root', e.pdur, 'ice'); WB.exSlow(t, e.pdur, 0.5, 'ice'); } WB.exShards(G, e.x, e.y, 14, 330, { s: 14, up: 160 }); G.shake(6); snd('gl_prison', 0.8); G.fx('ring', e.x, e.y, { r: 90, col: '#cdf6ff', life: 0.4, w: 6 }); } }
       else if (!e.ended) { if (t && t.alive) { e.x = t.x; e.y = t.y; } const u = e.t - e.t1; if (u > e.pdur - 0.9 && !e.warnS) { e.warnS = true; snd('gl_crackle', 0.6); }
         if (u >= e.pdur || !(t && t.alive)) { e.ended = true; e.t2 = e.t; for (const q of H.foes(f)) { const d = Math.hypot(q.x - e.x, q.y - e.y); if (d < PR.rad + q.r * 0.4) H.hit(f, q, PR.dmg, e, 360, (q.x - e.x) / (d || 1), (q.y - e.y) / (d || 1)); } WB.exShards(G, e.x, e.y, 26, 430, { s: 16, up: 150 }); G.fx('burst', e.x, e.y, { col: '#e8f6ff', n: 18, life: 0.6 }); G.fx('ring', e.x, e.y, { r: PR.rad + 30, col: '#cdf6ff', life: 0.45, w: 8 }); G.shake(9); snd('gl_prisonend', 0.9); } }
       return e.life <= 0;
@@ -235,7 +235,7 @@ window.WB = window.WB || {};
         b.done = true; b.hitT = e.t; for (const t of H.foes(f)) { const d = Math.hypot(t.x - b.x, t.y - b.y); if (d < TE.rad + t.r * 0.4) H.hit(f, t, TE.dmg, e, 330, (t.x - b.x) / (d || 1), (t.y - b.y) / (d || 1)); }
         WB.exShards(G, b.x, b.y, 10, 380, { s: 14, up: 200 }); G.fx('burst', b.x, b.y, { col: '#e8f6ff', n: 12, life: 0.5 }); G.fx('ring', b.x, b.y, { r: TE.rad, col: '#cdf6ff', life: 0.3, w: 5 }); snd('gl_meteor', 0.45); if (e.craters.length < 40) e.craters.push({ x: b.x, y: b.y, until: e.t + TE.crater, seed: b.rot });
       }
-      if (e.t % 0.25 < dt) for (const cr of e.craters) if (e.t < cr.until) for (const t of H.foes(f)) if (Math.hypot(t.x - cr.x, t.y - cr.y) < TE.rad * 0.9) WB.exSlow(t, 0.5, 0.35);
+      if (e.t % 0.25 < dt) for (const cr of e.craters) if (e.t < cr.until) for (const t of H.foes(f)) if (Math.hypot(t.x - cr.x, t.y - cr.y) < TE.rad * 0.9) WB.exSlow(t, 0.5, 0.35, 'ice');
       return e.life <= 0;
     },
     ground: function (c, e, time) {

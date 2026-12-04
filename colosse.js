@@ -70,7 +70,7 @@ window.WB = window.WB || {};
       }
       if (e.slam) for (const s of e.spikes) {
         if (s.done || e.t < ER.wind + s.ring * ER.gap) continue; s.done = true; s.t0 = e.t;
-        for (const t of H.foes(f)) { const d = Math.hypot(t.x - s.x, t.y - s.y); if (d < 46 + t.r * 0.4 && !e.hit[t.id]) { e.hit[t.id] = 1; H.hit(f, t, ER.dmg, e, 330, (t.x - s.x) / (d || 1), (t.y - s.y) / (d || 1)); WB.exSlow(t, 1.2, 0.4); } }
+        for (const t of H.foes(f)) { const d = Math.hypot(t.x - s.x, t.y - s.y); if (d < 46 + t.r * 0.4 && !e.hit[t.id]) { e.hit[t.id] = 1; H.hit(f, t, ER.dmg, e, 330, (t.x - s.x) / (d || 1), (t.y - s.y) / (d || 1)); WB.exSlow(t, 1.2, 0.4, 'ice'); } }
         WB.exShards(G, s.x, s.y, 3, 260, { s: 12, up: 160 }); if (Math.random() < 0.35) snd('gl_spike', 0.35);
       }
       return e.life <= 0;
@@ -112,7 +112,7 @@ window.WB = window.WB || {};
         const s = Math.min(AV.len, AV.speed * (e.t - AV.wind)); e.s = s;
         for (const t of H.foes(f)) {
           const rx = t.x - e.x, ry = t.y - e.y, al = rx * e.dx + ry * e.dy, pp = -rx * e.dy + ry * e.dx;
-          if (!e.hit[t.id] && Math.abs(pp) < AV.width / 2 + t.r * 0.5 && al > s - 120 && al < s + 30) { e.hit[t.id] = 1; H.hit(f, t, AV.dmg, e, 560, e.dx, e.dy); WB.exSlow(t, 1.4, 0.5); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 12, life: 0.5 }); WB.exShards(G, t.x, t.y, 6, 320, { s: 14, up: 100 }); snd('gl_avahit', 0.6); }
+          if (!e.hit[t.id] && Math.abs(pp) < AV.width / 2 + t.r * 0.5 && al > s - 120 && al < s + 30) { e.hit[t.id] = 1; H.hit(f, t, AV.dmg, e, 560, e.dx, e.dy); WB.exSlow(t, 1.4, 0.5, 'ice'); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 12, life: 0.5 }); WB.exShards(G, t.x, t.y, 6, 320, { s: 14, up: 100 }); snd('gl_avahit', 0.6); }
         }
         if (s < AV.len) { const fx = e.x + e.dx * s, fy = e.y + e.dy * s; WB.exSnow(G, fx - e.dx * 40, fy - e.dy * 40, 6, 260, { dir: Math.atan2(-e.dy, -e.dx), spread: 1.2 }); if (Math.random() < 0.5) WB.exShards(G, fx + (Math.random() - 0.5) * AV.width, fy + (Math.random() - 0.5) * AV.width, 1, 200, { s: 14, up: 120, dir: Math.atan2(e.dy, e.dx), spread: 1.6 }); }
       }

@@ -81,7 +81,10 @@
     G.text = function (x, y, txt, col, size) { G.fx('text', x, y - 20, { txt: txt, col: col || '#fff', size: size || 15, life: 0.8 }); };
     G.enemiesIn = function (f, x, y, r) {
       const out = [];
-      for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; if (Math.hypot(t.x - x, t.y - y) <= r + t.r) out.push(t); }
+      // Les capacités de zone lancées depuis le personnage particulier utilisent son rayon d'influence étendu.
+      const fromSelf = f && f.special && Math.hypot(x - f.x, y - f.y) <= 2;
+      const effectiveR = fromSelf ? Math.max(r, f.specialAuraRange || r) : r;
+      for (const t of G.F) { if (!t.alive || t.team === f.team || (t.st.jump || t.ghost)) continue; if (Math.hypot(t.x - x, t.y - y) <= effectiveR + t.r) out.push(t); }
       return out;
     };
     // maisons : la pièce où se trouve un combattant (0 = dehors). Dedans et dehors ne se voient pas, ni ne se ciblent.
@@ -98,17 +101,28 @@
       return best;
     };
     G.autoAim = function (f, ab) {
-      const def = A[ab.id], R = def.range(ab.lvl), t = G.nearest(f, def.type === 'zone' ? R : R * 1.15);
+      const def = A[ab.id], R = def.range(ab.lvl), t = G.nearest(f, f.special ? Math.max(R * 1.15, f.specialAuraRange || 0) : (def.type === 'zone' ? R : R * 1.15));
       if (t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, m: clamp(d / R, 0.25, 1), target: t }; }
       const d0 = f.aimLast || f.face; return { x: d0.x, y: d0.y, m: 0.7 };
     };
 
     // ---- statuts, dégâts ----
-    G.status = function (t, name, dur) {
+    G.status = function (t, name, dur, ab) {
       if (!t.alive || (t.st.jump || t.ghost)) return;
+      // Les effets de contrôle suivent aussi les affinités : immunité à l'élément naturel, effet réduit si résistance.
+      if (ab && WB.specialDamageMultiplier) { const em = WB.specialDamageMultiplier(t, ab); if (em <= 0) return; dur *= Math.min(1.5, em); }
       if (t.res && WB.resCC) { dur = WB.resCC(t, name, dur); if (dur <= 0) return; } else if (t.kind === 'boss') dur *= 0.5;
       if (name === 'frozen') { t.vx = t.vy = 0; }
       t.st[name] = Math.max(t.st[name] || 0, dur);
+    };
+    // Ralentissement élémentaire : respecte les affinités et les résistances des personnages particuliers.
+    WB.exSlow = function (t, dur, amt, ab) {
+      if (!t || !t.alive) return;
+      if (ab && WB.specialDamageMultiplier) { const em = WB.specialDamageMultiplier(t, ab); if (em <= 0) return; dur *= Math.min(1.5, em); }
+      if (t.res && WB.resCC) { dur = WB.resCC(t, 'slowT', dur); if (dur <= 0) return; }
+      t.st.slowT = Math.max(t.st.slowT || 0, dur);
+      t.st.slowMax = Math.max(t.st.slowMax || 0, dur);
+      t.st.slowAmt = Math.max(t.st.slowAmt || 0, amt || 0);
     };
     G.knock = function (t, dx, dy, force) { if (!t.alive || (t.st.jump || t.ghost)) return; if (t.res) force *= t.res.knock; else if (t.kind === 'boss') force *= 0.5; t.kx += dx * force; t.ky += dy * force; };
     G.burn = function (t, total, dur, src, ab) { if (WB.shieldCovers && WB.shieldCovers(t, src)) return; if (t.dots.length > 4) t.dots.shift(); t.dots.push({ type: 'taper', total: total, dur: dur, left: dur, src: src, ab: ab, acc: 0 }); };
@@ -118,6 +132,9 @@
       if (src && src.dmgMul && src !== t) amt *= src.dmgMul;   // personnages particuliers : plus de dégâts
       if (G.srcOverride && src === G.srcOverride.from) { src = G.srcOverride.to; amt *= G.srcOverride.mul || 1; }
       if (!t.alive || amt <= 0) return;
+      // Affinités élémentaires des personnages particuliers : immunité, résistance ou faiblesse.
+      if (WB.specialDamageMultiplier) amt *= WB.specialDamageMultiplier(t, ab);
+      if (amt <= 0) return;
       if (t.st.shield > 0 || t.st.jump || t.st.invuln > 0) return;
       if (WB.shieldFilter && !opt.noShield) { amt = WB.shieldFilter(t, amt, src, ab, opt); if (amt <= 0) return; }
       if (t.exArmor && WB.exArmorHit) { amt = WB.exArmorHit(t, amt); if (amt <= 0) return; }

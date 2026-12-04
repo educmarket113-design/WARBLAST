@@ -6,19 +6,21 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2;
   WB.SPECIALS = [
-    { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpMul: 1.8, dmgMul: 1.25, size: 1.3 },
-    { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpMul: 3.0, dmgMul: 1.5, size: 1.45 },
-    { id: 'colosse', name: 'Le Colosse des Glaciers', tier: 'mini', level: 2, hint: 'Gardien du niveau 2 (zone 5 pas encore jouable : débloqué en avant-première)', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpMul: 2.5, dmgMul: 1.3, size: 1.5, sprite: 'colosse', preview: true },
-    { id: 'guerrierg', name: 'Le Guerrier du Givre', tier: 'mini', level: 2, hint: 'Gardien du niveau 2 (zone 4 pas encore jouable : débloqué en avant-première)', excl: ['cryo', 'lances', 'blizzcharge'], caps: [], hpMul: 2.2, dmgMul: 1.25, size: 1.5, sprite: 'guerrier', preview: true },
-    { id: 'blizzard', name: 'Le Maître des Tempêtes Polaires', tier: 'mini', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien (débloqué en avant-première)', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpMul: 2.1, dmgMul: 1.3, size: 1.5, sprite: 'maitre', preview: true },
-    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', level: 2, hint: 'Mini-boss du niveau 2 (débloqué en avant-première)', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpMul: 2.6, dmgMul: 1.4, size: 1.75, sprite: 'souverain', preview: true },
-    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', level: 2, hint: 'Niveau 2 : boss suprême (débloqué en avant-première)', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpMul: 3.6, dmgMul: 1.6, size: 2.5, sprite: 'boss', preview: true }
+    // Statistiques exprimées sur une base de conception : 1 point de PV = 3 PV en jeu.
+    // Les valeurs sont individuelles et progressent du niveau 1 au niveau 10.
+    { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 210, resistance: 0.32, dmgMul: 1.25, size: 1.3, auraRange: 420 },
+    { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 260, resistance: 0.42, dmgMul: 1.5, size: 1.45, auraRange: 520 },
+    { id: 'colosse', name: 'Le Colosse des Glaciers', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 5 pas encore jouable : débloqué en avant-première)', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 185, resistance: 0.28, dmgMul: 1.3, size: 1.5, sprite: 'colosse', preview: true, auraRange: 440 },
+    { id: 'guerrierg', name: 'Le Guerrier du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Gardien du niveau 2 (zone 4 pas encore jouable : débloqué en avant-première)', excl: ['cryo', 'lances', 'blizzcharge'], caps: [], hpBase: 170, resistance: 0.25, dmgMul: 1.25, size: 1.5, sprite: 'guerrier', preview: true, auraRange: 440 },
+    { id: 'blizzard', name: 'Le Maître des Tempêtes Polaires', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien (débloqué en avant-première)', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 175, resistance: 0.29, dmgMul: 1.3, size: 1.5, sprite: 'maitre', preview: true, auraRange: 460 },
+    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Mini-boss du niveau 2 (débloqué en avant-première)', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 220, resistance: 0.34, dmgMul: 1.4, size: 1.75, sprite: 'souverain', preview: true, auraRange: 480 },
+    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2 : boss suprême (débloqué en avant-première)', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 280, resistance: 0.44, dmgMul: 1.6, size: 2.5, sprite: 'boss', preview: true, auraRange: 560 }
   ];
   // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
   WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
   WB.specLevelDmg = lv => 1 + WB.SPEC_LEVEL.dmgPerLevel * ((lv || 1) - 1);
   WB.specLevelRech = lv => Math.max(WB.SPEC_LEVEL.minRech, 1 - WB.SPEC_LEVEL.rechPerLevel * ((lv || 1) - 1));
-  WB.TIER_NAME = { mini: 'Mini-boss / gardien : 3 capacités', boss: 'Boss suprême : 5 capacités' };
+  WB.TIER_NAME = { guardian: 'Gardien : 3 capacités', mini: 'Mini-boss : 3 capacités', boss: 'Boss suprême : 5 capacités' };
   WB.specCapNames = d => d.excl ? d.excl.map(WB.exName) : d.caps.map(c => WB.ABIL[c[0]].name);
   WB.specCapCount = d => d.excl ? d.excl.length : d.caps.length;
   WB.specialDef = id => WB.SPECIALS.find(s => s.id === id) || null;
@@ -26,11 +28,34 @@ window.WB = window.WB || {};
   // donne au combattant ses capacités propres : cases fixes, jamais remplacées par des ramassages
   WB.applySpecial = function (f, id) {
     const d = WB.specialDef(id); if (!d) return;
-    f.special = id; f.fixed = d.caps.map(c => c.slice()); f.slots = new Array(d.caps.length).fill(null);
+    f.special = id; f.specialElement = d.element || null; f.specialWeakness = d.weakness || null;
+    f.fixed = d.caps.map(c => c.slice()); f.slots = new Array(d.caps.length).fill(null);
     f.fixed.forEach((s, i) => { f.slots[i] = WB.newAbility(s[0], s[1]); });
-    if (d.excl) WB.exInit(f, d.excl);   // capacités exclusives : rangée propre, recharge propre
-    // plus résistants, plus puissants et visiblement plus grands qu'un personnage ordinaire (valeurs propres à chacun, à valider)
-    f.maxhp = Math.round(f.maxhp * d.hpMul); f.hp = f.maxhp; f.dmgMul = d.dmgMul * WB.specLevelDmg(f.level); f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
+    if (d.excl) WB.exInit(f, d.excl);
+    // Même niveau que le joueur, mais base de puissance propre à la catégorie et à chaque personnage.
+    // Conversion de la base de conception en PV du moteur : x3. Progression de +30 PV par niveau.
+    f.maxhp = Math.round((d.hpBase || (d.tier === 'boss' ? 250 : d.tier === 'mini' ? 200 : 160)) * 3 + 30 * ((f.level || 1) - 1));
+    f.hp = f.maxhp;
+    f.dmgMul = d.dmgMul * WB.specLevelDmg(f.level);
+    f.specialAuraRange = d.auraRange || (d.tier === 'boss' ? 520 : d.tier === 'mini' ? 460 : 420);
+    f.scale = d.size; f.r = Math.round(22 * (1 + (d.size - 1) * 0.6));
+    if (WB.resInit) WB.resInit(f, d.tier, d.element, d.weakness, d.resistance);
+  };
+  // Types élémentaires des capacités déjà présentes dans le moteur.
+  // Les capacités non élémentaires ne reçoivent aucun bonus ou malus élémentaire.
+  WB.ABILITY_ELEMENT = { ice: 'ice', fire: 'fire', bolt: 'lightning', hole: 'void', cryo: 'ice', lances: 'ice', blizzcharge: 'ice', orbes_p: 'ice', prison_c: 'ice', tempete: 'ice', epee0: 'ice', cercle0: 'ice', glacier0: 'ice', rayon0: 'ice', prisons0: 'ice', meteores0: 'ice', colere0: 'ice', cata0: 'ice', armure: 'ice', eruption: 'ice', avalanche: 'ice' };
+  WB.specialDefForFighter = function (f) {
+    if (!f) return null;
+    return WB.specialDef(f.special || (f.road && f.road.cls)) || null;
+  };
+  WB.specialDamageMultiplier = function (target, abilityId) {
+    const d = WB.specialDefForFighter(target);
+    if (!d) return 1;
+    const el = WB.ABILITY_ELEMENT[abilityId] || (WB.ABIL && WB.ABIL[abilityId] && WB.ABIL[abilityId].element);
+    if (!el) return 1;
+    if (el === d.element) return d.tier === 'boss' ? 0 : 0.10;
+    if (d.weakness && el === d.weakness) return d.tier === 'boss' ? 1.25 : d.tier === 'mini' ? 1.40 : 1.50;
+    return 1;
   };
   // dessin : le corps du boss (même modèle que dans le Road Game) à la taille d'un joueur
   WB.drawSpecial = function (c, spec, x, y, s, o) {

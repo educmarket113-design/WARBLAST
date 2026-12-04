@@ -27,11 +27,11 @@ window.WB = window.WB || {};
   WB.exName = id => DEF[id] ? DEF[id].name : id;
 
   function snd(n, v) { try { if (WB.snd && WB.snd.play) WB.snd.play(n, v == null ? 0.6 : v); } catch (e) { /* audio absent */ } }
-  function foes(f) { return WB.G.F.filter(t => t.alive && t.team !== f.team && !(t.st.jump || t.ghost)); }
+  function foes(f) { const R = f && f.special ? (f.specialAuraRange || 520) : Infinity; return WB.G.F.filter(t => t.alive && t.team !== f.team && !(t.st.jump || t.ghost) && (!f.special || Math.hypot(t.x - f.x, t.y - f.y) <= R + t.r)); }
   function nearestFoe(f, maxD) { let b = null, bd = maxD || 1e9; for (const t of foes(f)) { const d = dist(f, t); if (d < bd) { bd = d; b = t; } } return b; }
   function hit(f, t, amt, fx, knock, dx, dy) {
     if (!t.alive) return false; const G = WB.G;
-    G.damage(t, amt * (fx && fx.mul || 1), f, 'bolt');
+    G.damage(t, amt * (fx && fx.mul || 1), f, (fx && (fx.ab || fx.id)) || 'bolt');
     if (knock && t.alive) G.knock(t, dx, dy, knock);
     G.fx('burst', t.x, t.y, { col: '#bfeaff', n: 7, life: 0.35 }); return true;
   }
@@ -55,14 +55,17 @@ window.WB = window.WB || {};
     if (a.fresh || a.uses >= MAXC) { clearFx(f, a.id); a.uses = 0; a.cycle++; a.fresh = false; }   // nouveau cycle : les anciens effets disparaissent
     const mul = 1 + ex.boost; ex.boost = 0;
     const ctx = { mul: mul, cyc: a.cycle, use: a.uses };
-    aim = aim || WB.exAim(f);
+    aim = f.special ? WB.exAim(f) : (aim || WB.exAim(f));
     DEFS_CAST[a.id](f, aim, ctx);
     a.uses++; a.n--; a.gap = 0.35; { const T = DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.rech.push({ t: T, T: T }); }
     if (a.n <= 0) a.lock = true;
     f.castT = 0.4; f.aimLast = { x: aim.x, y: aim.y }; return true;
   };
   WB.exAim = function (f, range) {
-    const I = WB.input, t = nearestFoe(f, range || 520);
+    const I = WB.input, autoRange = range || (f.special && f.specialAuraRange) || 520;
+    const t = nearestFoe(f, autoRange);
+    // Un personnage particulier verrouille automatiquement la cible la plus proche dans son grand rayon.
+    if (f.special && t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, tx: t.x, ty: t.y, target: t, auto: true }; }
     if (I && I.aim && I.aim.active && I.aim.m > 0.08) return { x: I.aim.x, y: I.aim.y, tx: f.x + I.aim.x * 320, ty: f.y + I.aim.y * 320, target: t };
     if (t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, tx: t.x, ty: t.y, target: t }; }
     const d0 = f.aimLast || f.face || { x: 1, y: 0 }; return { x: d0.x, y: d0.y, tx: f.x + d0.x * 260, ty: f.y + d0.y * 260, target: null };
@@ -72,7 +75,7 @@ window.WB = window.WB || {};
   function add(e) { const G = WB.G; G.exfx = G.exfx || []; if (G.exfx.length > 160) G.exfx.shift(); e.t = 0; e.hit = e.hit || {}; G.exfx.push(e); return e; }
   function strike(f, x, y, r, dmg, fx, ab) { // éclair du ciel : dégâts de zone à l'impact
     const G = WB.G;
-    for (const t of foes(f)) if (Math.hypot(t.x - x, t.y - y) < r + t.r) hit(f, t, dmg, fx, 260, (t.x - x) / (Math.hypot(t.x - x, t.y - y) || 1), (t.y - y) / (Math.hypot(t.x - x, t.y - y) || 1));
+    for (const t of foes(f)) if (Math.hypot(t.x - x, t.y - y) < r + t.r) hit(f, t, dmg, Object.assign({}, fx || {}, { ab: ab || (fx && fx.ab) || 'bolt' }), 260, (t.x - x) / (Math.hypot(t.x - x, t.y - y) || 1), (t.y - y) / (Math.hypot(t.x - x, t.y - y) || 1));
     add({ k: 'bolt', x: x, y: y, life: 0.45, r: r, owner: f, ab: ab, seed: Math.random() * 99 });
     G.shake(4); G.fx('ring', x, y, { r: r, col: '#fff6b0', life: 0.45, w: 6 }); snd('ab_bolt', 0.5);
   }
