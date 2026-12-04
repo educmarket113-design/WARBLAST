@@ -433,14 +433,23 @@
       if (state === 'disconnected' || state === 'failed' || state === 'closed') connected.delete(id);
       refresh(); status(state === 'connected' ? 'Connexion établie avec un joueur.' : 'Joueur ' + id + ' : ' + state);
     };
+    let guestLaunching = false;
     WB.net.onMessage = function (id, msg) {
       if (msg && msg.type === 'full') { status('Le salon est complet. Maximum 10 joueurs.'); return; }
       if (msg && msg.type === 'match-start' && msg.cfg) {
+        if (guestLaunching) return;
+        guestLaunching = true;
         status('L’hôte lance la partie…');
         const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: id, playerId: id });
-        U.startGame(cfg);
-        WB.net.send(id, { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });
-        ov.remove();
+        try {
+          WB.net.send(id, { type: 'match-ack' });
+          U.startGame(cfg);
+          WB.net.send(id, { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });
+          ov.remove();
+        } catch (e) {
+          guestLaunching = false;
+          status('Impossible d’ouvrir la partie : ' + (e.message || 'erreur inconnue'));
+        }
       }
     };
     $('wb-fn-start').onclick = function () {
@@ -448,7 +457,17 @@
       if (!ids.length) return status('Aucun ami connecté.');
       const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;
       const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
-      ids.forEach(id => WB.net.send(id, { type: 'match-start', cfg: cfg }));
+      status('Envoi du lancement aux ' + ids.length + ' joueur(s)…');
+      ids.forEach(id => {
+        WB.net.send(id, { type: 'match-start', cfg: cfg });
+        let attempts = 0;
+        const retry = setInterval(function () {
+          attempts++;
+          if (attempts >= 12) { clearInterval(retry); return; }
+          if (!WB.net.connected().includes(id)) { clearInterval(retry); return; }
+          WB.net.send(id, { type: 'match-start', cfg: cfg });
+        }, 300);
+      });
       U.startGame(Object.assign({}, cfg, { role: 'host' }));
       ov.remove();
     };
