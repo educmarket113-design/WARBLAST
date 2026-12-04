@@ -84,7 +84,9 @@
   }
   U.netAction = netAction;
   function useSlot(f, i, aim) {
-    if (netAction('slot', { index: i, aim: { x: aim.x, y: aim.y, m: aim.m } })) return true;
+    const G = WB.G;
+    const targetId = aim && aim.target ? (aim.target === G.player ? (G.cfg.netRole === 'host' ? 'host' : G.cfg.netPlayerId) : (aim.target.netId || (aim.target === G.netPlayers.host ? 'host' : null))) : null;
+    if (netAction('slot', { index: i, aim: { x: aim.x, y: aim.y, m: aim.m, targetId: targetId } })) return true;
     return WB.G.useSlot(f, i, aim);
   }
   function castSlot(i) {
