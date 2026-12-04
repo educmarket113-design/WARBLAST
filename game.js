@@ -54,6 +54,38 @@
       if (mode.teams) { if (!teamBase[f.team]) teamBase[f.team] = W.spawns[f.team % W.spawns.length]; sp = W.nearFloor(teamBase[f.team].x, teamBase[f.team].y, 3); } else sp = W.spawns[i % W.spawns.length];
       f.x = sp.x; f.y = sp.y; f.st.invuln = 3.2;
     });
+    // Réseau local : les combattants distants sont des joueurs humains pilotés par paquets réseau.
+    G.netPlayers = {};
+    G.addNetworkPlayer = function (netId, data) {
+      if (!netId || G.netPlayers[netId]) return G.netPlayers[netId] || null;
+      const sp = data.spec || WB.randomSpec();
+      const f = mkFighter({ kind: 'player', name: data.name || 'Ami', spec: sp, team: data.team == null ? (G.player ? (G.player.team === 0 ? 1 : 0) : 1) : data.team, level: data.level || 1, maxhp: hpFor(data.level || 1), speed: 205 });
+      f.netId = netId; f.netRemote = true; f.netInput = { x: 0, y: 0, faceX: 1, faceY: 0 };
+      if (f.spec && f.spec.special) { try { WB.applySpecial(f, f.spec.special); } catch (e) {} }
+      const base = W.spawns[G.F.length % W.spawns.length] || W.randomFloor(0);
+      const pos = W.nearFloor(base.x, base.y, 3); f.x = pos.x; f.y = pos.y; f.st.invuln = 3.2;
+      G.F.push(f); G.netPlayers[netId] = f; return f;
+    };
+    G.setNetworkInput = function (netId, input) {
+      const f = G.netPlayers[netId]; if (!f || !input) return;
+      f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
+      if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
+    };
+    G.applyNetworkSnapshot = function (players) {
+      if (!Array.isArray(players)) return;
+      for (const p of players) {
+        if (!p || !p.id || (G.player && p.id === 'host')) continue;
+        let f = G.netPlayers[p.id];
+        if (!f) f = G.addNetworkPlayer(p.id, p);
+        if (!f) continue;
+        f.x = +p.x || f.x; f.y = +p.y || f.y; f.hp = clamp(+p.hp || 0, 0, f.maxhp);
+        f.alive = !!p.alive; f.name = p.name || f.name; f.face.x = +p.faceX || f.face.x; f.face.y = +p.faceY || f.face.y;
+      }
+    };
+    G.netSnapshot = function () {
+      return G.F.filter(f => f.kind === 'player' && f.alive).map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, x: f.x, y: f.y, hp: f.hp, alive: f.alive, faceX: f.face.x, faceY: f.face.y }));
+    };
+
     // sbires noirs
     const BOSS_SLOTS = [[['fire', 3], ['jump', 3], ['bolt', 3]], [['ice', 3], ['dash', 3], ['spider', 4]]];
     function addMinion(boss, k) {
@@ -459,10 +491,10 @@
 
     // ---- entrée du joueur ----
     function playerInput(f, dt) {
-      const inp = WB.input; let mx = inp.move.x, my = inp.move.y; const m = Math.hypot(mx, my);
+      const inp = WB.input; let mx = f.netRemote && f.netInput ? f.netInput.x : inp.move.x, my = f.netRemote && f.netInput ? f.netInput.y : inp.move.y; const m = Math.hypot(mx, my);
       if (m > 1) { mx /= m; my /= m; }
       f.want.x = mx; f.want.y = my;
-      if (inp.aim.active && inp.aim.m > 0.1) { f.face.x = inp.aim.x; f.face.y = inp.aim.y; f.aimLast = { x: inp.aim.x, y: inp.aim.y }; }
+      if (f.netRemote && f.netInput) { f.face.x = f.netInput.faceX; f.face.y = f.netInput.faceY; f.aimLast = { x: f.face.x, y: f.face.y }; }\n      else if (inp.aim.active && inp.aim.m > 0.1) { f.face.x = inp.aim.x; f.face.y = inp.aim.y; f.aimLast = { x: inp.aim.x, y: inp.aim.y }; }
       else if (m > 0.2) { f.face.x = mx / (m || 1); f.face.y = my / (m || 1); f.aimLast = { x: f.face.x, y: f.face.y }; }
     }
 
