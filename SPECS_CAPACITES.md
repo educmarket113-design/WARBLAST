@@ -624,3 +624,9 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Planches `guerrier_walk8.png`, `maitre_walk8.png` (144), `souverain_walk8.png` (168), `boss_walk8.png` (240) : même disposition que le Colosse (8 lignes E, SE, S, SW, W, NW, N, NE × 6 colonnes), générées par `walk8_all.py` avec une configuration par personnage (corps à jambes pour Guerrier et Souverain, robe flottante pour Maître et boss).
 - `WB.drawGarde` utilise `<clé>8` dès que la planche est chargée, pour tous les gardiens, le mini-boss et le boss.
 - Limites : des images touchent encore le bord du cadre (arme, ailes ou halo du boss, pointe de la lance), W/SW/NW sont des miroirs (arme dans l'autre main), robes sans jambes donc marche = flottement, aucune retouche SpriteForge, testé sur ordinateur seulement.
+
+## Réglage de la norme de taille entre catégories (2026-12-04)
+- Mesure en jeu de la hauteur visible (principal de base ≈ 51 px) : cibles ×1,5 gardiens, ×1,75 mini-boss, ×2,5 boss. Avant réglage, hors Colosse, les gardiens dépassaient la cible (cornes, ailes, couronne, halo) : Guerrier +12 %, Maître +16 %, Souverain +6 %, boss +15 %.
+- Correction : facteur `adj` par planche dans `WB.SHEETS` (guerrier 0,889 ; maître 0,863 ; souverain 0,94 ; boss 0,866), appliqué au dessin sans toucher aux planches, aux hitboxes ni aux capacités. Après réglage : Colosse 78 px, Guerrier 79, Maître 78, Souverain 90, boss 128 (rapports ≈ 1,53 / 1,55 / 1,53 / 1,76 / 2,5).
+- `WB.PX` remis à 0,625 (le fichier de travail contenait 0,5, valeur qui ne correspond pas à la norme).
+- Non modifié : rayon de collision `f.r = 22×(1+(size−1)×0,6)`, soit 29 / 32 / 42 pour 1,5 / 1,75 / 2,5, donc proportionnellement plus petit que l'apparence.

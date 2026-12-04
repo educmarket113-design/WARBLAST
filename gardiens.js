@@ -8,10 +8,10 @@ window.WB = window.WB || {};
   // Le personnage principal mesure environ 50 px à l'écran pour 80 px de hauteur visible : 1 px de sprite = 0,625 px à l'écran pour tout le monde.
   const SH = WB.SHEETS = {
     colosse: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, armor: 8, erupt: 11, aval: 15, hurt: 18 } },
-    guerrier: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, strike: 8, spears: 11, charge: 13, hurt: 15 } },
-    maitre: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, orbs: 8, prison: 11, storm: 13, hurt: 15 } },
-    souverain: { fw: 168, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
-    boss: { fw: 240, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
+    guerrier: { fw: 144, adj: 0.889, size: 1.5, FR: { idle: 0, walk: 4, strike: 8, spears: 11, charge: 13, hurt: 15 } },
+    maitre: { fw: 144, adj: 0.863, size: 1.5, FR: { idle: 0, walk: 4, orbs: 8, prison: 11, storm: 13, hurt: 15 } },
+    souverain: { fw: 168, adj: 0.94, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
+    boss: { fw: 240, adj: 0.866, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
   };
   WB.PX = 0.625;
   WB.gPose = function (f, tl) { let tot = 0; for (const s of tl) tot += s[1]; f.exPose = { tl: tl, t0: WB.G.t, tot: tot }; };
@@ -20,13 +20,13 @@ window.WB = window.WB || {};
     if (!WB.imgReady(key)) return false; const D = SH[key], FR = D.FR, FW = D.fw, pf = poseFrame(o.pose); let fr;
     if (o.dead || o.hurt) fr = FR.hurt; else if (pf >= 0) fr = pf; else if (o.moving) fr = FR.walk + (Math.floor((o.walk || 0) * 0.5) % 4 + 4) % 4; else fr = FR.idle + (Math.floor((o.t || 0) * 5) % 4);
     if (o.moving && !o.dead && !o.hurt && pf < 0 && WB.imgReady(key + '8')) {
-      const ang = Math.atan2(o.fy || 0, o.fx || 1), row = (Math.round(ang / (Math.PI / 4)) % 8 + 8) % 8, col = (Math.floor((o.walk || 0) * 0.55) % 6 + 6) % 6, k8 = WB.PX * s * ((o.scale || D.size) / D.size);
+      const ang = Math.atan2(o.fy || 0, o.fx || 1), row = (Math.round(ang / (Math.PI / 4)) % 8 + 8) % 8, col = (Math.floor((o.walk || 0) * 0.55) % 6 + 6) % 6, k8 = WB.PX * s * (D.adj || 1) * ((o.scale || D.size) / D.size);
       c.save(); c.translate(x, y + 0.7 * (o.hr || 28)); if (o.alpha != null) c.globalAlpha = o.alpha;
       c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, FW * 0.2 * k8, FW * 0.045 * k8, 0, 0, PI2); c.fill();
       c.scale(k8, k8); c.imageSmoothingEnabled = false;
       c.drawImage(WB.IMG[key + '8'], col * FW, row * FW, FW, FW, -FW / 2, -(FW - 6), FW, FW); c.restore(); return true;
     }
-    const dir = (o.fx || 0) >= 0 ? 1 : -1, k = WB.PX * s * ((o.scale || D.size) / D.size);
+    const dir = (o.fx || 0) >= 0 ? 1 : -1, k = WB.PX * s * (D.adj || 1) * ((o.scale || D.size) / D.size);
     c.save(); c.translate(x, y + 0.7 * (o.hr || 28)); if (o.alpha != null) c.globalAlpha = o.alpha;
     c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, FW * 0.2 * k, FW * 0.045 * k, 0, 0, PI2); c.fill();
     c.scale(dir * k, k); c.imageSmoothingEnabled = false;
