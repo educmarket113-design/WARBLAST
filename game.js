@@ -165,6 +165,7 @@
     };
     function applyNetState(f, p) {
       f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
+      if (Number.isFinite(p.team)) f.team = p.team; if (Number.isFinite(p.level)) f.level = p.level;
       f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
       if (p.st && typeof p.st === 'object') f.st = Object.assign({}, p.st);
