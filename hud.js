@@ -89,7 +89,7 @@
     if (f.excl) { if (!netAction('excl', { index: i })) WB.exCast(f, i); return; }
     if (!f.alive || i >= f.slots.length) return;
     const ab = f.slots[i]; if (!ab || (ab.id === 'summon' && !ab.form)) { WB.snd.play('hit'); return; }
-    if (ab.id === 'shield' && f.sh && f.sh.L >= 4) { if (!WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); return; }
+    if (ab.id === 'shield' && f.sh && f.sh.L >= 4) { if (!netAction('shield') && !WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); return; }
     const aim = curAim(f, ab);
     useSlot(f, i, aim);
   }
@@ -206,7 +206,7 @@
     if (f.fusion) { if (!WB.fusionReady(f)) { U.showToast((f.fusionCd || 0) > 0 ? 'Fusion en recharge : ' + Math.ceil(f.fusionCd) + ' s' : 'Fusion indisponible', '#ffd0a0'); return; } if (!netAction('fusion') && !WB.castFusion(f)) U.showToast('Aucun adversaire à portée', '#ffd0a0'); return; }
     const list = only != null ? [only] : f.loadout.filter(function (v) { return v != null; }); let fired = 0, noTarget = false;
     for (const i of list) {
-      const ab0 = f.slots[i]; if (ab0 && ab0.id === 'shield' && f.sh && f.sh.L >= 4) { if (WB.shieldRelease(f)) fired++; else U.showToast('Jauge d\'énergie vide', '#ffd0a0'); continue; }
+      const ab0 = f.slots[i]; if (ab0 && ab0.id === 'shield' && f.sh && f.sh.L >= 4) { if (netAction('shield') || WB.shieldRelease(f)) fired++; else U.showToast('Jauge d\'énergie vide', '#ffd0a0'); continue; }
       if (ab0 && ab0.id === 'tp' && f.tp) { if (!(ab0.gap > 0)) { if (G.useSlot(f, i, G.autoAim(f, ab0))) fired++; } continue; }
       const ab = f.slots[i]; if (!ab || ab.cd > 0 || ab.gap > 0 || (ab.n != null && ab.n <= 0) || (ab.id === 'summon' && !ab.form)) continue;
       let au = G.autoAim(f, ab); if (ab.id === 'tp' && ab.lvl === 1) au = { x: f.face.x, y: f.face.y, m: 1 }; if (!au.target && !NOTARGET_OK[ab.id] && !(ab.id === 'ice' && ab.lvl >= 5) && !(ab.id === 'wall' && ab.lvl >= 5) && !(ab.id === 'spider' && (ab.lvl >= 5 || f.mount)) && !(ab.id === 'tp' && ab.lvl !== 2) && !(ab.id === 'bolt' && ab.lvl === 3)) { noTarget = true; continue; }
