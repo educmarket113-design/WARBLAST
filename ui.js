@@ -416,7 +416,8 @@
     };
     $('wb-fn-start').onclick = function () {
       if (!hostPeer || !connected) return status('Aucun ami connecté.');
-      const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;\n      const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
+      const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;
+      const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
       WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });
       U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));
       ov.remove();
