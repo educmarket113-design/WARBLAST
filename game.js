@@ -34,7 +34,7 @@
           } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
           else if (msg.type === 'action') G.netAction(peerId, msg.action);
         } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
-          G.applyNetworkSnapshot(msg.players || []);
+          G.applyNetworkSnapshot(msg.state || { players: msg.players || [] });
         } else if (msg.type === 'welcome') G.netReady = true;
       };
       WB.net.onState = function (peerId, state) {
@@ -103,7 +103,14 @@
       return false;
     };
     G.applyNetworkSnapshot = function (players) {
-      if (!Array.isArray(players)) return;
+      const packet = Array.isArray(players) ? { players: players } : players;
+      if (!packet || !Array.isArray(packet.players)) return;
+      if (Number.isFinite(packet.t)) G.t = packet.t;
+      if (Number.isFinite(packet.timeLeft)) G.timeLeft = packet.timeLeft;
+      if (packet.score) G.score = packet.score;
+      if (packet.started) { G.started = true; G.countdown = 0; }
+      if (packet.over && !G.over) { G.over = true; G.results = packet.results || G.results; }
+      players = packet.players;
       for (const p of players) {
         if (!p || !p.id || p.id === 'host') { if (p && p.id === 'host' && G.player && G.cfg.netRole === 'guest') { const ownHost = G.netPlayers.host || G.addNetworkPlayer('host', p); if (ownHost) applyNetState(ownHost, p); } continue; }
         let f = p.id === G.cfg.netPlayerId ? G.player : G.netPlayers[p.id];
@@ -114,12 +121,12 @@
     };
     function applyNetState(f, p) {
       f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
-      f.alive = !!p.alive; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
+      f.alive = !!p.alive; if (Number.isFinite(p.kills)) f.kills = p.kills; if (Number.isFinite(p.deaths)) f.deaths = p.deaths; if (Number.isFinite(p.mk)) f.mk = p.mk; if (Number.isFinite(p.respawnT)) f.respawnT = p.respawnT; if (Number.isFinite(p.maxhp)) f.maxhp = p.maxhp; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
       if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
       if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
     }
     G.netSnapshot = function () {
-      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y }));
+      return { players: G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, kills: f.kills, deaths: f.deaths, mk: f.mk, respawnT: f.respawnT, maxhp: f.maxhp, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y })), t: G.t, timeLeft: G.timeLeft, score: G.score, started: G.started, over: G.over, results: G.results };
     };
 
     // sbires noirs
@@ -708,7 +715,7 @@
         netTick -= dt;
         if (netTick <= 0) {
           netTick = 0.05;
-          if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', players: G.netSnapshot() });
+          if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', state: G.netSnapshot() });
           else if (G.cfg.netRole === 'guest' && G.player) WB.net.send(G.cfg.netPeerId || 'invite', { type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) } });
         }
       }
