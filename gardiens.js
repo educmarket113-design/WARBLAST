@@ -19,6 +19,13 @@ window.WB = window.WB || {};
   WB.drawGarde = function (c, x, y, s, o, key) {
     if (!WB.imgReady(key)) return false; const D = SH[key], FR = D.FR, FW = D.fw, pf = poseFrame(o.pose); let fr;
     if (o.dead || o.hurt) fr = FR.hurt; else if (pf >= 0) fr = pf; else if (o.moving) fr = FR.walk + (Math.floor((o.walk || 0) * 0.5) % 4 + 4) % 4; else fr = FR.idle + (Math.floor((o.t || 0) * 5) % 4);
+    if (o.moving && !o.dead && !o.hurt && pf < 0 && WB.imgReady(key + '8')) {
+      const ang = Math.atan2(o.fy || 0, o.fx || 1), row = (Math.round(ang / (Math.PI / 4)) % 8 + 8) % 8, col = (Math.floor((o.walk || 0) * 0.55) % 6 + 6) % 6, k8 = WB.PX * s * ((o.scale || D.size) / D.size);
+      c.save(); c.translate(x, y + 0.7 * (o.hr || 28)); if (o.alpha != null) c.globalAlpha = o.alpha;
+      c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, FW * 0.2 * k8, FW * 0.045 * k8, 0, 0, PI2); c.fill();
+      c.scale(k8, k8); c.imageSmoothingEnabled = false;
+      c.drawImage(WB.IMG[key + '8'], col * FW, row * FW, FW, FW, -FW / 2, -(FW - 6), FW, FW); c.restore(); return true;
+    }
     const dir = (o.fx || 0) >= 0 ? 1 : -1, k = WB.PX * s * ((o.scale || D.size) / D.size);
     c.save(); c.translate(x, y + 0.7 * (o.hr || 28)); if (o.alpha != null) c.globalAlpha = o.alpha;
     c.fillStyle = 'rgba(8,16,40,.34)'; c.beginPath(); c.ellipse(0, 0, FW * 0.2 * k, FW * 0.045 * k, 0, 0, PI2); c.fill();

@@ -613,3 +613,9 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Cataclysme : pics géants en 8 rayons (on passe entre les rayons), puis explosion avec une zone sûre de 130 px autour du boss (cercle vert).
 - Limites connues : quelques poses d'attaque touchent le bord du cadre (arme qui dépasse), le halo du boss est rogné de quelques pixels sur 2 images ; la tempête et la colère du blizzard voilent aussi l'interface (superposition d'écran).
 - Les gardiens électriques (Destructeur de Foudre, Souverain de l'Orage) restent dessinés avec le corps rond d'origine : à refaire pour respecter la norme.
+
+## Marche en 8 directions du Colosse (2026-12-04, test)
+- Planche `img/colosse_walk8.png` : 8 lignes (E, SE, S, SW, W, NW, N, NE) × 6 colonnes, cadre 144×144, même échelle que la norme (0,625 px d'écran par pixel de sprite).
+- Générée par script (`walk8.py` : corps en 3D simplifiée projeté selon l'angle, ordre de profondeur des pièces) ; les directions W, SW, NW sont le miroir de E, SE, NE (l'arme passe donc dans la main gauche de ces vues).
+- Branchement : `WB.drawGarde` choisit la ligne selon l'angle de `o.fx/o.fy` et la colonne selon `o.walk` quand le personnage se déplace sans pose d'attaque ni coup reçu ; sinon les anciennes images restent utilisées.
+- Limites : quelques images touchent le bord gauche ou droit du cadre (arme tendue), jambes peu lisibles sous la jupe en vue de dos, pas de retouche SpriteForge faite, autres personnages pas encore concernés.
