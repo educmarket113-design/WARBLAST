@@ -619,3 +619,8 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Générée par script (`walk8.py` : corps en 3D simplifiée projeté selon l'angle, ordre de profondeur des pièces) ; les directions W, SW, NW sont le miroir de E, SE, NE (l'arme passe donc dans la main gauche de ces vues).
 - Branchement : `WB.drawGarde` choisit la ligne selon l'angle de `o.fx/o.fy` et la colonne selon `o.walk` quand le personnage se déplace sans pose d'attaque ni coup reçu ; sinon les anciennes images restent utilisées.
 - Limites : quelques images touchent le bord gauche ou droit du cadre (arme tendue), jambes peu lisibles sous la jupe en vue de dos, pas de retouche SpriteForge faite, autres personnages pas encore concernés.
+
+## Marche en 8 directions étendue (2026-12-04)
+- Planches `guerrier_walk8.png`, `maitre_walk8.png` (144), `souverain_walk8.png` (168), `boss_walk8.png` (240) : même disposition que le Colosse (8 lignes E, SE, S, SW, W, NW, N, NE × 6 colonnes), générées par `walk8_all.py` avec une configuration par personnage (corps à jambes pour Guerrier et Souverain, robe flottante pour Maître et boss).
+- `WB.drawGarde` utilise `<clé>8` dès que la planche est chargée, pour tous les gardiens, le mini-boss et le boss.
+- Limites : des images touchent encore le bord du cadre (arme, ailes ou halo du boss, pointe de la lance), W/SW/NW sont des miroirs (arme dans l'autre main), robes sans jambes donc marche = flottement, aucune retouche SpriteForge, testé sur ordinateur seulement.
