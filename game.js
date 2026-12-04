@@ -47,6 +47,9 @@
             const targetReady = playerId === G.cfg.netPlayerId ? !!G.player : !!G.netPlayers[playerId];
             if (targetReady) G.netAction(playerId, msg.action);
             else G.pendingNetActions.push(msg);
+          } else if (msg.type === 'match-start' && msg.cfg && msg.cfg.launchId === G.cfg.netLaunchId) {
+            WB.net.send(peerId, { type: 'hello', player: { name: G.cfg.name, spec: G.cfg.spec, level: G.cfg.playerLevel } });
+            WB.net.send(peerId, { type: 'match-ready', launchId: G.cfg.netLaunchId });
           } else if (msg.type === 'match-confirm' && msg.launchId === G.cfg.netLaunchId) G.netReady = true;
           else if (msg.type === 'welcome') G.netReady = true;
         }
