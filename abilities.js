@@ -14,7 +14,7 @@
       const g = G(), L = ab.lvl, r = A.ice.range(L);
       g.fx('ring', f.x, f.y, { r: r, col: '#bff0ff', life: 0.55, w: 8 });
       g.fx('snow', f.x, f.y, { r: r, life: 0.7 });
-      for (const t of g.enemiesIn(f, f.x, f.y, r)) { g.damage(t, 14 + 6 * L, f, 'ice'); g.status(t, 'frozen', 1.2 + 0.35 * L); }
+      for (const t of g.enemiesIn(f, f.x, f.y, r)) { g.damage(t, 14 + 6 * L, f, 'ice'); g.status(t, 'frozen', 1.2 + 0.35 * L, 'ice'); }
       g.sfx('ice');
     },
     ai: { max: L => 150 + 20 * L - 20, min: 0 }
@@ -264,10 +264,10 @@
         if (tg && tg.alive) { sx = tg.x; sy = tg.y; }
         g.fx('bolt', sx, sy, { life: 0.35 }); g.shake(6); g.sfx('zap');
         const hits = [];
-        for (const t of g.enemiesIn(f, sx, sy, 56)) { hits.push(t); g.damage(t, 30 + 8 * L, f, 'bolt'); g.status(t, 'silence', 1.5 + 0.3 * L); }
+        for (const t of g.enemiesIn(f, sx, sy, 56)) { hits.push(t); g.damage(t, 30 + 8 * L, f, 'bolt'); g.status(t, 'silence', 1.5 + 0.3 * L, 'bolt'); }
         if (L >= 3 && hits.length) {
           const nmax = L >= 5 ? 2 : 1; let c = 0;
-          for (const t of g.enemiesIn(f, sx, sy, 190)) { if (hits.includes(t) || c >= nmax) continue; c++; g.fx('chain', sx, sy, { x2: t.x, y2: t.y, life: 0.3 }); g.damage(t, 15 + 4 * L, f, 'bolt'); g.status(t, 'silence', 1); }
+          for (const t of g.enemiesIn(f, sx, sy, 190)) { if (hits.includes(t) || c >= nmax) continue; c++; g.fx('chain', sx, sy, { x2: t.x, y2: t.y, life: 0.3 }); g.damage(t, 15 + 4 * L, f, 'bolt'); g.status(t, 'silence', 1, 'bolt'); }
         }
         const strike = function (x, y, dmg) { if (!f.alive) return; g.fx('bolt', x, y, { life: 0.3 }); g.shake(3); g.sfx('zap'); for (const t of g.enemiesIn(f, x, y, 56)) { g.damage(t, dmg, f, 'bolt'); g.status(t, 'silence', 1); } };
         if (L >= 4) g.later(0.45, function () { strike(sx, sy, 20 + 6 * L); });
@@ -315,7 +315,7 @@
       else { const px = f.x + aim.x * R * Math.max(aim.m, 0.4), py = f.y + aim.y * R * Math.max(aim.m, 0.4); tg = g.enemiesIn(f, f.x, f.y, R).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py)).slice(0, L); }
       if (!tg.length) return false;
       if (L >= 5) g.fx('ring', f.x, f.y, { r: 300, col: '#cfd6e8', life: 0.6, w: 8 });
-      for (const t of tg) { g.status(t, 'silence', 3 + 0.7 * L); t.st.shield = 0; if (WB.shieldBreak) WB.shieldBreak(t); t.st.invis = 0; g.fx('cancel', t.x, t.y, { life: 0.7 }); g.fx('chain', f.x, f.y, { x2: t.x, y2: t.y, life: 0.25 }); }
+      for (const t of tg) { g.status(t, 'silence', 3 + 0.7 * L, 'cancel'); t.st.shield = 0; if (WB.shieldBreak) WB.shieldBreak(t); t.st.invis = 0; g.fx('cancel', t.x, t.y, { life: 0.7 }); g.fx('chain', f.x, f.y, { x2: t.x, y2: t.y, life: 0.25 }); }
       g.sfx('zap0');
     },
     ai: { max: L => 330, min: 0, cond: (f, ab, t) => !!t && t.slots.some(Boolean) && !(t.st.silence > 0) }
