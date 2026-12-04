@@ -377,7 +377,8 @@
       '<div style="border-top:1px solid #34466d;margin:8px 0"></div>' +
       '<textarea id="wb-fn-join-in" placeholder="Sur le téléphone invité : coller le code d’invitation reçu" rows="3" style="width:100%;box-sizing:border-box;background:#080f23;color:#fff;border:1px solid #526b9f;border-radius:8px;padding:9px"></textarea>' +
       '<button id="wb-fn-join" style="padding:11px;border:0;border-radius:8px;background:#315b9a;color:white;font-weight:700">Rejoindre avec ce code</button>' +
-      '<button id="wb-fn-start" style="display:none;padding:12px;border:0;border-radius:9px;background:#bd3e35;color:white;font-weight:800">Lancer la partie</button>' +\n      '<div id="wb-fn-status" role="status" style="padding:10px;background:#091329;border-radius:8px;color:#d6e4ff;min-height:22px">En attente de connexion.</div>' +
+      '<button id="wb-fn-start" style="display:none;padding:12px;border:0;border-radius:9px;background:#bd3e35;color:white;font-weight:800">Lancer la partie</button>' +
+      '<div id="wb-fn-status" role="status" style="padding:10px;background:#091329;border-radius:8px;color:#d6e4ff;min-height:22px">En attente de connexion.</div>' +
       '<button id="wb-fn-close" style="width:100%;padding:11px;border:1px solid #63759d;border-radius:8px;background:transparent;color:white">Fermer</button></div></section>';
     document.body.appendChild(ov);
     const $ = id => ov.querySelector('#' + id), status = msg => { $('wb-fn-status').textContent = msg; };
@@ -405,10 +406,21 @@
     };
     WB.net.onState = function (id, state) { connected = state === 'connected'; status('Joueur ' + id + ' : ' + state); if (hostPeer && connected) $('wb-fn-start').style.display = 'block'; };
     WB.net.onMessage = function (id, msg) {
-      if (msg && msg.type === 'match-start' && msg.cfg) {\n        status('L’hôte lance la partie…');\n        const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: 'invite', playerId: msg.peerId || 'host' });\n        U.startGame(cfg);\n        WB.net.send('invite', { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });\n        ov.remove();
+      if (msg && msg.type === 'match-start' && msg.cfg) {
+        status('L’hôte lance la partie…');
+        const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: 'invite', playerId: msg.peerId || 'host' });
+        U.startGame(cfg);
+        WB.net.send('invite', { type: 'hello', player: { name: U.save.name, spec: specOf(), level: charLv(specOf().char) } });
+        ov.remove();
       }
     };
-    $('wb-fn-start').onclick = function () {\n      if (!hostPeer || !connected) return status('Aucun ami connecté.');\n      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };\n      WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });\n      U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));\n      ov.remove();\n    };
+    $('wb-fn-start').onclick = function () {
+      if (!hostPeer || !connected) return status('Aucun ami connecté.');
+      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
+      WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });
+      U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));
+      ov.remove();
+    };
     $('wb-fn-close').onclick = function () { WB.net.onState = null; WB.net.onMessage = null; ov.remove(); };
   };
 
