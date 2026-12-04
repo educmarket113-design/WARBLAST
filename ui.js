@@ -434,6 +434,7 @@
       refresh(); status('Joueur ' + id + ' : ' + state);
     };
     WB.net.onMessage = function (id, msg) {
+      if (msg && msg.type === 'full') { status('Le salon est complet. Maximum 10 joueurs.'); return; }
       if (msg && msg.type === 'match-start' && msg.cfg) {
         status('L’hôte lance la partie…');
         const cfg = Object.assign({}, msg.cfg, { role: 'guest', peerId: id, playerId: id });
