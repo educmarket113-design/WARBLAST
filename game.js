@@ -514,7 +514,8 @@
       const inp = WB.input; let mx = f.netRemote && f.netInput ? f.netInput.x : inp.move.x, my = f.netRemote && f.netInput ? f.netInput.y : inp.move.y; const m = Math.hypot(mx, my);
       if (m > 1) { mx /= m; my /= m; }
       f.want.x = mx; f.want.y = my;
-      if (f.netRemote && f.netInput) { f.face.x = f.netInput.faceX; f.face.y = f.netInput.faceY; f.aimLast = { x: f.face.x, y: f.face.y }; }\n      else if (inp.aim.active && inp.aim.m > 0.1) { f.face.x = inp.aim.x; f.face.y = inp.aim.y; f.aimLast = { x: inp.aim.x, y: inp.aim.y }; }
+      if (f.netRemote && f.netInput) { f.face.x = f.netInput.faceX; f.face.y = f.netInput.faceY; f.aimLast = { x: f.face.x, y: f.face.y }; }
+      else if (inp.aim.active && inp.aim.m > 0.1) { f.face.x = inp.aim.x; f.face.y = inp.aim.y; f.aimLast = { x: inp.aim.x, y: inp.aim.y }; }
       else if (m > 0.2) { f.face.x = mx / (m || 1); f.face.y = my / (m || 1); f.aimLast = { x: f.face.x, y: f.face.y }; }
     }
 
