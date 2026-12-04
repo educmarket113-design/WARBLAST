@@ -27,11 +27,11 @@ window.WB = window.WB || {};
   WB.exName = id => DEF[id] ? DEF[id].name : id;
 
   function snd(n, v) { try { if (WB.snd && WB.snd.play) WB.snd.play(n, v == null ? 0.6 : v); } catch (e) { /* audio absent */ } }
-  function foes(f) { return WB.G.F.filter(t => t.alive && t.team !== f.team && !(t.st.jump || t.ghost)); }
+  function foes(f) { const R = f && f.special ? (f.specialAuraRange || 520) : Infinity; return WB.G.F.filter(t => t.alive && t.team !== f.team && !(t.st.jump || t.ghost) && (!f.special || Math.hypot(t.x - f.x, t.y - f.y) <= R + t.r)); }
   function nearestFoe(f, maxD) { let b = null, bd = maxD || 1e9; for (const t of foes(f)) { const d = dist(f, t); if (d < bd) { bd = d; b = t; } } return b; }
   function hit(f, t, amt, fx, knock, dx, dy) {
     if (!t.alive) return false; const G = WB.G;
-    G.damage(t, amt * (fx && fx.mul || 1), f, 'bolt');
+    G.damage(t, amt * (fx && fx.mul || 1), f, (fx && (fx.ab || fx.id)) || 'bolt');
     if (knock && t.alive) G.knock(t, dx, dy, knock);
     G.fx('burst', t.x, t.y, { col: '#bfeaff', n: 7, life: 0.35 }); return true;
   }
@@ -75,7 +75,7 @@ window.WB = window.WB || {};
   function add(e) { const G = WB.G; G.exfx = G.exfx || []; if (G.exfx.length > 160) G.exfx.shift(); e.t = 0; e.hit = e.hit || {}; G.exfx.push(e); return e; }
   function strike(f, x, y, r, dmg, fx, ab) { // éclair du ciel : dégâts de zone à l'impact
     const G = WB.G;
-    for (const t of foes(f)) if (Math.hypot(t.x - x, t.y - y) < r + t.r) hit(f, t, dmg, fx, 260, (t.x - x) / (Math.hypot(t.x - x, t.y - y) || 1), (t.y - y) / (Math.hypot(t.x - x, t.y - y) || 1));
+    for (const t of foes(f)) if (Math.hypot(t.x - x, t.y - y) < r + t.r) hit(f, t, dmg, Object.assign({}, fx || {}, { ab: ab || (fx && fx.ab) || 'bolt' }), 260, (t.x - x) / (Math.hypot(t.x - x, t.y - y) || 1), (t.y - y) / (Math.hypot(t.x - x, t.y - y) || 1));
     add({ k: 'bolt', x: x, y: y, life: 0.45, r: r, owner: f, ab: ab, seed: Math.random() * 99 });
     G.shake(4); G.fx('ring', x, y, { r: r, col: '#fff6b0', life: 0.45, w: 6 }); snd('ab_bolt', 0.5);
   }
