@@ -9,7 +9,12 @@
     appId: "1:130454787560:web:a2d96461607e481202005d"
   };
 
-  const A = WB.auth = { user: null, db: null, auth: null, ready: false };
+  const A = WB.auth = { user: null, db: null, auth: null, ready: false, localGuest: false };
+  A.continueOffline = function () {
+    A.localGuest = true;
+    if (overlay) { overlay.remove(); overlay = null; }
+    if (gateResolve) { const done = gateResolve; gateResolve = null; done(null); }
+  };
   let gateResolve = null, gatePromise = null, saveTimer = null;
   let overlay = null;
 
@@ -31,11 +36,13 @@
       '<button id="wb-auth-toggle" style="width:100%;margin-top:9px;padding:11px;border:1px solid #63759d;border-radius:10px;background:transparent;color:#e4ebff;font-size:14px">Créer un nouveau compte</button>' +
       '<div style="display:flex;align-items:center;gap:10px;color:#8291b5;font-size:12px;margin:16px 0"><span style="height:1px;background:#3a496b;flex:1"></span>OU<span style="height:1px;background:#3a496b;flex:1"></span></div>' +
       '<button id="wb-auth-google" style="width:100%;padding:13px;border:1px solid #aab8d5;border-radius:10px;background:#fff;color:#202536;font-size:15px;font-weight:700">Continuer avec Google</button>' +
+      '<button id="wb-auth-offline" style="width:100%;margin-top:10px;padding:12px;border:1px solid #6d83b4;border-radius:10px;background:#17264a;color:#fff;font-size:14px;font-weight:700">Jouer hors ligne sur cet appareil</button>' +
       '<button id="wb-auth-reset" style="display:block;margin:13px auto 0;border:0;background:none;color:#b9c9ef;text-decoration:underline;font-size:13px">Mot de passe oublié ?</button>' +
       '<p style="font-size:11px;color:#8998b9;line-height:1.45;text-align:center;margin:17px 0 0">Ta progression existante sera récupérée lors de la première connexion sur ce compte.</p>' +
       '</section>';
     document.body.appendChild(overlay);
     const $ = id => overlay.querySelector('#' + id);
+    $('wb-auth-offline').addEventListener('click', function () { A.continueOffline(); });
     let registering = false, busy = false;
     function error(message) { const el = $('wb-auth-error'); el.textContent = message; el.style.display = 'block'; }
     function clearError() { $('wb-auth-error').style.display = 'none'; }
@@ -107,6 +114,7 @@
         A.auth.onAuthStateChanged(function (user) {
           A.user = user || null;
           if (user && gateResolve) {
+            A.localGuest = false;
             A.ready = true;
             if (overlay) { overlay.remove(); overlay = null; }
             const done = gateResolve; gateResolve = null; done(user);
@@ -117,9 +125,10 @@
         overlay = document.createElement('div');
         overlay.id = 'wb-auth-init-error';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;background:#080d20;color:#fff;font:16px system-ui;text-align:center';
-        overlay.innerHTML = '<section style="width:min(100%,430px);padding:25px;box-sizing:border-box;background:#111a35;border:1px solid #52699d;border-radius:18px"><h2 style="color:#f6c94a">WARBLAST</h2><p>Le service de connexion ne démarre pas. Vérifie ta connexion Internet et les réglages Firebase, puis réessaie.</p><button id="wb-auth-init-retry" style="padding:13px 24px;border:0;border-radius:9px;background:#e9b83c;color:#151515;font-weight:800">Réessayer</button></section>';
+        overlay.innerHTML = '<section style="width:min(100%,430px);padding:25px;box-sizing:border-box;background:#111a35;border:1px solid #52699d;border-radius:18px"><h2 style="color:#f6c94a">WARBLAST</h2><p>Le service de connexion ne démarre pas. Tu peux réessayer ou jouer hors ligne avec la sauvegarde de cet appareil.</p><button id="wb-auth-init-retry" style="padding:13px 24px;border:0;border-radius:9px;background:#e9b83c;color:#151515;font-weight:800">Réessayer</button><button id="wb-auth-init-offline" style="display:block;width:100%;margin-top:10px;padding:12px;border:1px solid #6d83b4;border-radius:9px;background:#17264a;color:#fff;font-weight:700">Jouer hors ligne</button></section>';
         document.body.appendChild(overlay);
         document.getElementById('wb-auth-init-retry').addEventListener('click', function () { location.reload(); });
+        document.getElementById('wb-auth-init-offline').addEventListener('click', function () { A.continueOffline(); });
         console.error('[Warblast] Initialisation Firebase impossible', e);
       }
     });
