@@ -10,8 +10,8 @@ window.WB = window.WB || {};
     colosse: { fw: 144, size: 1.5, FR: { idle: 0, walk: 4, armor: 8, erupt: 11, aval: 15, hurt: 18 } },
     guerrier: { fw: 144, adj: 0.889, size: 1.5, FR: { idle: 0, walk: 4, strike: 8, spears: 11, charge: 13, hurt: 15 } },
     maitre: { fw: 144, adj: 0.863, size: 1.5, FR: { idle: 0, walk: 4, orbs: 8, prison: 11, storm: 13, hurt: 15 } },
-    souverain: { fw: 168, adj: 0.94, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
-    boss: { fw: 240, adj: 0.866, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
+    souverain: { fw: 168, adj: 1.118, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
+    boss: { fw: 240, adj: 1.035, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
   };
   WB.PX = 0.625;
   WB.gPose = function (f, tl) { let tot = 0; for (const s of tl) tot += s[1]; f.exPose = { tl: tl, t0: WB.G.t, tot: tot }; };

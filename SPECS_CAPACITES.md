@@ -630,3 +630,8 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Correction : facteur `adj` par planche dans `WB.SHEETS` (guerrier 0,889 ; maître 0,863 ; souverain 0,94 ; boss 0,866), appliqué au dessin sans toucher aux planches, aux hitboxes ni aux capacités. Après réglage : Colosse 78 px, Guerrier 79, Maître 78, Souverain 90, boss 128 (rapports ≈ 1,53 / 1,55 / 1,53 / 1,76 / 2,5).
 - `WB.PX` remis à 0,625 (le fichier de travail contenait 0,5, valeur qui ne correspond pas à la norme).
 - Non modifié : rayon de collision `f.r = 22×(1+(size−1)×0,6)`, soit 29 / 32 / 42 pour 1,5 / 1,75 / 2,5, donc proportionnellement plus petit que l'apparence.
+
+## Écarts de taille plus visibles (2026-12-04, à la demande de l'utilisateur)
+- Principe : le plus puissant est nettement plus grand que son subordonné. Hauteurs visibles en jeu (principal de base ≈ 51 px) : gardiens ≈ 78 px (×1,5), mini-boss ≈ 108 px (×2,1), boss ≈ 154 px (×3). Écarts : +39 % de gardien à mini-boss, +43 % de mini-boss à boss.
+- Valeurs provisoires, choisies pour que la différence se voie tout de suite ; elles remplacent les 140 et 200 de la norme initiale pour la taille à l'écran. `adj` souverain 1,118, boss 1,035 (agrandissement du dessin, pixels un peu plus gros que les gardiens).
+- Collisions inchangées (29 / 32 / 42), donc plus petites que l'apparence pour le mini-boss et le boss.
