@@ -45,7 +45,7 @@
       N._attach(id, e, e.pc.createDataChannel('warblast', { ordered: true }));
       await e.pc.setLocalDescription(await e.pc.createOffer());
       await N._waitIce(e.pc);
-      return N._pack({ type: 'offer', sdp: e.pc.localDescription.sdp });
+      return N._pack({ type: 'offer', peerId: id, sdp: e.pc.localDescription.sdp });
     },
     acceptAnswer: async (id, code) => {
       const e = peers.get(id); if (!e) throw new Error('Aucune invitation en attente pour ce joueur.');
@@ -54,11 +54,12 @@
     },
     acceptOffer: async (id, code) => {
       const d = N._unpack(code); if (d.type !== 'offer') throw new Error('Ce code n’est pas une invitation.');
+      id = d.peerId || id;
       const e = N._new(id);
       await e.pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
       await e.pc.setLocalDescription(await e.pc.createAnswer());
       await N._waitIce(e.pc);
-      return N._pack({ type: 'answer', sdp: e.pc.localDescription.sdp });
+      return N._pack({ type: 'answer', peerId: id, sdp: e.pc.localDescription.sdp });
     },
     send: (id, data) => {
       const e = peers.get(id); if (!e || !e.channel || e.channel.readyState !== 'open') return false;
