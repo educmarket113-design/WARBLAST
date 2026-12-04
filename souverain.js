@@ -27,7 +27,7 @@ window.WB = window.WB || {};
         const u = clamp((e.t - SW.wind) / SW.swing, 0, 1);
         if (!e.sw) { e.sw = true; e.hit = {}; G.shake(10); snd('gl_slash', 0.9); }
         e.cur = e.ang - SW.half + 2 * SW.half * u; e.trail.push(e.cur); if (e.trail.length > 30) e.trail.shift();
-        for (const t of H.foes(f)) { const d = Math.hypot(t.x - f.x, t.y - f.y); let da = Math.atan2(t.y - f.y, t.x - f.x) - e.cur; while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2; if (!e.hit[t.id] && d < SW.R + t.r * 0.4 && Math.abs(da) < 0.2 + 0.1 * (SW.R / (d + 40))) { e.hit[t.id] = 1; H.hit(f, t, SW.dmg, e, 520, Math.cos(e.cur), Math.sin(e.cur)); WB.exSlow(t, 1.2, 0.4); WB.exShards(G, t.x, t.y, 12, 420, { s: 15, up: 140 }); G.fx('ring', t.x, t.y, { r: 70, col: '#cdf6ff', life: 0.35, w: 6 }); snd('gl_orbhit', 0.7); } }
+        for (const t of H.foes(f)) { const d = Math.hypot(t.x - f.x, t.y - f.y); let da = Math.atan2(t.y - f.y, t.x - f.x) - e.cur; while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2; if (!e.hit[t.id] && d < SW.R + t.r * 0.4 && Math.abs(da) < 0.2 + 0.1 * (SW.R / (d + 40))) { e.hit[t.id] = 1; H.hit(f, t, SW.dmg, e, 520, Math.cos(e.cur), Math.sin(e.cur)); WB.exSlow(t, 1.2, 0.4, 'ice'); WB.exShards(G, t.x, t.y, 12, 420, { s: 15, up: 140 }); G.fx('ring', t.x, t.y, { r: 70, col: '#cdf6ff', life: 0.35, w: 6 }); snd('gl_orbhit', 0.7); } }
         if (u < 1) WB.exShards(G, f.x + Math.cos(e.cur) * SW.R * 0.85, f.y + Math.sin(e.cur) * SW.R * 0.85, 2, 300, { s: 12, dir: e.cur, spread: 0.4, up: 60 });
       }
       return e.life <= 0;
@@ -61,7 +61,7 @@ window.WB = window.WB || {};
         const R = FC.R * clamp((e.t - FC.warn) / FC.grow, 0, 1), end = FC.warn + FC.grow + FC.dur;
         if (!e.started) { e.started = true; G.shake(7); G.fx('ring', e.x, e.y, { r: 120, col: '#cdf6ff', life: 0.5, w: 8 }); }
         if (e.t < end) {
-          for (const t of H.foes(f)) { if (Math.hypot(t.x - e.x, t.y - e.y) < R + t.r * 0.2) { const o = e.ex[t.id] = e.ex[t.id] || { t: 0, froze: false }; o.t += dt; WB.exSlow(t, 0.4, 0.55); if (o.t > FC.hold && !o.froze) { o.froze = true; G.status(t, 'root', FC.root); H.hit(f, t, FC.dmg, e, 0, 0, 0); WB.exShards(G, t.x, t.y, 10, 280, { s: 13, up: 100 }); snd('gl_crackle', 0.5); } } }
+          for (const t of H.foes(f)) { if (Math.hypot(t.x - e.x, t.y - e.y) < R + t.r * 0.2) { const o = e.ex[t.id] = e.ex[t.id] || { t: 0, froze: false }; o.t += dt; WB.exSlow(t, 0.4, 0.55, 'ice'); if (o.t > FC.hold && !o.froze) { o.froze = true; G.status(t, 'root', FC.root, 'ice'); H.hit(f, t, FC.dmg, e, 0, 0, 0); WB.exShards(G, t.x, t.y, 10, 280, { s: 13, up: 100 }); snd('gl_crackle', 0.5); } } }
           if (e.t < FC.warn + FC.grow && Math.random() < 0.7) { const a = Math.random() * PI2; WB.exShards(G, e.x + Math.cos(a) * R, e.y + Math.sin(a) * R * 0.9, 1, 160, { s: 11, up: 120 }); }
         }
       }
@@ -120,7 +120,7 @@ window.WB = window.WB || {};
       else if (e.t < RY.charge + RY.dur) {
         if (!e.fired) { e.fired = true; G.shake(12); snd('gl_ray', 1); e.lane = []; }
         const ux = Math.cos(e.ang), uy = Math.sin(e.ang);
-        if (e.t >= RY.charge + e.nt * RY.tick) { e.nt++; for (const t of H.foes(f)) { const rx = t.x - e.x, ry = t.y - e.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (al > 0 && al < RY.len && Math.abs(pp) < RY.w / 2 + t.r * 0.5) { H.hit(f, t, RY.dmg, e, 130, ux, uy); WB.exSlow(t, 0.8, 0.45); if (e.nt % 2 === 0) WB.exShards(G, t.x, t.y, 4, 280, { s: 12, up: 90 }); } } if (Math.random() < 0.8) { const s = Math.random() * RY.len; e.lane.push({ x: e.x + ux * s, y: e.y + uy * s }); } }
+        if (e.t >= RY.charge + e.nt * RY.tick) { e.nt++; for (const t of H.foes(f)) { const rx = t.x - e.x, ry = t.y - e.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (al > 0 && al < RY.len && Math.abs(pp) < RY.w / 2 + t.r * 0.5) { H.hit(f, t, RY.dmg, e, 130, ux, uy); WB.exSlow(t, 0.8, 0.45, 'ice'); if (e.nt % 2 === 0) WB.exShards(G, t.x, t.y, 4, 280, { s: 12, up: 90 }); } } if (Math.random() < 0.8) { const s = Math.random() * RY.len; e.lane.push({ x: e.x + ux * s, y: e.y + uy * s }); } }
         WB.exSnow(G, e.x + ux * Math.random() * RY.len, e.y + uy * Math.random() * RY.len, 2, 120, {});
       }
       return e.life <= 0;
@@ -162,7 +162,7 @@ window.WB = window.WB || {};
       e.life -= dt;
       while (e.nx < MT.n && e.t >= 0.5 + e.nx * MT.gap) { const fs = H.foes(f).filter(t => Math.hypot(t.x - f.x, t.y - f.y) < 900); let x, y; if (fs.length && e.nx % 2 === 0) { const t = fs[(e.nx / 2 | 0) % fs.length]; x = t.x + rnd(-60, 60); y = t.y + rnd(-60, 60); } else { const a = Math.random() * PI2, r = Math.sqrt(Math.random()) * 560; x = f.x + Math.cos(a) * r; y = f.y + Math.sin(a) * r * 0.85; } e.ms.push({ x: x, y: y, t0: e.t, done: false, rot: rnd(0, 6) }); e.nx++; snd('gl_meteorfall', 0.25); }
       for (const m of e.ms) if (!m.done && e.t >= m.t0 + MT.warn) { m.done = true; m.hitT = e.t; G.shake(8); for (const t of H.foes(f)) { const d = Math.hypot(t.x - m.x, t.y - m.y); if (d < MT.rad + t.r * 0.4) H.hit(f, t, MT.dmg, e, 480, (t.x - m.x) / (d || 1), (t.y - m.y) / (d || 1)); } WB.exShards(G, m.x, m.y, 14, 460, { s: 15, up: 220 }); WB.exSnow(G, m.x, m.y, 10, 300, {}); G.fx('ring', m.x, m.y, { r: MT.rad + 25, col: '#cdf6ff', life: 0.4, w: 8 }); snd('gl_meteor', 0.7); if (e.craters.length < 30) e.craters.push({ x: m.x, y: m.y, until: e.t + MT.crater, seed: m.rot }); }
-      if (e.t % 0.25 < dt) for (const cr of e.craters) if (e.t < cr.until) for (const t of H.foes(f)) if (Math.hypot(t.x - cr.x, t.y - cr.y) < MT.rad * 0.85) WB.exSlow(t, 0.5, 0.35);
+      if (e.t % 0.25 < dt) for (const cr of e.craters) if (e.t < cr.until) for (const t of H.foes(f)) if (Math.hypot(t.x - cr.x, t.y - cr.y) < MT.rad * 0.85) WB.exSlow(t, 0.5, 0.35, 'ice');
       return e.life <= 0;
     },
     ground: function (c, e, time) {
@@ -186,10 +186,10 @@ window.WB = window.WB || {};
       e.life -= dt;
       if (e.t > CB.wind && e.t < CB.wind + CB.dur) {
         if (e.t >= CB.wind + e.ng * CB.gust) { e.ng++; const fs = H.foes(f), T = fs.length ? fs[(Math.random() * fs.length) | 0] : f, a = Math.random() * PI2; e.gusts.push({ ang: a, x: T.x, y: T.y, t0: e.t, hit: {} }); snd('gl_gust', 0.5); }
-        for (const t of H.foes(f)) WB.exSlow(t, 0.3, 0.3);
+        for (const t of H.foes(f)) WB.exSlow(t, 0.3, 0.3, 'ice');
         WB.exSnow(G, f.x + rnd(-700, 700), f.y + rnd(-500, 500), 4, 600, { dir: 0.4 + Math.sin(e.t) * 0.6, spread: 0.3 });
       }
-      for (const g of e.gusts) { const u = e.t - g.t0 - CB.warn; if (u < 0 || u > 1.3) continue; const s = -900 + u * 1500, ux = Math.cos(g.ang), uy = Math.sin(g.ang); for (const t of H.foes(f)) { const rx = t.x - g.x, ry = t.y - g.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (!g.hit[t.id] && Math.abs(pp) < 130 && Math.abs(al - s) < 110) { g.hit[t.id] = 1; H.hit(f, t, CB.dmg, e, 520, ux, uy); WB.exSlow(t, 1.4, 0.45); WB.exShards(G, t.x, t.y, 5, 260, { s: 11, up: 60, dir: g.ang, spread: 0.5 }); } } }
+      for (const g of e.gusts) { const u = e.t - g.t0 - CB.warn; if (u < 0 || u > 1.3) continue; const s = -900 + u * 1500, ux = Math.cos(g.ang), uy = Math.sin(g.ang); for (const t of H.foes(f)) { const rx = t.x - g.x, ry = t.y - g.y, al = rx * ux + ry * uy, pp = -rx * uy + ry * ux; if (!g.hit[t.id] && Math.abs(pp) < 130 && Math.abs(al - s) < 110) { g.hit[t.id] = 1; H.hit(f, t, CB.dmg, e, 520, ux, uy); WB.exSlow(t, 1.4, 0.45, 'ice'); WB.exShards(G, t.x, t.y, 5, 260, { s: 11, up: 60, dir: g.ang, spread: 0.5 }); } } }
       e.gusts = e.gusts.filter(g => e.t - g.t0 < CB.warn + 1.5);
       return e.life <= 0;
     },
@@ -221,7 +221,7 @@ window.WB = window.WB || {};
       for (const s of e.sp) if (e.lock && !s.done && e.t >= s.at + CA.warn) { s.done = true; s.t0 = e.t; for (const t of H.foes(f)) { const d = Math.hypot(t.x - s.x, t.y - s.y); if (d < 60 + t.r * 0.4) H.hit(f, t, CA.spike, e, 420, (t.x - s.x) / (d || 1), (t.y - s.y) / (d || 1)); } WB.exShards(G, s.x, s.y, 4, 300, { s: 13, up: 180 }); if (s.k === 0) { G.shake(5); snd('gl_lance', 0.5); } }
       const tb = CA.charge + 0.3 + CA.per * CA.rg + 0.35 + CA.warn + 0.3;
       if (e.t >= tb && !e.blast) { e.blast = true; e.tB = e.t; }
-      if (e.blast && !e.boom && e.t >= e.tB + CA.blastWarn) { e.boom = true; e.tE = e.t; G.shake(18); snd('gl_catablast', 1); for (const t of H.foes(f)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (d > CA.safe && d < CA.R + t.r * 0.4) { H.hit(f, t, CA.blast, e, 650, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1)); WB.exSlow(t, 2, 0.5); } } for (let i = 0; i < 6; i++) WB.exShards(G, e.x, e.y, 14, 420 + i * 70, { s: 17, up: 260 }); G.fx('ring', e.x, e.y, { r: CA.R, col: '#ffffff', life: 0.8, w: 14 }); G.fx('burst', e.x, e.y, { col: '#e8f6ff', n: 30, life: 0.9 }); f.exLift = 0; }
+      if (e.blast && !e.boom && e.t >= e.tB + CA.blastWarn) { e.boom = true; e.tE = e.t; G.shake(18); snd('gl_catablast', 1); for (const t of H.foes(f)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (d > CA.safe && d < CA.R + t.r * 0.4) { H.hit(f, t, CA.blast, e, 650, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1)); WB.exSlow(t, 2, 0.5, 'ice'); } } for (let i = 0; i < 6; i++) WB.exShards(G, e.x, e.y, 14, 420 + i * 70, { s: 17, up: 260 }); G.fx('ring', e.x, e.y, { r: CA.R, col: '#ffffff', life: 0.8, w: 14 }); G.fx('burst', e.x, e.y, { col: '#e8f6ff', n: 30, life: 0.9 }); f.exLift = 0; }
       if (e.boom && e.t - e.tE < 1.8 && Math.random() < 0.6) { const a = Math.random() * PI2, r = rnd(100, CA.R); WB.exShards(G, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.9, 1, 180, { s: 14, up: 320, g: 380 }); }
       if (e.t > e.life + 99) return true; if (e.life <= 0) f.exLift = 0;
       return e.life <= 0;
