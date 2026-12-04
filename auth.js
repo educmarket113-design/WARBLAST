@@ -12,6 +12,7 @@
   const A = WB.auth = { user: null, db: null, auth: null, ready: false, localGuest: false };
   A.continueOffline = function () {
     A.localGuest = true;
+    A.ready = true;
     if (overlay) { overlay.remove(); overlay = null; }
     if (gateResolve) { const done = gateResolve; gateResolve = null; done(null); }
   };
@@ -113,9 +114,8 @@
         A.db = firebase.firestore();
         A.auth.onAuthStateChanged(function (user) {
           A.user = user || null;
+          if (user) { A.localGuest = false; A.ready = true; }
           if (user && gateResolve) {
-            A.localGuest = false;
-            A.ready = true;
             if (overlay) { overlay.remove(); overlay = null; }
             const done = gateResolve; gateResolve = null; done(user);
           } else if (!user && !A.ready) showGate();
