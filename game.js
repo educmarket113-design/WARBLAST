@@ -29,8 +29,8 @@
         if (!msg || !G.cfg.friends) return;
         if (G.cfg.netRole === 'host') {
           if (msg.type === 'hello') {
-            G.addNetworkPlayer(peerId, msg.player || {});
-            WB.net.send(peerId, { type: 'welcome', playerId: peerId });
+            const joined = G.addNetworkPlayer(peerId, msg.player || {});
+            WB.net.send(peerId, { type: joined ? 'welcome' : 'full', playerId: peerId });
           } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
           else if (msg.type === 'action') G.netAction(peerId, msg.action);
         } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
@@ -79,8 +79,11 @@
     G.netPlayers = {};
     G.addNetworkPlayer = function (netId, data) {
       if (!netId || G.netPlayers[netId]) return G.netPlayers[netId] || null;
+      if (Object.keys(G.netPlayers).length >= 9) return null;
       const sp = data.spec || WB.randomSpec();
-      const f = mkFighter({ kind: 'player', name: data.name || 'Ami', spec: sp, team: data.team == null ? (G.player ? (G.player.team === 0 ? 1 : 0) : 1) : data.team, level: data.level || 1, maxhp: hpFor(data.level || 1), speed: 205 });
+      const teamCounts = G.F.reduce((a, f) => { a[f.team] = (a[f.team] || 0) + 1; return a; }, {});
+      const netTeam = data.team == null ? (mode.teams ? ((teamCounts[0] || 0) <= (teamCounts[1] || 0) ? 0 : 1) : G.F.length) : data.team;
+      const f = mkFighter({ kind: 'player', name: data.name || 'Ami', spec: sp, team: netTeam, level: data.level || 1, maxhp: hpFor(data.level || 1), speed: 205 });
       f.netId = netId; f.netRemote = true; f.netInput = { x: 0, y: 0, faceX: 1, faceY: 0 };
       if (f.spec && f.spec.special) { try { WB.applySpecial(f, f.spec.special); } catch (e) {} }
       const base = W.spawns[G.F.length % W.spawns.length] || W.randomFloor(0);
