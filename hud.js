@@ -73,10 +73,13 @@
   }
   function netAction(type, payload) {
     const G = WB.G;
-    if (G && G.cfg.friends && G.cfg.netRole === 'guest') {
-      WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: Object.assign({ type: type }, payload || {}) });
+    if (!G || !G.cfg.friends || !WB.net) return false;
+    const action = Object.assign({ type: type }, payload || {});
+    if (G.cfg.netRole === 'guest') {
+      if (!WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: action })) U.showToast('Connexion interrompue : capacité non envoyée.', '#ffb0b0');
       return true;
     }
+    if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'host-action', playerId: 'host', action: action });
     return false;
   }
   function useSlot(f, i, aim) {
@@ -97,7 +100,7 @@
     const G = WB.G, f = G.player; if (!G.started || G.over || f.thrall) return;
     let a = aim; if (!a && lastType !== 'mouse') { const t = G.nearest(f, 400); if (t) { const d = Math.hypot(t.x - f.x, t.y - f.y) || 1; a = { x: (t.x - f.x) / d, y: (t.y - f.y) / d, m: clamp(d / 400, 0.2, 1) }; } }
     if (!a) a = I.aim.active ? { x: I.aim.x, y: I.aim.y, m: Math.max(0.3, I.aim.m) } : { x: f.aimLast.x, y: f.aimLast.y, m: 0.65 };
-    if (G.cfg.friends && G.cfg.netRole === 'guest') { WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: { type: 'bomb', aim: { x: a.x, y: a.y, m: a.m } } }); return; }
+    if (netAction('bomb', { aim: { x: a.x, y: a.y, m: a.m } })) return;
     if (!G.throwBomb(f, a)) { if (f.bombs <= 0 && !f.dome) U.showToast('Plus de bombes', '#ffb0b0'); }
   }
 
