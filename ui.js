@@ -399,16 +399,18 @@
         hostPeers.add(id); roomRefs.push(room.ref); currentCode = room.code;
         $('wb-fn-code').textContent = room.code; $('wb-fn-codebox').style.display = 'block';
         status('Code créé. Envoie les 4 caractères à ton ami. En attente de sa connexion…');
-        const unsub = WB.net.watchShortRoom(room.ref, async function (d) {
+        const watchRef = { unsubscribe: null };
+        watchRef.unsubscribe = WB.net.watchShortRoom(room.ref, async function (d) {
           try {
             if (d.answerApplied) return;
             await WB.net.acceptAnswer(id, d.answer);
-            await room.ref.update({ answerApplied: true, status: 'connected' });
+            if (watchRef.unsubscribe) watchRef.unsubscribe();
+            await room.ref.delete();
             status('Un ami est connecté. Tu peux partager un autre code ou lancer la partie.');
             refresh();
           } catch (e) { status(e.message || 'Impossible de valider la connexion.'); }
         }, status);
-        roomRefs.push({ unsubscribe: unsub });
+        roomRefs.push(watchRef);
       } catch (e) { status(e.message || 'Impossible de créer le salon.'); }
       refresh();
     };
