@@ -71,16 +71,27 @@
     if (lastType === 'mouse' && I.aim.active && I.aim.m > 0.08) return { x: I.aim.x, y: I.aim.y, m: Math.max(0.3, I.aim.m) };
     return ab ? G.autoAim(f, ab) : { x: f.aimLast.x, y: f.aimLast.y, m: 0.6 };
   }
+  function netAction(type, payload) {
+    const G = WB.G;
+    if (G && G.cfg.friends && G.cfg.netRole === 'guest') {
+      WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: Object.assign({ type: type }, payload || {}) });
+      return true;
+    }
+    return false;
+  }
+  function useSlot(f, i, aim) {
+    if (netAction('slot', { index: i, aim: { x: aim.x, y: aim.y, m: aim.m } })) return true;
+    return WB.G.useSlot(f, i, aim);
+  }
   function castSlot(i) {
     const G = WB.G, f = G.player; if (!G.started || G.over || f.thrall || f.swallowed) return;
     if (G.swap) { G.swapSlot(i); return; }
-    if (f.excl) { WB.exCast(f, i); return; }
+    if (f.excl) { if (!netAction('excl', { index: i })) WB.exCast(f, i); return; }
     if (!f.alive || i >= f.slots.length) return;
     const ab = f.slots[i]; if (!ab || (ab.id === 'summon' && !ab.form)) { WB.snd.play('hit'); return; }
     if (ab.id === 'shield' && f.sh && f.sh.L >= 4) { if (!WB.shieldRelease(f)) U.showToast('Jauge d\'énergie vide', '#ffd0a0'); return; }
     const aim = curAim(f, ab);
-    if (G.cfg.friends && G.cfg.netRole === 'guest') { WB.net.send(G.cfg.netPeerId || 'invite', { type: 'action', action: { type: 'slot', index: i, aim: { x: aim.x, y: aim.y, m: aim.m } } }); return; }
-    WB.G.useSlot(f, i, aim);
+    useSlot(f, i, aim);
   }
   function throwBomb(aim) {
     const G = WB.G, f = G.player; if (!G.started || G.over || f.thrall) return;
@@ -192,28 +203,28 @@
   const NOTARGET_OK = { shield: 1, invis: 1, clone: 1, necro: 1 };
   function tapFire(only) {
     const G = WB.G, f = G.player; if (!f || !f.alive || !G.started || G.over || f.thrall || f.swallowed) return;
-    if (f.fusion) { if (!WB.fusionReady(f)) { U.showToast((f.fusionCd || 0) > 0 ? 'Fusion en recharge : ' + Math.ceil(f.fusionCd) + ' s' : 'Fusion indisponible', '#ffd0a0'); return; } if (!WB.castFusion(f)) U.showToast('Aucun adversaire à portée', '#ffd0a0'); return; }
+    if (f.fusion) { if (!WB.fusionReady(f)) { U.showToast((f.fusionCd || 0) > 0 ? 'Fusion en recharge : ' + Math.ceil(f.fusionCd) + ' s' : 'Fusion indisponible', '#ffd0a0'); return; } if (!netAction('fusion') && !WB.castFusion(f)) U.showToast('Aucun adversaire à portée', '#ffd0a0'); return; }
     const list = only != null ? [only] : f.loadout.filter(function (v) { return v != null; }); let fired = 0, noTarget = false;
     for (const i of list) {
       const ab0 = f.slots[i]; if (ab0 && ab0.id === 'shield' && f.sh && f.sh.L >= 4) { if (WB.shieldRelease(f)) fired++; else U.showToast('Jauge d\'énergie vide', '#ffd0a0'); continue; }
       if (ab0 && ab0.id === 'tp' && f.tp) { if (!(ab0.gap > 0)) { if (G.useSlot(f, i, G.autoAim(f, ab0))) fired++; } continue; }
       const ab = f.slots[i]; if (!ab || ab.cd > 0 || ab.gap > 0 || (ab.n != null && ab.n <= 0) || (ab.id === 'summon' && !ab.form)) continue;
       let au = G.autoAim(f, ab); if (ab.id === 'tp' && ab.lvl === 1) au = { x: f.face.x, y: f.face.y, m: 1 }; if (!au.target && !NOTARGET_OK[ab.id] && !(ab.id === 'ice' && ab.lvl >= 5) && !(ab.id === 'wall' && ab.lvl >= 5) && !(ab.id === 'spider' && (ab.lvl >= 5 || f.mount)) && !(ab.id === 'tp' && ab.lvl !== 2) && !(ab.id === 'bolt' && ab.lvl === 3)) { noTarget = true; continue; }
-      if (G.useSlot(f, i, au)) fired++;
+      if (useSlot(f, i, au)) fired++;
     }
     if (!fired && noTarget) U.showToast('Aucun adversaire à portée', '#ffd0a0');
   }
   function attackStick() {
     const st = sticks.atk, G = WB.G, f = G.player; if (!st || !f || !f.alive || !G.started || G.over || f.thrall || f.swallowed || !U.atk) return;
-    if (f.fusion) { if (st.pushT == null) st.pushT = 0; const dx0 = st.x - U.atk.A.x, dy0 = st.y - U.atk.A.y; if (Math.hypot(dx0, dy0) >= U.atk.R * 0.28 && WB.fusionReady(f)) WB.castFusion(f); return; }
+    if (f.fusion) { if (st.pushT == null) st.pushT = 0; const dx0 = st.x - U.atk.A.x, dy0 = st.y - U.atk.A.y; if (Math.hypot(dx0, dy0) >= U.atk.R * 0.28 && WB.fusionReady(f)) { if (!netAction('fusion')) WB.castFusion(f); } return; }
     const dx = st.x - U.atk.A.x, dy = st.y - U.atk.A.y, d = Math.hypot(dx, dy), R = U.atk.R; if (d < R * 0.28) return;
     const ux = dx / d, uy = dy / d, m = clamp(d / R, 0.25, 1), list = st.only != null ? [st.only] : f.loadout.filter(function (v) { return v != null; });
     for (const i of list) {
-      const ab = f.slots[i]; if (ab && ab.id === 'tp') { if (!st.tpDone && !(ab.gap > 0) && (f.tp || (!(ab.cd > 0) && !(ab.n != null && ab.n <= 0)))) { const au1 = G.autoAim(f, ab); let aim1 = { x: ux, y: uy, m: m }; if (au1.target && au1.x * ux + au1.y * uy >= 0.93) aim1 = au1; if (G.useSlot(f, i, aim1)) st.tpDone = true; } continue; }
+      const ab = f.slots[i]; if (ab && ab.id === 'tp') { if (!st.tpDone && !(ab.gap > 0) && (f.tp || (!(ab.cd > 0) && !(ab.n != null && ab.n <= 0)))) { const au1 = G.autoAim(f, ab); let aim1 = { x: ux, y: uy, m: m }; if (au1.target && au1.x * ux + au1.y * uy >= 0.93) aim1 = au1; if (useSlot(f, i, aim1)) st.tpDone = true; } continue; }
       if (!ab || ab.cd > 0 || ab.gap > 0 || (ab.n != null && ab.n <= 0) || (ab.id === 'summon' && !ab.form)) continue;
       const au = G.autoAim(f, ab); let aim = { x: ux, y: uy, m: m };
       if (au.target && au.x * ux + au.y * uy >= 0.93) aim = au;   // un adversaire dans la direction poussée : la capacité part sur lui
-      G.useSlot(f, i, aim);
+      useSlot(f, i, aim);
     }
   }
   function updateSticks() {
