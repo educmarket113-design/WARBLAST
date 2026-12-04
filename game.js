@@ -32,6 +32,7 @@
             G.addNetworkPlayer(peerId, msg.player || {});
             WB.net.send(peerId, { type: 'welcome', playerId: peerId });
           } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
+          else if (msg.type === 'action') G.netAction(peerId, msg.action);
         } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
           G.applyNetworkSnapshot(msg.players || []);
         } else if (msg.type === 'welcome') G.netReady = true;
@@ -60,7 +61,7 @@
     G.mkFighter = mkFighter;
 
     // ---- création des combattants ----
-    const mode = G.mode, names = shuffle(WB.NAMES.filter(n => n !== cfg.name)), total = mode.road ? (cfg.party || 1) : mode.total, plv = cfg.playerLevel || 1;
+    const mode = G.mode, names = shuffle(WB.NAMES.filter(n => n !== cfg.name)), total = cfg.friends ? 1 : (mode.road ? (cfg.party || 1) : mode.total), plv = cfg.playerLevel || 1;
     const teamOf = i => mode.teams ? Math.floor(i / mode.size) : i;
     for (let i = 0; i < total; i++) {
       const isP = i === 0, lv = isP ? plv : clamp(plv + Math.floor(rnd(-1, 2.01)), 1, WB.MAXLV);
@@ -89,21 +90,34 @@
     G.setNetworkInput = function (netId, input) {
       const f = G.netPlayers[netId]; if (!f || !input) return;
       f.netInput.x = clamp(+input.x || 0, -1, 1); f.netInput.y = clamp(+input.y || 0, -1, 1);
+      if (Array.isArray(input.slots)) input.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
+      if (Number.isFinite(input.bombs)) f.bombs = clamp(input.bombs, 0, 10);
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
+    };
+    G.netAction = function (netId, action) {
+      const f = G.netPlayers[netId]; if (!f || !action || !f.alive) return false;
+      if (action.type === 'bomb') return G.throwBomb(f, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
+      if (action.type === 'slot' && Number.isInteger(action.index)) return !!G.useSlot(f, action.index, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
+      return false;
     };
     G.applyNetworkSnapshot = function (players) {
       if (!Array.isArray(players)) return;
       for (const p of players) {
-        if (!p || !p.id || (G.player && (p.id === 'host' || p.id === G.cfg.netPeerId))) continue;
-        let f = G.netPlayers[p.id];
+        if (!p || !p.id || p.id === 'host') { if (p && p.id === 'host' && G.player && G.cfg.netRole === 'guest') { const ownHost = G.netPlayers.host || G.addNetworkPlayer('host', p); if (ownHost) applyNetState(ownHost, p); } continue; }
+        let f = p.id === G.cfg.netPeerId ? G.player : G.netPlayers[p.id];
         if (!f) f = G.addNetworkPlayer(p.id, p);
         if (!f) continue;
-        f.x = +p.x || f.x; f.y = +p.y || f.y; f.hp = clamp(+p.hp || 0, 0, f.maxhp);
-        f.alive = !!p.alive; f.name = p.name || f.name; f.face.x = +p.faceX || f.face.x; f.face.y = +p.faceY || f.face.y;
+        applyNetState(f, p);
       }
     };
+    function applyNetState(f, p) {
+      f.x = Number.isFinite(p.x) ? p.x : f.x; f.y = Number.isFinite(p.y) ? p.y : f.y; f.hp = clamp(Number.isFinite(p.hp) ? p.hp : f.hp, 0, f.maxhp);
+      f.alive = !!p.alive; f.name = p.name || f.name; f.face.x = Number.isFinite(p.faceX) ? p.faceX : f.face.x; f.face.y = Number.isFinite(p.faceY) ? p.faceY : f.face.y;
+      if (Number.isFinite(p.bombs)) f.bombs = p.bombs;
+      if (Array.isArray(p.slots)) p.slots.forEach((s, i) => { if (i < f.slots.length && s && WB.ABIL[s.id]) f.slots[i] = Object.assign({}, f.slots[i] || {}, s); });
+    }
     G.netSnapshot = function () {
-      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, faceX: f.face.x, faceY: f.face.y }));
+      return G.F.filter(f => f.kind === 'player').map(f => ({ id: f.netId || 'host', name: f.name, spec: f.spec, level: f.level, team: f.team, x: f.x, y: f.y, hp: f.hp, alive: f.alive, bombs: f.bombs, slots: f.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null), faceX: f.face.x, faceY: f.face.y }));
     };
 
     // sbires noirs
@@ -693,7 +707,7 @@
         if (netTick <= 0) {
           netTick = 0.05;
           if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', players: G.netSnapshot() });
-          else if (G.cfg.netRole === 'guest' && G.player) WB.net.broadcast({ type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y } });
+          else if (G.cfg.netRole === 'guest' && G.player) WB.net.broadcast({ type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y, bombs: G.player.bombs, slots: G.player.slots.map(s => s ? { id: s.id, lvl: s.lvl, n: s.n, cd: s.cd, gap: s.gap, form: s.form } : null) } });
         }
       }
       if (G.over) { for (const e of G.fxs) e.t += dt; return; }
