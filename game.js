@@ -23,6 +23,26 @@
       t: 0, timeLeft: cfg.road ? 1e9 : (cfg.duration || MATCH_TIME), score: {}, over: false, shakeV: 0, cam: { x: 0, y: 0 }, player: null, swap: null, spawnT: 0, heartT: 0, coinsGot: 0,
       mode: WB.MODES.find(m => m.id === cfg.mode), results: null, paused: false, started: false, countdown: 3.2
     };
+    let netTick = 0, netHelloSent = false;
+    if (cfg.friends && WB.net) {
+      WB.net.onMessage = function (peerId, msg) {
+        if (!msg || !G.cfg.friends) return;
+        if (G.cfg.netRole === 'host') {
+          if (msg.type === 'hello') {
+            G.addNetworkPlayer(peerId, msg.player || {});
+            WB.net.send(peerId, { type: 'welcome', playerId: peerId });
+          } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
+        } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
+          G.applyNetworkSnapshot(msg.players || []);
+        } else if (msg.type === 'welcome') G.netReady = true;
+      };
+      WB.net.onState = function (peerId, state) {
+        if (state === 'connected' && G.cfg.netRole === 'guest' && !netHelloSent) {
+          netHelloSent = true;
+          WB.net.send(peerId, { type: 'hello', player: { name: cfg.name, spec: cfg.spec, level: cfg.playerLevel } });
+        }
+      };
+    }
     let idc = 1;
 
     function mkFighter(o) {
@@ -74,7 +94,7 @@
     G.applyNetworkSnapshot = function (players) {
       if (!Array.isArray(players)) return;
       for (const p of players) {
-        if (!p || !p.id || (G.player && p.id === 'host')) continue;
+        if (!p || !p.id || (G.player && (p.id === 'host' || p.id === G.cfg.netPeerId))) continue;
         let f = G.netPlayers[p.id];
         if (!f) f = G.addNetworkPlayer(p.id, p);
         if (!f) continue;
@@ -667,6 +687,14 @@
 
     // ---- boucle de mise à jour ----
     G.update = function (dt) {
+      if (G.cfg.friends && WB.net) {
+        netTick -= dt;
+        if (netTick <= 0) {
+          netTick = 0.05;
+          if (G.cfg.netRole === 'host') WB.net.broadcast({ type: 'snapshot', players: G.netSnapshot() });
+          else if (G.cfg.netRole === 'guest' && G.player) WB.net.broadcast({ type: 'input', input: { x: WB.input.move.x, y: WB.input.move.y, faceX: G.player.face.x, faceY: G.player.face.y } });
+        }
+      }
       if (G.over) { for (const e of G.fxs) e.t += dt; return; }
       if (!G.started) { const c0 = Math.ceil(G.countdown); G.countdown -= dt; if (Math.ceil(G.countdown) < c0 && G.countdown > 0) G.sfx('count'); if (G.countdown <= 0) { G.sfx('go'); G.started = true; WB.sdk.msg('gameplay_started'); } }
       else { G.t += dt; G.timeLeft -= dt; }
