@@ -43,7 +43,7 @@ window.WB = window.WB || {};
   };
   // Types élémentaires des capacités déjà présentes dans le moteur.
   // Les capacités non élémentaires ne reçoivent aucun bonus ou malus élémentaire.
-  WB.ABILITY_ELEMENT = { ice: 'ice', fire: 'fire', bolt: 'lightning', hole: 'void', cryo: 'ice', lances: 'ice', blizzcharge: 'ice', orbes_p: 'ice', prison_c: 'ice', tempete: 'ice', epee0: 'ice', cercle0: 'ice', glacier0: 'ice', rayon0: 'ice', prisons0: 'ice', meteores0: 'ice', colere0: 'ice', cata0: 'ice' };
+  WB.ABILITY_ELEMENT = { ice: 'ice', fire: 'fire', bolt: 'lightning', hole: 'void', cryo: 'ice', lances: 'ice', blizzcharge: 'ice', orbes_p: 'ice', prison_c: 'ice', tempete: 'ice', epee0: 'ice', cercle0: 'ice', glacier0: 'ice', rayon0: 'ice', prisons0: 'ice', meteores0: 'ice', colere0: 'ice', cata0: 'ice', armure: 'ice', eruption: 'ice', avalanche: 'ice' };
   WB.specialDefForFighter = function (f) {
     if (!f) return null;
     return WB.specialDef(f.special || (f.road && f.road.cls)) || null;
