@@ -101,9 +101,23 @@
       return best;
     };
     G.autoAim = function (f, ab) {
-      const def = A[ab.id], R = def.range(ab.lvl), t = G.nearest(f, f.special ? Math.max(R * 1.15, f.specialAuraRange || 0) : (def.type === 'zone' ? R : R * 1.15));
-      if (t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, m: clamp(d / R, 0.25, 1), target: t }; }
-      const d0 = f.aimLast || f.face; return { x: d0.x, y: d0.y, m: 0.7 };
+      const def = A[ab.id], R = def.range(ab.lvl);
+      let t = null;
+      if (f.special) {
+        // Les personnages particuliers verrouillent automatiquement le plus proche ennemi,
+        // même si un obstacle coupe la ligne de vue.
+        const maxD = Math.max(900, f.specialAuraRange || 0, R * 1.15);
+        let bestD = maxD;
+        for (const foe of G.F) {
+          if (!foe.alive || foe.team === f.team || foe.noAim || foe.st.jump || foe.ghost) continue;
+          const d = dist(f, foe);
+          if (d < bestD) { bestD = d; t = foe; }
+        }
+      } else {
+        t = G.nearest(f, def.type === 'zone' ? R : R * 1.15);
+      }
+      if (t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, m: clamp(d / R, 0.25, 1), target: t, auto: !!f.special }; }
+      const d0 = f.aimLast || f.face; return { x: d0.x, y: d0.y, m: 0.7, target: null };
     };
 
     // ---- statuts, dégâts ----
