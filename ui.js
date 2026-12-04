@@ -464,11 +464,11 @@
     drawToast();
   };
 
-  U.startGame = function () {
+  U.startGame = function (netOpts) {
     const s = U.save, sp = specOf();
     WB.snd.unlock(); WB.input.reset();
     const br = sel.mode === 'br', arenaList = availableArenas(), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
-    WB.startMatch({ arena: arenaId, mode: modeId, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', duration: br ? 240 : (s.duration || 240) });
+    WB.startMatch({ arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId, seed: netOpts && netOpts.seed, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', netRole: netOpts && netOpts.role, netPeerId: netOpts && netOpts.peerId, duration: netOpts && netOpts.duration || (br ? 240 : (s.duration || 240)) });
     U.matchCfg = { arena: arenaId, mode: modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();
   };
