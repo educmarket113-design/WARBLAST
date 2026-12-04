@@ -338,6 +338,14 @@
 
   // ----- choix du mode et de la carte -----
   const prevCache = {};
+  function availableArenas() {
+    const list = WB.ARENAS.slice();
+    const road = U.save && U.save.road;
+    if (road && road.arenas && road.arenas.storm_hall && !list.some(a => a.id === 'storm_hall')) {
+      list.push({ id: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre', col: '#6686d8' });
+    }
+    return list;
+  }
   function arenaPreview(id) {
     if (prevCache[id]) return prevCache[id];
     const c = document.createElement('canvas'); c.width = 200; c.height = 110; const g = c.getContext('2d');
@@ -376,7 +384,7 @@
       text('Arène tirée au sort, 4 minutes. Le terrain s\'effondre depuis les bords : le dernier présent gagne, même sans élimination.', X0 + 430, 352, 14, '#cfe0ff', 'center', 3);
     } else {
     text('Carte', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
-    WB.ARENAS.forEach(function (a, i) {
+    availableArenas().forEach(function (a, i) {
       const x = X0 + 20 + i * 280, on = sel.arena === a.id;
       button(x, 212, 262, 170, { style: on ? 'green' : 'dark', sel: on, fn: function () { sel.arena = a.id; WB.snd.play('click'); }, draw: function (cx, cy) {
         ctx.drawImage(arenaPreview(a.id), cx - 100, cy - 78, 200, 110);
@@ -400,7 +408,7 @@
   U.startGame = function () {
     const s = U.save, sp = specOf();
     WB.snd.unlock(); WB.input.reset();
-    const br = sel.mode === 'br', arenaId = br ? WB.ARENAS[Math.floor(Math.random() * WB.ARENAS.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
+    const br = sel.mode === 'br', arenaList = availableArenas(), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
     WB.startMatch({ arena: arenaId, mode: modeId, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', duration: br ? 240 : (s.duration || 240) });
     U.matchCfg = { arena: arenaId, mode: modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();
