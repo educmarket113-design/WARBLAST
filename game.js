@@ -32,14 +32,7 @@
             const joined = G.addNetworkPlayer(peerId, msg.player || {});
             WB.net.send(peerId, { type: joined ? 'welcome' : 'full', playerId: peerId });
           } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
-          else if (msg.type === 'action') {
-            // Une commande d'attaque peut arriver avant le premier hello : créer le combattant distant à la demande.
-            let remote = G.netPlayers[peerId];
-            if (!remote) remote = G.addNetworkPlayer(peerId, msg.player || {});
-            if (remote && msg.input) G.setNetworkInput(peerId, msg.input);
-            const accepted = remote ? G.netAction(peerId, msg.action) : false;
-            WB.net.send(peerId, { type: 'action-result', actionId: msg.actionId || null, accepted: !!accepted });
-          }
+          else if (msg.type === 'action') G.netAction(peerId, msg.action);
         } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
           G.applyNetworkSnapshot(msg.state || { players: msg.players || [] });
         } else if (msg.type === 'welcome') G.netReady = true;
