@@ -416,7 +416,7 @@
     };
     $('wb-fn-start').onclick = function () {
       if (!hostPeer || !connected) return status('Aucun ami connecté.');
-      const cfg = { arena: sel.arena, mode: sel.mode, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
+      const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;\n      const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0 };
       WB.net.broadcast({ type: 'match-start', cfg: cfg, peerId: hostPeer });
       U.startGame(Object.assign({}, cfg, { role: 'host', peerId: hostPeer }));
       ov.remove();
@@ -486,7 +486,7 @@
     WB.snd.unlock(); WB.input.reset();
     const br = sel.mode === 'br', arenaList = availableArenas(), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
     WB.startMatch({ arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId, seed: netOpts && netOpts.seed, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', netRole: netOpts && netOpts.role, netPeerId: netOpts && netOpts.peerId, netPlayerId: netOpts && netOpts.playerId, duration: netOpts && netOpts.duration || (br ? 240 : (s.duration || 240)) });
-    U.matchCfg = { arena: arenaId, mode: modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
+    U.matchCfg = { arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();
   };
 
