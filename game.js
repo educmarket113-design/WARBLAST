@@ -24,18 +24,32 @@
       mode: WB.MODES.find(m => m.id === cfg.mode), results: null, paused: false, started: false, countdown: 3.2
     };
     let netTick = 0, netHelloSent = false;
+    G.netReadyPeers = {};
+    G.pendingNetActions = [];
     if (cfg.friends && WB.net) {
       WB.net.onMessage = function (peerId, msg) {
         if (!msg || !G.cfg.friends) return;
         if (G.cfg.netRole === 'host') {
-          if (msg.type === 'hello') {
+          if (msg.type === 'match-ready' && msg.launchId && msg.launchId === G.cfg.netLaunchId) {
+            G.netReadyPeers[peerId] = msg.launchId;
+            WB.net.send(peerId, { type: 'match-confirm', launchId: msg.launchId });
+          } else if (msg.type === 'hello') {
             const joined = G.addNetworkPlayer(peerId, msg.player || {});
             WB.net.send(peerId, { type: joined ? 'welcome' : 'full', playerId: peerId });
           } else if (msg.type === 'input') G.setNetworkInput(peerId, msg.input);
-          else if (msg.type === 'action') G.netAction(peerId, msg.action);
-        } else if (msg.type === 'snapshot' && G.cfg.netRole === 'guest') {
-          G.applyNetworkSnapshot(msg.state || { players: msg.players || [] });
-        } else if (msg.type === 'welcome') G.netReady = true;
+          else if (msg.type === 'action') {
+            if (G.netAction(peerId, msg.action)) WB.net.broadcast({ type: 'remote-action', playerId: peerId, action: msg.action });
+          }
+        } else if (G.cfg.netRole === 'guest') {
+          if (msg.type === 'snapshot') G.applyNetworkSnapshot(msg.state || { players: msg.players || [] });
+          else if (msg.type === 'host-action' || msg.type === 'remote-action') {
+            const playerId = msg.playerId || 'host';
+            const targetReady = playerId === G.cfg.netPlayerId ? !!G.player : !!G.netPlayers[playerId];
+            if (targetReady) G.netAction(playerId, msg.action);
+            else G.pendingNetActions.push(msg);
+          } else if (msg.type === 'match-confirm' && msg.launchId === G.cfg.netLaunchId) G.netReady = true;
+          else if (msg.type === 'welcome') G.netReady = true;
+        }
       };
       WB.net.onState = function (peerId, state) {
         if (G.cfg.netRole === 'host' && (state === 'disconnected' || state === 'failed' || state === 'closed')) G.removeNetworkPlayer(peerId);
@@ -102,7 +116,8 @@
       if (Number.isFinite(input.faceX) && Number.isFinite(input.faceY)) { f.netInput.faceX = input.faceX; f.netInput.faceY = input.faceY; }
     };
     G.netAction = function (netId, action) {
-      const f = G.netPlayers[netId]; if (!f || !action || !f.alive) return false;
+      const f = netId === 'host' ? G.netPlayers.host : (netId === G.cfg.netPlayerId ? G.player : G.netPlayers[netId]);
+      if (!f || !action || !f.alive) return false;
       if (action.type === 'bomb') return G.throwBomb(f, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
       if (action.type === 'slot' && Number.isInteger(action.index)) return !!G.useSlot(f, action.index, action.aim || { x: f.face.x, y: f.face.y, m: 0.65 });
       if (action.type === 'excl' && Number.isInteger(action.index) && WB.exCast) return !!WB.exCast(f, action.index);
@@ -125,6 +140,10 @@
         if (!f) f = G.addNetworkPlayer(p.id, p);
         if (!f) continue;
         applyNetState(f, p);
+      }
+      if (G.pendingNetActions.length) {
+        const pending = G.pendingNetActions.splice(0);
+        pending.forEach(function (msg) { G.netAction(msg.playerId || 'host', msg.action); });
       }
     };
     function applyNetState(f, p) {
