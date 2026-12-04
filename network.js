@@ -34,8 +34,12 @@
       const pc = new RTCPeerConnection({ iceServers: [] });
       const entry = { pc, channel: null }; peers.set(id, entry);
       pc.onconnectionstatechange = () => {
-        if (N.onState) N.onState(id, pc.connectionState);
-        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') peers.delete(id);
+        // Le canal de données peut s'ouvrir après l'état "connected" du pair.
+        // Seul channel.onopen annonce donc une connexion utilisable pour envoyer des messages.
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          if (N.onState) N.onState(id, pc.connectionState);
+          peers.delete(id);
+        }
       };
       pc.ondatachannel = e => N._attach(id, entry, e.channel);
       return entry;
