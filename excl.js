@@ -55,14 +55,17 @@ window.WB = window.WB || {};
     if (a.fresh || a.uses >= MAXC) { clearFx(f, a.id); a.uses = 0; a.cycle++; a.fresh = false; }   // nouveau cycle : les anciens effets disparaissent
     const mul = 1 + ex.boost; ex.boost = 0;
     const ctx = { mul: mul, cyc: a.cycle, use: a.uses };
-    aim = aim || WB.exAim(f);
+    aim = f.special ? WB.exAim(f) : (aim || WB.exAim(f));
     DEFS_CAST[a.id](f, aim, ctx);
     a.uses++; a.n--; a.gap = 0.35; { const T = DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.rech.push({ t: T, T: T }); }
     if (a.n <= 0) a.lock = true;
     f.castT = 0.4; f.aimLast = { x: aim.x, y: aim.y }; return true;
   };
   WB.exAim = function (f, range) {
-    const I = WB.input, t = nearestFoe(f, range || 520);
+    const I = WB.input, autoRange = range || (f.special && f.specialAuraRange) || 520;
+    const t = nearestFoe(f, autoRange);
+    // Un personnage particulier verrouille automatiquement la cible la plus proche dans son grand rayon.
+    if (f.special && t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, tx: t.x, ty: t.y, target: t, auto: true }; }
     if (I && I.aim && I.aim.active && I.aim.m > 0.08) return { x: I.aim.x, y: I.aim.y, tx: f.x + I.aim.x * 320, ty: f.y + I.aim.y * 320, target: t };
     if (t) { const d = dist(f, t) || 1; return { x: (t.x - f.x) / d, y: (t.y - f.y) / d, tx: t.x, ty: t.y, target: t }; }
     const d0 = f.aimLast || f.face || { x: 1, y: 0 }; return { x: d0.x, y: d0.y, tx: f.x + d0.x * 260, ty: f.y + d0.y * 260, target: null };
