@@ -654,3 +654,6 @@ Voir CHAPITRE_GLACES_ETAT.md, section Lot B. Les gardiens du Givre et du Froid A
 
 ## Niveau 2 : zone 6 et fin du scénario (2026-12-05)
 Détail dans CHAPITRE_GLACES_ETAT.md, section Lot C. Dieu du Zéro Éternel : 5 capacités révélées progressivement, arène évolutive. Pénalité de la trahison : 1 niveau (ou vie maximale divisée par deux au niveau 1), une seule fois. Choix pour le boss : libre, unique, définitif.
+
+## Écran Mon personnage : personnages spéciaux de grande taille (2026-12-05)
+Les aperçus des personnages spéciaux sortaient du cadre (échelle fixe 3,3 pour le grand aperçu, 1,3 pour les cartes). La taille est maintenant calculée d'après la hauteur visible réelle de l'image au repos (`specFit` dans ui.js) : grand aperçu 118 px pour un gardien, 1,35 fois pour un mini-boss, 1,75 fois pour un boss (hiérarchie conservée), cartes 52 px de base avec une largeur limitée. Les textes des cartes ont été décalés pour ne plus se chevaucher.

@@ -189,6 +189,24 @@
     text('Playgama', W - 20, H - 16, 14, 'rgba(255,255,255,.35)', 'right');
   };
 
+  // taille d'affichage des personnages spéciaux à sprite : on mesure la hauteur visible de l'image au repos pour la faire tenir dans le cadre
+  const figCache = {};
+  function figSize(key) {
+    if (figCache[key]) return figCache[key]; const D = WB.SHEETS[key]; if (!D) return { h: 100, w: 70 };
+    if (!WB.imgReady(key)) return { h: D.fw * 0.85, w: D.fw * 0.6 };
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = D.fw; const c = cv.getContext('2d'); c.drawImage(WB.IMG[key], D.FR.idle * D.fw, 0, D.fw, D.fw, 0, 0, D.fw, D.fw);
+      const a = c.getImageData(0, 0, D.fw, D.fw).data; let t = D.fw, b = -1, l = D.fw, r = -1;
+      for (let y = 0; y < D.fw; y++) for (let x = 0; x < D.fw; x++) if (a[(y * D.fw + x) * 4 + 3] > 40) { if (y < t) t = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x; }
+      return (figCache[key] = b < 0 ? { h: D.fw * 0.85, w: D.fw * 0.6 } : { h: b - t + 1, w: r - l + 1 });
+    } catch (e) { return { h: D.fw * 0.85, w: D.fw * 0.6 }; }
+  }
+  const SPEC_FIT_H = { guardian: 1, mini: 1.35, boss: 1.75 };   // même hiérarchie que dans le jeu : gardien < mini-boss < boss
+  function specFit(sp, baseH, maxW) {
+    const dd = sp.special && WB.specialDef(sp.special); if (!dd || !dd.sprite || !WB.SHEETS[dd.sprite]) return null;
+    const D = WB.SHEETS[dd.sprite], f = figSize(dd.sprite), unit = WB.PX * (D.adj || 1); let s = baseH * (SPEC_FIT_H[dd.tier] || 1) / (f.h * unit);
+    if (f.w * unit * s > maxW) s = maxW / (f.w * unit); return s;
+  }
   function specOf() { const s = U.save; return Object.assign({}, s.spec); }
   function charLv() { return U.save.level || 1; } // niveau du profil, identique pour tous les personnages
 
@@ -288,9 +306,9 @@
           if (!have) { WB.snd.play('hit'); U.showToast(d.hint, '#ffb0b0'); return; }
           s.spec.special = on ? null : d.id; U.commit(); WB.snd.play('click');
         }, draw: function (cx, cy) {
-          ctx.save(); if (!have) ctx.globalAlpha = 0.45; WB.drawBlob(ctx, Object.assign({}, sp, { special: d.id }), cx - 64, cy - 4, 1.3, { t: time, moving: false, fx: 1, fy: 0 }); ctx.restore();
-          text(d.name.replace(/^Le /, ''), cx - 32, cy - 36, 10, '#fff', 'left', 3); text(d.tier === 'boss' ? '5 capacités' : '3 capacités', cx - 32, cy - 21, 10, '#ffd24a', 'left', 3);
-          if (have) { WB.specCapNames(d).forEach(function (nm, k) { text(nm, cx - 32, cy - 8 + k * 11, 10, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx + 40, cy + 47, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
+          ctx.save(); if (!have) ctx.globalAlpha = 0.45; const sp2 = Object.assign({}, sp, { special: d.id }), fs = specFit(sp2, 52, 76); if (fs) WB.drawBlob(ctx, sp2, cx - 56, cy + 38 - 20, fs, { t: time, moving: false, fx: 1, fy: 0 }); else WB.drawBlob(ctx, sp2, cx - 64, cy - 4, 1.3, { t: time, moving: false, fx: 1, fy: 0 }); ctx.restore();
+          text(d.name.replace(/^Le /, ''), cx - 22, cy - 38, 9, '#fff', 'left', 3); text(d.tier === 'boss' ? '5 capacités' : '3 capacités', cx - 22, cy - 25, 9, '#ffd24a', 'left', 3);
+          if (have) { WB.specCapNames(d).forEach(function (nm, k) { text(nm, cx - 22, cy - 13 + k * 11, 9, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx - 56, cy + 50, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
           else text('Verrouillé', cx, cy + 46, 12, '#ff9a9a', 'center', 3);
         } });
       });
@@ -315,7 +333,9 @@
     const px = X0 + 650, py = 190;
     const gl = ctx.createRadialGradient(px, py, 10, px, py, 170); gl.addColorStop(0, 'rgba(120,160,255,.3)'); gl.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, 170, 0, PI2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(px, py + 82, 80, 17, 0, 0, PI2); ctx.fill();
-    WB.drawBlob(ctx, sp, px, py + Math.sin(time * 2.4) * 3, 3.3, { t: time, moving: false, fx: Math.sin(time * 0.9), fy: 0.2 });
+    const bigFit = specFit(sp, 118, 300);   // personnages spéciaux de grande taille : réduits pour tenir dans le cadre, hiérarchie conservée
+    if (bigFit) WB.drawBlob(ctx, sp, px, py + 82 - 20 + Math.sin(time * 2.4) * 3, bigFit, { t: time, moving: false, fx: 1, fy: 0.2 });
+    else WB.drawBlob(ctx, sp, px, py + Math.sin(time * 2.4) * 3, 3.3, { t: time, moving: false, fx: Math.sin(time * 0.9), fy: 0.2 });
     const lv = charLv(sp.char), spd = sp.special ? WB.specialDef(sp.special) : null; text(spd ? spd.name : WB.CHARS[sp.char].name, px, py + 118, spd ? 17 : 24, '#fff', 'center', 5);
     text(spd ? WB.TIER_NAME[spd.tier] : 'Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 144, spd ? 13 : 18, '#ffd24a', 'center', 4);
     // cases de capacité du niveau
