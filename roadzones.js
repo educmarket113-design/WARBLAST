@@ -309,8 +309,8 @@ window.WB = window.WB || {};
             const k = R.objs.find(o => o.type === 'key'); if (!k) return false;
             const h = R.hold.key || 0, ok = K.nearPt(G, k, 90); R.hold.key = ok ? Math.min(1.6, h + dt) : Math.max(0, h - dt); k.p = R.hold.key / 1.6;
             if (k.p >= 1 && !k.taken) {
-              k.taken = true; const r = sv(); r.keys = r.keys || {}; r.keys[cfg.keyId] = 1; r.guardians = r.guardians || {}; r.guardians[cfg.keyId] = 'freed'; r.unlocked = r.unlocked || {}; r.unlocked[cfg.specialId] = 1;
-              R.newUnlock.push(cfg.boss.name + ' (Particuliers)'); R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push(cfg.keyName); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, cfg.keyName + ' obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
+              k.taken = true; const r = sv(); r.keys = r.keys || {}; r.keys[cfg.keyId] = 1; r.guardians = r.guardians || {}; r.guardians[cfg.keyId] = 'freed';
+              R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push(cfg.keyName); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, cfg.keyName + ' obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
             }
             return false;
           } }
