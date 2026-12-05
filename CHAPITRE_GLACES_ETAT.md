@@ -76,3 +76,20 @@ Ce correctif remplace les règles de déblocage et la mise en scène de la zone 
 - Les capacités définitives des gardiens et mini-boss, ainsi que les portées des rayons, ne sont pas modifiées dans ce correctif.
 
 **État de validation :** correctif enregistré sur la branche `fix/ice-chapter-story-architecture`. Les tests en jeu, notamment le combat réel des trois alliés, leurs combos, la cinématique complète, la sauvegarde et les déblocages, restent à effectuer avant fusion dans `main`.
+
+
+## Addendum du 2026-12-05 : Gardien du Givre
+
+Le joueur a validé l'arsenal suivant pour le Gardien du Givre :
+- Frappe cryogénique : capacité conservée. Onde circulaire de glace, portée d'effet maximale 310 unités, dégâts de base 34, ralentissement.
+- Prisonnier du glacier : remplace Lances de glace. Marquage au sol de 0,9 s, sélection d'une cible dans une portée de 760 unités, impact initial de 18 dégâts, immobilisation de 2,7 s si la cible reste dans la zone d'impact, puis fracture de zone de 26 dégâts dans un rayon de 112 unités. Recharge : 9,5 s.
+- Miroir des mille glaces : remplace Charge du blizzard. Trois miroirs orbitaux autour du gardien pendant 5,5 s. Chaque miroir peut intercepter un projectile ennemi normal et le renvoyer vers son propriétaire avec un coefficient de 0,82. Les bombes à trajectoire balistique ne sont pas interceptées. Recharge : 11,5 s.
+
+Les effets utilisent un cristal créé dans SpriteForge pour les miroirs, complété par un rendu Canvas procédural pour l'orbitation, les reflets, la cage, les fissures, les éclats et les impacts. Les deux nouvelles capacités utilisent le système commun des cinq charges et des recharges indépendantes.
+
+Équilibrage de départ du trio au niveau 2 :
+- Blizzard : 870 PV, résistance 0,29, multiplicateur de dégâts 2,35.
+- Givre : 855 PV, résistance 0,27, multiplicateur de dégâts 2,30.
+- Froid Absolu : 870 PV, résistance 0,28, multiplicateur de dégâts 2,35.
+
+Ces valeurs rapprochent les trois gardiens sans leur imposer les mêmes statistiques. Elles restent des valeurs de réglage initiales, à confirmer par des essais de combat. Les tests de syntaxe sont passés, mais aucun test de gameplay réel ni test visuel en navigateur n'a encore été effectué.
