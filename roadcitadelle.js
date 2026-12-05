@@ -155,7 +155,7 @@ window.WB = window.WB || {};
         addZeroEntity(G, {
           type: 'zeroLances', owner: f, x: f.x, y: f.y - 28,
           t: 0, life: 6.0, phase: 'orbit', radius: 112,
-          triggerRadius: ph2 ? 470 : 420, count, launched: 0,
+          triggerRadius: ph2 ? 470 : 420, count, phase2: ph2, launched: 0,
           nextLaunch: 0, target: null, lances: Array.from({length:count}, (_,i) => ({ index:i, angle:i * PI2 / count, launched:false, hit:false, age:0 }))
         });
         G.sfx('el_hcharge', 0.8); G.shake(4); done(4.0);
@@ -310,7 +310,7 @@ window.WB = window.WB || {};
       } else if(e.type==='zeroCage') {
         const r=e.radius,alpha=e.t<e.warn?.45:1, gap=e.gapAngle, sides=[0,Math.PI/2,Math.PI,Math.PI*1.5];
         ctx.save();ctx.globalCompositeOperation='lighter';
-        for(const a of sides){let diff=Math.abs(Math.atan2(Math.sin(a-gap),Math.cos(a-gap)));if(diff<.78)continue;drawIceWall(ctx,e.x,e.y,a,r,30,alpha);}
+        for(const a of sides){let diff=Math.abs(Math.atan2(Math.sin(a-gap),Math.cos(a-gap)));if(diff<1.0)continue;drawIceWall(ctx,e.x,e.y,a,r,30,alpha);}
         ctx.strokeStyle='rgba(180,235,255,.5)';ctx.lineWidth=3;ctx.setLineDash([7,8]);ctx.beginPath();ctx.arc(e.x,e.y,r,0,PI2);ctx.stroke();ctx.setLineDash([]);
         const gx=e.x+Math.cos(gap)*r,gy=e.y+Math.sin(gap)*r;ctx.strokeStyle='rgba(255,235,160,.95)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(gx-Math.cos(gap+.5)*36,gy-Math.sin(gap+.5)*36);ctx.lineTo(gx,gy);ctx.lineTo(gx-Math.cos(gap-.5)*36,gy-Math.sin(gap-.5)*36);ctx.stroke();
         ctx.restore();
@@ -350,8 +350,7 @@ window.WB = window.WB || {};
           if(e.launched<e.count&&e.t>=e.nextLaunch){
             const L=e.lances[e.launched],ang=L.angle+e.t*2.15;
             L.x=owner.x+Math.cos(ang)*e.radius;L.y=owner.y-28+Math.sin(ang)*e.radius*.62;
-            const target=e.target&&e.target.alive?e.target:ps[0];if(target){const tx=target.x+(target.vx||0)*.24,ty=target.y+(target.vy||0)*.24,dx=tx-L.x,dy=ty-L.y,len=Math.hypot(dx,dy)||1;L.vx=dx/len*900;L.vy=dy/len*900;}
-            L.angle=Math.atan2(L.vy||0,L.vx||1);L.launched=true;L.age=0;e.launched++;e.nextLaunch=e.t+(e.phase2?.34:.42);G.sfx('el_zap',.42);
+            const target=e.target&&e.target.alive?e.target:ps[0];if(target){const tx=target.x+(target.vx||0)*.24,ty=target.y+(target.vy||0)*.24,dx=tx-L.x,dy=ty-L.y,len=Math.hypot(dx,dy)||1;L.vx=dx/len*900;L.vy=dy/len*900;L.angle=Math.atan2(L.vy,L.vx);}else{L.angle=ang;L.vx=Math.cos(ang)*900;L.vy=Math.sin(ang)*900;}L.launched=true;L.age=0;e.launched++;e.nextLaunch=e.t+(e.phase2?.34:.42);G.sfx('el_zap',.42);
           }
           for(const L of e.lances)if(L.launched&&!L.done){
             L.age+=dt;let target=e.target&&e.target.alive?e.target:null;
@@ -372,7 +371,7 @@ window.WB = window.WB || {};
         if(e.trapped&&!e.burst&&e.t-e.trappedAt>=.82){e.burst=true;const p=e.victim;if(p&&p.alive&&H.dist(e,p)<e.radius+85){const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;H.hurt(G,p,e.phase2?72:62,e.owner,{kb:{x:dx/d,y:dy/d,f:680},stun:.85,noShield:true});}G.shake(13);G.sfx('boom',1);G.fx('burst',e.x,e.y,{col:'#dff8ff',n:54,life:1});G.fx('ring',e.x,e.y,{r:e.radius*2,col:'#bcecff',life:.9,w:14});}
       } else if(e.type==='zeroCataclysm'){
         if(e.t>=e.life){R.ents.splice(i,1);continue;}
-        if(e.t<e.warn){for(const p of ps){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;if(d<e.r&&!(p.st&&p.st.jump)){const force=(1-d/e.r)*610;p.kx+=(dx/d)*force*dt;p.ky+=(dy/d)*force*dt;e.tick-=dt;if(e.tick<=0){e.tick=.78;H.hurt(G,p,6,e.owner,{kb:{x:dx/d,y:dy/d,f:110}});}}}}
+        if(e.t<e.warn){e.tickById=e.tickById||{};for(const p of ps){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;if(d<e.r&&!(p.st&&p.st.jump)){const force=(1-d/e.r)*610;p.kx+=(dx/d)*force*dt;p.ky+=(dy/d)*force*dt;e.tickById[p.id]=(e.tickById[p.id]||0)-dt;if(e.tickById[p.id]<=0){e.tickById[p.id]=.78;H.hurt(G,p,6,e.owner,{kb:{x:dx/d,y:dy/d,f:110}});}}}}
         else if(!e.burst){e.burst=true;G.shake(18);G.sfx('boom',1);G.sfx('el_shock',1);R.flash=1;G.fx('burst',e.x,e.y,{col:'#f2fcff',n:72,life:1.1});G.fx('ring',e.x,e.y,{r:e.r*1.8,col:'#d8f5ff',life:1,w:16});for(const p of ps){const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;if(d<e.r+35&&!e.hit.has(p.id)){e.hit.add(p.id);H.hurt(G,p,e.dmg,e.owner,{kb:{x:dx/d,y:dy/d,f:820},stun:1.05,noShield:true});}}}
       }
     }
