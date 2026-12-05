@@ -15,7 +15,7 @@ window.WB = window.WB || {};
   const fxCol = '#9be8fa';
 
   // ---------- 1. Armure glaciaire : bouclier orbital persistant jusqu'à sa destruction ----------
-  const ARM = { hp: 150, red: 0.9, breakRadius: 168, breakDmg: 48, breakKnock: 560, breakStun: 0.75 };
+  const ARM = { hp: 150, red: 0.9, dur: 0.35, breakRadius: 168, breakDmg: 48, breakKnock: 560, breakStun: 0.75 };
   WB.exArmorHit = function (t, amt) {
     const a = t.exArmor; if (!a || a.hp <= 0) return amt;
     const take = amt * a.red; a.hp -= take; a.flash = 0.18; a.hits = (a.hits || 0) + 1;
