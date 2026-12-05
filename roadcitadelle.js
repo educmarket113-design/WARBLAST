@@ -364,7 +364,7 @@ window.WB = window.WB || {};
       } else if(e.type==='zeroVortex'){
         if(e.t>=e.life){R.ents.splice(i,1);continue;}
         if(e.t>e.warn){const target=ps.reduce((best,p)=>!best||H.dist(e,p)<H.dist(e,best)?p:best,null);if(target){const dx=target.x-e.x,dy=target.y-e.y,len=Math.hypot(dx,dy)||1;e.x+=dx/len*92*dt;e.y+=dy/len*92*dt;}}
-        if(e.t>e.warn)for(const p of ps){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;if(d<e.r&&!(p.st&&p.st.jump)){const force=(1-d/e.r)*430;p.kx+=(dx/d)*force*dt;p.ky+=(dy/d)*force*dt;e.tick-=dt;if(e.tick<=0){e.tick=.72;H.hurt(G,p,e.phase2?10:8,e.owner,{kb:{x:dx/d,y:dy/d,f:90}});}}}
+        if(e.t>e.warn){e.tickById=e.tickById||{};for(const p of ps){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;if(d<e.r&&!(p.st&&p.st.jump)){const force=(1-d/e.r)*430;p.kx+=(dx/d)*force*dt;p.ky+=(dy/d)*force*dt;e.tickById[p.id]=(e.tickById[p.id]||0)-dt;if(e.tickById[p.id]<=0){e.tickById[p.id]=.72;H.hurt(G,p,e.phase2?10:8,e.owner,{kb:{x:dx/d,y:dy/d,f:90}});}}}}
       } else if(e.type==='zeroCage'){
         if(e.t>=e.life){R.ents.splice(i,1);continue;}
         if(!e.trapped&&e.t>=e.warn){const p=e.target&&e.target.alive?e.target:ps.reduce((best,q)=>!best||H.dist(e,q)<H.dist(e,best)?q:best,null);if(p){const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),gapDiff=Math.abs(Math.atan2(Math.sin(a-e.gapAngle),Math.cos(a-e.gapAngle)));if(d<e.radius-18&&gapDiff>e.gap){e.trapped=true;e.trappedAt=e.t;e.victim=p;H.hurt(G,p,14,e.owner,{stun:.7});G.text(p.x,p.y-55,'PRISON DE GIVRE','#bfefff',16);G.shake(7);}}}
