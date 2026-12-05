@@ -145,9 +145,11 @@ window.WB = window.WB || {};
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(190,235,255,.85)'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(h.x, h.y - 18); ctx.lineTo(R.cmdF ? R.cmdF.x : h.x, R.cmdF ? R.cmdF.y - 24 : h.y); ctx.stroke(); ctx.restore();
     }
-    if (R.absorb && god) for (const h of helpers) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(150,200,255,.85)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore();
+    if (R.executeBeam && god) {
+      const b = R.executeBeam, a = Math.max(0, 1 - b.t / b.life);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(220,245,255,' + a + ')'; ctx.lineWidth = 12 * a + 2;
+      ctx.beginPath(); ctx.moveTo(god.x, god.y - 30); ctx.lineTo(b.x, b.y - 20); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
     }
     if (R.drain && god) for (const p of H.players(G)) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,230,150,' + (0.5 + 0.4 * Math.sin(time * 20)) + ')'; ctx.lineWidth = 4;
@@ -179,6 +181,7 @@ window.WB = window.WB || {};
   WB.roadEntsUpdate = function (G, dt) {
     eu0.apply(this, arguments); const R = G.road; if (!R) return;
     if (R.hbeam) { R.hbeam.t += dt; if (R.hbeam.t > R.hbeam.life) R.hbeam = null; }
+    if (R.executeBeam) { R.executeBeam.t += dt; if (R.executeBeam.t > R.executeBeam.life) R.executeBeam = null; }
   };
 
   // Les trois gardiens deviennent de vrais combattants alliés pendant le duel du Commandant.
@@ -186,6 +189,7 @@ window.WB = window.WB || {};
   function guardianAllyAI(f, dt) {
     const G = WB.G, R = G && G.road, r = f.road, H = WB.ROAD_H, target = R && R.cmdF;
     if (!G || !R || !f.alive || R.freeze || !target || !target.alive || !G.started) { if (H) H.stop(f); return; }
+    if (f.res && WB.resTick) WB.resTick(f, dt);
     for (const k in r.cd) r.cd[k] -= dt;
     r.t = (r.t || 0) + dt; r.anim = Math.max(0, (r.anim || 0) - dt * 3);
     const d = H.dist(f, target); H.face(f, target);
@@ -253,6 +257,7 @@ window.WB = window.WB || {};
     const i = G.F.indexOf(h); if (i >= 0) G.F.splice(i, 1);
     R.allies = R.allies.filter(a => a !== h);
     R.corpses.push({ x, y, cls, face: { x: h.face.x, y: h.face.y }, t: 0, life: 2.8, scale: h.scale, big: h.road.big || 1 });
+    R.executeBeam = { x, y, t: 0, life: 0.42 };
     G.fx('burst', x, y, { col: '#d8f4ff', n: 34, life: 0.9 });
     G.fx('ring', x, y, { r: 150, col: '#a9e4ff', life: 0.75, w: 8 });
     G.shake(8); G.sfx('gl_shatter', 0.85);
@@ -330,7 +335,7 @@ window.WB = window.WB || {};
         upd() { return !!cmdF && !cmdF.alive; } },
       s5: { txt: '...', marks: () => [], sub: () => '',
         init() {
-          bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6;
+          bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; R.guardianCombo = null; R.hbeam = null;
           const commandantRemains = R.corpses.find(x => x.cls === 'commandant'); if (commandantRemains) commandantRemains.life = 10;
           R.stats.mini = (R.stats.mini || 0) + 1;
           K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8);
@@ -339,12 +344,12 @@ window.WB = window.WB || {};
         upd(G, R, dt) {
           const prev = bt; bt += dt; stunAll(); const at = t => prev < t && bt >= t;
           if (at(2.2)) { R.stormTo = 1; R.flash = 1; G.shake(14); G.sfx('boom', 1); const q = W.nearFloor(arenaC.x + 40, arenaC.y, 3); godF = WB.roadSpawn(G, 'zero', q.x, q.y - 140, { alert: false, noSpawn: false, group: 'god' }); godF.road.script = true; godF.st.invuln = 1e7; R.godF = godF; K.banner(R, 'UNE PRÉSENCE', 'Le froid vient de se refermer sur la salle'); say('Dieu du Zéro Éternel', 'Merci. Vous avez abattu mon dernier serviteur.', 4.2); }
-          if (at(5.4)) { R.absorb = true; say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_absorb', 0.9); K.banner(R, 'LE DIEU FRAPPE LES GARDIENS', 'Il les élimine un à un'); }
+          if (at(5.4)) { say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_reson', 0.9); K.banner(R, 'LE DIEU FRAPPE LES GARDIENS', 'Il les élimine un à un'); }
           if (at(6.2)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'blizzard'); if (h) { say('Gardien du Blizzard', 'Le vent... se brise !'); killGuardianInCutscene(G, R, h); } }
           if (at(7.0)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'givre'); if (h) { say('Gardien du Givre', 'La glace... cède !'); killGuardianInCutscene(G, R, h); } }
           if (at(7.8)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'froid'); if (h) { say('Gardien du Froid Absolu', 'Non... !'); killGuardianInCutscene(G, R, h); } }
           if (at(8.6)) {
-            R.absorb = false; R.helpers = [];
+            R.helpers = [];
             const remains = R.corpses.find(x => x.cls === 'commandant');
             const rx = remains ? remains.x : arenaC.x + 150, ry = remains ? remains.y : arenaC.y;
             R.corpses = R.corpses.filter(x => x.cls !== 'commandant');
