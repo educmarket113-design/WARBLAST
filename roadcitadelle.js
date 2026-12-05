@@ -255,7 +255,7 @@ window.WB = window.WB || {};
     R.corpses.push({ x, y, cls, face: { x: h.face.x, y: h.face.y }, t: 0, life: 2.8, scale: h.scale, big: h.road.big || 1 });
     G.fx('burst', x, y, { col: '#d8f4ff', n: 34, life: 0.9 });
     G.fx('ring', x, y, { r: 150, col: '#a9e4ff', life: 0.75, w: 8 });
-    G.shake(8); G.sfx('el_shatter', 0.85);
+    G.shake(8); G.sfx('gl_shatter', 0.85);
   }
 
   // ================= carte =================
