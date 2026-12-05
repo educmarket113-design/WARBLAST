@@ -13,6 +13,8 @@ window.WB = window.WB || {};
     souverain: { fw: 168, adj: 1.118, size: 1.75, FR: { idle: 0, walk: 4, sword: 8, circle: 11, glacier: 13, hurt: 15 } },
     boss: { fw: 240, adj: 1.035, size: 2.5, FR: { idle: 0, walk: 4, ray: 8, prison: 11, meteor: 13, blizz: 15, cata: 17, hurt: 19 } }
   };
+  SH.gardien1 = { fw: 192, adj: 0.993, size: 1.75, FR: { idle: 0, walk: 4, hurt: 8 } };
+  SH.seigneur1 = { fw: 288, adj: 1.006, size: 2.5, FR: { idle: 0, walk: 4, hurt: 8 } };
   WB.PX = 0.625;
   WB.gPose = function (f, tl) { let tot = 0; for (const s of tl) tot += s[1]; f.exPose = { tl: tl, t0: WB.G.t, tot: tot }; };
   function poseFrame(p) { if (!p) return -1; const t = WB.G.t - p.t0; if (t > p.tot) return -1; let a = 0; for (const s of p.tl) { a += s[1]; if (t <= a) return s[0]; } return -1; }
@@ -262,4 +264,28 @@ window.WB = window.WB || {};
   G.prison_c = function (c, h) { c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(h * 0.6, -h * 0.35); c.lineTo(h * 0.5, h * 0.7); c.lineTo(-h * 0.5, h * 0.7); c.lineTo(-h * 0.6, -h * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(0, h * 0.7); c.moveTo(-h * 0.6, -h * 0.35); c.lineTo(h * 0.6, -h * 0.35); c.stroke(); c.beginPath(); c.arc(0, h * 0.05, h * 0.16, 0, PI2); c.fill(); };
   G.tempete = function (c, h) { c.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 0.45, r = h * 0.1 + i * h * 0.03; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); for (const [x, y] of [[0.65, -0.6], [-0.7, 0.55], [0.7, 0.6]]) { c.beginPath(); c.arc(x * h, y * h, h * 0.1, 0, PI2); c.fill(); } };
   WB.prisonCfg = PR;
+
+  // Road Game niveau 1 : le Gardien des Tempêtes (mini-boss) et le Seigneur de la Foudre (boss) utilisent les nouveaux sprites, à la norme de taille
+  // (mini-boss ≈ 108 px, boss ≈ 154 px à l'écran). Les anciens corps vectoriels restent en secours tant que les images ne sont pas chargées.
+  (function () {
+    const BODY = WB.ROAD_BODY; if (!BODY || !BODY.gardien || !BODY.seigneur) return;
+    function wrap(cls, key, kk, V) {
+      return function (ctx, o) {
+        if (!WB.imgReady(key)) return V(ctx, o);
+        const D = SH[key], FW = D.fw, dir = o.dir || 1, t = o.t || 0; let img, col, row = 0;
+        if (o.dead || o.hurt) { img = WB.IMG[key]; col = D.FR.hurt; }
+        else if (o.moving && WB.imgReady(key + '8')) { img = WB.IMG[key + '8']; row = dir > 0 ? 0 : 4; col = (Math.floor((o.walk || 0) * 0.55) % 6 + 6) % 6; }
+        else { img = WB.IMG[key]; col = D.FR.idle + (Math.floor(t * 5) % 4); }
+        const en = o.charging ? 1 : (o.cwind ? (o.anim || 0) : (o.glow || 0));
+        ctx.save();
+        if (en > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -10, 6, 0, -10, 90 * kk / 0.86); g.addColorStop(0, 'rgba(110,200,255,' + 0.45 * en + ')'); g.addColorStop(1, 'rgba(110,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -10, 90 * kk / 0.86, 0, PI2); ctx.fill(); ctx.restore(); }
+        ctx.translate(0, 24); if (o.charging) ctx.rotate(dir * 0.14); if (o.cwind) ctx.scale(1 + (o.anim || 0) * 0.06, 1 - (o.anim || 0) * 0.08);
+        if (o.act > 0) ctx.scale(1.05, 0.96);
+        ctx.scale(kk, kk); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, col * FW, row * FW, FW, FW, -FW / 2, -(FW - 8), FW, FW); ctx.restore();
+      };
+    }
+    BODY.gardienV = BODY.gardien; BODY.seigneurV = BODY.seigneur;
+    BODY.gardien = wrap('gardien', 'gardien1', 0.862, BODY.gardienV); BODY.seigneur = wrap('seigneur', 'seigneur1', 1.014, BODY.seigneurV);
+  })();
 })(window.WB);
