@@ -617,7 +617,7 @@ window.WB = window.WB || {};
           say('Narrateur', 'Le Dieu du Zéro a reculé. Une partie de la ville est libérée, mais le quartier inférieur reste prisonnier sous la glace. Tu retournes auprès des villageois pour comprendre ce qui bloque encore la libération.', 7);
           P.hints.forEach((h, i) => R.objs.push({ type: 'villager', id: i, x: h.x, y: h.y, done: false, p: 0 }));
         },
-        upd(G, R, dt) { return K.hold(G, R, 'villageReturn', P.refuge, 210, 0.8, dt); }
+        upd(G, R, dt) { return K.hold(G, R, 'villageReturn', P.refuge, 210, 0.8, dt) && R.dlg.length === 0; }
       },
       r1: { txt: 'Écoute les trois villageois', marks: () => R.objs.filter(o => o.type === 'villager' && !o.done), sub: () => 'Habitants interrogés : ' + R.objs.filter(o => o.type === 'villager' && o.done).length + '/3',
         upd(G, R, dt) {
