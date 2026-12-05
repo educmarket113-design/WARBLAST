@@ -1,5 +1,5 @@
 'use strict';
-// Road Game : sagas, missions, coop, boss. Le niveau 1 (Royaume de la Foudre) est jouable, les autres sagas ont leur place dans l'architecture.
+// Road Game : campagne, missions, coopération et progression des royaumes. Les niveaux 1 à 3 sont jouables.
 window.WB = window.WB || {};
 (function (WB) {
   const TS = 64;
