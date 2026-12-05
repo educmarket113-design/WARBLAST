@@ -331,6 +331,7 @@ window.WB = window.WB || {};
       s5: { txt: '...', marks: () => [], sub: () => '',
         init() {
           bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6;
+          const commandantRemains = R.corpses.find(x => x.cls === 'commandant'); if (commandantRemains) commandantRemains.life = 10;
           R.stats.mini = (R.stats.mini || 0) + 1;
           K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8);
           say('Gardien du Blizzard', 'C\'est fini. Le roi est libre de lui.', 3.6);
