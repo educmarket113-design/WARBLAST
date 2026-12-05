@@ -130,15 +130,31 @@ window.WB = window.WB || {};
   WB.drawHands = function (ctx, G, time) {
     if (hd0) hd0(ctx, G, time);
     const R = G.road; if (!R) return;
-    const boss = R.boss && R.boss.alive ? R.boss : null, god = R.godF && R.godF.alive ? R.godF : null, tgt = boss || god || R.cmdF;
-    if (R.helpers) for (const h of R.helpers) {
-      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 22, 26, 8, 0, 0, PI2); ctx.fill(); ctx.globalAlpha = h.a;
-      if (h.a > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(h.x, h.y, 4, h.x, h.y, 70); g.addColorStop(0, 'rgba(157,255,176,.35)'); g.addColorStop(1, 'rgba(157,255,176,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 70, 0, PI2); ctx.fill(); ctx.restore(); }
-      drawSprite(ctx, h.key, h.x, h.y, h.kk, time + h.x, tgt ? tgt.x < h.x : false); ctx.restore();
-      if (R.hbeam && boss && h.a > 0.5) { const u = R.hbeam.t / R.hbeam.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(157,255,176,' + (1 - u) + ')'; ctx.lineWidth = 8 * (1 - u) + 2; ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(boss.x, boss.y - 20); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + (1 - u) + ')'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
+    const boss = R.boss && R.boss.alive ? R.boss : null, god = R.godF && R.godF.alive ? R.godF : null;
+    const helpers = (R.helpers || []).filter(h => h && h.alive);
+    if (R.hbeam && boss) {
+      const u = R.hbeam.t / R.hbeam.life;
+      for (const h of helpers) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(157,255,176,' + (1 - u) + ')'; ctx.lineWidth = 8 * (1 - u) + 2;
+        ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(boss.x, boss.y - 20); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (1 - u) + ')'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+      }
     }
-    if (R.absorb && god) for (const h of R.helpers || []) if (h.a > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(150,200,255,' + 0.8 * h.a + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore(); }
-    if (R.drain && god) for (const p of H.players(G)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,230,150,' + (0.5 + 0.4 * Math.sin(time * 20)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore(); }
+    if (R.guardianCombo && !R.guardianCombo.hit) for (const h of helpers) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(190,235,255,.85)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(h.x, h.y - 18); ctx.lineTo(R.cmdF ? R.cmdF.x : h.x, R.cmdF ? R.cmdF.y - 24 : h.y); ctx.stroke(); ctx.restore();
+    }
+    if (R.executeBeam && god) {
+      const b = R.executeBeam, a = Math.max(0, 1 - b.t / b.life);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(220,245,255,' + a + ')'; ctx.lineWidth = 12 * a + 2;
+      ctx.beginPath(); ctx.moveTo(god.x, god.y - 30); ctx.lineTo(b.x, b.y - 20); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    }
+    if (R.drain && god) for (const p of H.players(G)) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,230,150,' + (0.5 + 0.4 * Math.sin(time * 20)) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore();
+    }
   };
   const io0 = WB.roadIceObjDraw;
   WB.roadIceObjDraw = function (ctx, o, time) {
@@ -165,7 +181,87 @@ window.WB = window.WB || {};
   WB.roadEntsUpdate = function (G, dt) {
     eu0.apply(this, arguments); const R = G.road; if (!R) return;
     if (R.hbeam) { R.hbeam.t += dt; if (R.hbeam.t > R.hbeam.life) R.hbeam = null; }
+    if (R.executeBeam) { R.executeBeam.t += dt; if (R.executeBeam.t > R.executeBeam.life) R.executeBeam = null; }
   };
+
+  // Les trois gardiens deviennent de vrais combattants alliés pendant le duel du Commandant.
+  // Leurs attaques ici sont des comportements de combat provisoires : leurs pouvoirs définitifs seront réglés séparément.
+  function guardianAllyAI(f, dt) {
+    const G = WB.G, R = G && G.road, r = f.road, H = WB.ROAD_H, target = R && R.cmdF;
+    if (!G || !R || !f.alive || R.freeze || !target || !target.alive || !G.started) { if (H) H.stop(f); return; }
+    if (f.res && WB.resTick) WB.resTick(f, dt);
+    for (const k in r.cd) r.cd[k] -= dt;
+    r.t = (r.t || 0) + dt; r.anim = Math.max(0, (r.anim || 0) - dt * 3);
+    const d = H.dist(f, target); H.face(f, target);
+    if (R._guardianComboFrame !== G.t) {
+      R._guardianComboFrame = G.t;
+      R.guardianComboAt = R.guardianComboAt || (G.t + 8);
+      if (R.guardianCombo && !R.guardianCombo.hit) {
+        R.guardianCombo.t += dt;
+        if (R.guardianCombo.t >= 0.72) {
+          R.guardianCombo.hit = true;
+          for (const ally of R.helpers || []) if (ally.alive) {
+            H.hurt(G, target, 34, ally, {});
+            G.fx('burst', target.x + (Math.random() - 0.5) * 55, target.y + (Math.random() - 0.5) * 45, { col: '#c9efff', n: 12, life: 0.5 });
+          }
+          G.shake(7); G.sfx('el_shock', 0.75); R.hbeam = { t: 0, life: 0.55 };
+        }
+        if (R.guardianCombo.t >= 1.25) R.guardianCombo = null;
+      } else if (!R.guardianCombo && G.t >= R.guardianComboAt && (R.helpers || []).filter(h => h.alive).length === 3) {
+        R.guardianCombo = { t: 0, hit: false }; R.guardianComboAt = G.t + 12;
+        G.sfx('el_reson', 0.65); G.fx('ring', target.x, target.y, { r: 190, col: '#d9f4ff', life: 0.7, w: 6 });
+      }
+    }
+    if (R.guardianCombo) { H.stop(f); r.hitT = 0.2; r.anim = 1; return; }
+
+    if (r.guardianRole === 'blizzard') {
+      f.speed = 188;
+      if (d > 360) H.steer(G, f, target.x, target.y, dt, 300);
+      else if (d < 205) { const a = Math.atan2(f.y - target.y, f.x - target.x); H.steer(G, f, f.x + Math.cos(a) * 180, f.y + Math.sin(a) * 180, dt, 8); }
+      else H.stop(f);
+      if (d < 520 && H.cdReady(f, 'allyAttack') && G.world.los(f.x, f.y, target.x, target.y)) {
+        r.cd.allyAttack = 2.35; r.hitT = 0.28; r.anim = 1;
+        const dx = target.x - f.x, dy = target.y - f.y, len = Math.hypot(dx, dy) || 1;
+        R.ents.push({ type: 'cbolt', x: f.x, y: f.y - 18, vx: dx / len * 650, vy: dy / len * 650, t: 0, life: 1.2, dmg: 25, owner: f, col: '#9fe5ff', trail: [] });
+        G.sfx('el_zap', 0.35);
+      }
+    } else if (r.guardianRole === 'givre') {
+      f.speed = 205;
+      if (d > 96) H.steer(G, f, target.x, target.y, dt, 76); else H.stop(f);
+      if (d < 145 && H.cdReady(f, 'allyAttack')) {
+        r.cd.allyAttack = 1.8; r.hitT = 0.32; r.anim = 1;
+        H.hurt(G, target, 31, f, { kb: { x: f.face.x, y: f.face.y, f: 100 } });
+        G.fx('burst', target.x, target.y, { col: '#a9e4ff', n: 10, life: 0.4 }); G.sfx('el_metal', 0.35);
+      }
+    } else if (r.guardianRole === 'froid') {
+      f.speed = 168;
+      if (d > 170) H.steer(G, f, target.x, target.y, dt, 145); else H.stop(f);
+      if (d < 205 && H.cdReady(f, 'allyAttack')) {
+        r.cd.allyAttack = 3.4; r.hitT = 0.42; r.anim = 1;
+        H.hurt(G, target, 46, f, {});
+        G.fx('ring', target.x, target.y, { r: 145, col: '#d8f4ff', life: 0.55, w: 7 });
+        G.fx('burst', target.x, target.y, { col: '#e8f8ff', n: 18, life: 0.55 }); G.shake(4); G.sfx('el_shock', 0.45);
+      }
+    }
+  }
+  const roadAI0 = WB.roadAI;
+  WB.roadAI = function (f, dt) {
+    if (f && f.road && f.road.guardianAlly) return guardianAllyAI(f, dt);
+    return roadAI0 ? roadAI0(f, dt) : undefined;
+  };
+
+  function killGuardianInCutscene(G, R, h) {
+    if (!h || !h.alive) return;
+    const x = h.x, y = h.y, cls = h.road.cls;
+    h.alive = false; h.hp = 0; h.vx = h.vy = h.kx = h.ky = 0;
+    const i = G.F.indexOf(h); if (i >= 0) G.F.splice(i, 1);
+    R.allies = R.allies.filter(a => a !== h);
+    R.corpses.push({ x, y, cls, face: { x: h.face.x, y: h.face.y }, t: 0, life: 2.8, scale: h.scale, big: h.road.big || 1 });
+    R.executeBeam = { x, y, t: 0, life: 0.42 };
+    G.fx('burst', x, y, { col: '#d8f4ff', n: 34, life: 0.9 });
+    G.fx('ring', x, y, { r: 150, col: '#a9e4ff', life: 0.75, w: 8 });
+    G.shake(8); G.sfx('gl_shatter', 0.85);
+  }
 
   // ================= carte =================
   WB.ROAD_MAPS.citadelle = function (W, B) {
@@ -202,7 +298,20 @@ window.WB = window.WB || {};
     if (z.half) for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.maxhp = Math.ceil(f.maxhp / 2); f.hp = Math.min(f.hp, f.maxhp); }
     let cmdF = null, bt = 0, godF = null, ph2said = false, waveN = 0, trialT = 0;
     const arenaC = P.arena;
-    const helpers = () => { R.helpers = [{ key: 'guerrier', kk: 0.6, x: arenaC.x - 10, y: arenaC.y - 250, a: 1 }, { key: 'maitre', kk: 0.6, x: arenaC.x - 10, y: arenaC.y + 250, a: 1 }, { key: 'colosse', kk: 0.62, x: arenaC.x + 300, y: arenaC.y - 190, a: 1 }]; };
+    const helpers = () => {
+      const roster = [
+        { cls: 'blizzard', role: 'blizzard', x: arenaC.x - 210, y: arenaC.y - 170 },
+        { cls: 'givre', role: 'givre', x: arenaC.x - 220, y: arenaC.y + 170 },
+        { cls: 'froid', role: 'froid', x: arenaC.x + 260, y: arenaC.y - 20 }
+      ];
+      R.helpers = roster.map(a => {
+        const p = W.nearFloor(a.x, a.y, 3);
+        const h = WB.roadSpawn(G, a.cls, p.x, p.y, { ally: true, noSpawn: true, alert: true, group: 'guardian-allies' });
+        h.road.guardianAlly = true; h.road.guardianRole = a.role; h.road.st = 'idle'; h.road.cd = {};
+        h.road.spawnT = 0; h.st.invuln = 0;
+        return h;
+      });
+    };
     const party = () => K.party(G);
     const stunAll = () => { for (const p of party()) { G.status(p, 'stun', 0.3); p.st.invuln = Math.max(p.st.invuln || 0, 1); } };
     const full = {
@@ -226,16 +335,29 @@ window.WB = window.WB || {};
         upd() { return !!cmdF && !cmdF.alive; } },
       s5: { txt: '...', marks: () => [], sub: () => '',
         init() {
-          bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; const r = sv(); r.unlocked = r.unlocked || {}; if (!r.unlocked.souverain) { r.unlocked.souverain = 1; R.newUnlock.push('Le Commandant des armées glacées (Particuliers)'); }
-          R.stats.mini = (R.stats.mini || 0) + 1; K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8); if (WB.ui && WB.ui.commit) WB.ui.commit();
+          bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; R.guardianCombo = null; R.hbeam = null;
+          const commandantRemains = R.corpses.find(x => x.cls === 'commandant'); if (commandantRemains) commandantRemains.life = 10;
+          R.stats.mini = (R.stats.mini || 0) + 1;
+          K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8);
           say('Gardien du Blizzard', 'C\'est fini. Le roi est libre de lui.', 3.6);
         },
         upd(G, R, dt) {
           const prev = bt; bt += dt; stunAll(); const at = t => prev < t && bt >= t;
           if (at(2.2)) { R.stormTo = 1; R.flash = 1; G.shake(14); G.sfx('boom', 1); const q = W.nearFloor(arenaC.x + 40, arenaC.y, 3); godF = WB.roadSpawn(G, 'zero', q.x, q.y - 140, { alert: false, noSpawn: false, group: 'god' }); godF.road.script = true; godF.st.invuln = 1e7; R.godF = godF; K.banner(R, 'UNE PRÉSENCE', 'Le froid vient de se refermer sur la salle'); say('Dieu du Zéro Éternel', 'Merci. Vous avez abattu mon dernier serviteur.', 4.2); }
-          if (at(5.4)) { R.absorb = true; say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_absorb', 0.9); K.banner(R, 'LES GARDIENS SONT ABSORBÉS', 'Leur lumière s\'éteint'); }
-          if (R.absorb && R.helpers) for (const h of R.helpers) h.a = Math.max(0, h.a - dt * 0.33);
-          if (at(8.6)) { R.absorb = false; R.helpers = []; R.cmdF = null; R.corpses = []; G.shake(10); G.fx('burst', arenaC.x + 150, arenaC.y, { col: '#fff', n: 40, life: 0.9 }); R.ents.push({ type: 'flashRing', x: arenaC.x + 150, y: arenaC.y, t: 0, life: 1, r: 260 }); say('Dieu du Zéro Éternel', 'Même ses restes m\'appartiennent. Et toi, donne-moi ce que tu portes.', 4.2); }
+          if (at(5.4)) { say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_reson', 0.9); K.banner(R, 'LE DIEU FRAPPE LES GARDIENS', 'Il les élimine un à un'); }
+          if (at(6.2)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'blizzard'); if (h) { say('Gardien du Blizzard', 'Le vent... se brise !'); killGuardianInCutscene(G, R, h); } }
+          if (at(7.0)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'givre'); if (h) { say('Gardien du Givre', 'La glace... cède !'); killGuardianInCutscene(G, R, h); } }
+          if (at(7.8)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'froid'); if (h) { say('Gardien du Froid Absolu', 'Non... !'); killGuardianInCutscene(G, R, h); } }
+          if (at(8.6)) {
+            R.helpers = [];
+            const remains = R.corpses.find(x => x.cls === 'commandant');
+            const rx = remains ? remains.x : arenaC.x + 150, ry = remains ? remains.y : arenaC.y;
+            R.corpses = R.corpses.filter(x => x.cls !== 'commandant');
+            G.shake(12); G.fx('burst', rx, ry, { col: '#fff', n: 44, life: 1 });
+            G.fx('ring', rx, ry, { r: 210, col: '#c9efff', life: 0.8, w: 9 });
+            R.ents.push({ type: 'flashRing', x: rx, y: ry, t: 0, life: 1, r: 260 });
+            R.cmdF = null; say('Dieu du Zéro Éternel', 'Le Commandant est déjà tombé. Ses restes ne me serviront pas.', 4.2);
+          }
           if (at(10.6)) { R.drain = true; G.sfx('el_absorb', 1); G.shake(12); }
           if (at(12.4)) { R.drain = false; applyPenalty(G, R); R.flash = 1; G.sfx('boom', 0.9); }
           if (at(13.4)) {
@@ -296,6 +418,15 @@ window.WB = window.WB || {};
           if (R.skipChoice) return true; const r = sv();
           for (const o of R.objs) { if (o.type !== 'choice') continue; if (holdObj(o, 'ch' + o.id, 1.6, dt, 90)) {
             r.godChoice = o.id === 'accept' ? 'accepted' : 'refused'; r.unlocked = r.unlocked || {};
+            const chapterCharacters = [
+              ['blizzard', 'Le Gardien du Blizzard'],
+              ['guerrierg', 'Le Gardien du Givre'],
+              ['colosse', 'Le Gardien du Froid Absolu'],
+              ['souverain', 'Le Commandant des armées glacées']
+            ];
+            for (const entry of chapterCharacters) if (!r.unlocked[entry[0]]) {
+              r.unlocked[entry[0]] = 1; R.newUnlock.push(entry[1] + ' (Particuliers)');
+            }
             if (o.id === 'accept') { r.unlocked.zero = 1; R.newUnlock.push('Le Dieu du Zéro Éternel (Particuliers)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Le Dieu du Zéro Éternel rejoint les Particuliers'); }
             else { K.banner(R, 'POUVOIR REFUSÉ', 'Le choix est définitif'); }
             G.sfx('levelup', 0.9); z.stage = 'citadel'; z.tries = 0; z.rev = 0; z.godBeaten = false; if (WB.ui && WB.ui.commit) WB.ui.commit(); R.objs = R.objs.filter(x => x.type !== 'choice'); return true;

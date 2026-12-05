@@ -267,7 +267,7 @@ window.WB = window.WB || {};
         upd(G, R, dt) {
           const k = R.objs.find(o => o.type === 'key'); if (!k) return false;
           const h = R.hold.key || 0, ok = K.nearPt(G, k, 90); R.hold.key = ok ? Math.min(1.6, h + dt) : Math.max(0, h - dt); k.p = R.hold.key / 1.6;
-          if (k.p >= 1 && !k.taken) { k.taken = true; const r = WB.roadSave(); r.keys = r.keys || {}; r.keys.blizzard = 1; r.guardians = r.guardians || {}; r.guardians.blizzard = 'freed'; r.unlocked = r.unlocked || {}; r.unlocked.blizzard = 1; R.newUnlock.push('Le Gardien du Blizzard (Particuliers)'); R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push('Clé du Blizzard'); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, 'Clé du Blizzard obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true; }
+          if (k.p >= 1 && !k.taken) { k.taken = true; const r = WB.roadSave(); r.keys = r.keys || {}; r.keys.blizzard = 1; r.guardians = r.guardians || {}; r.guardians.blizzard = 'freed'; R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push('Clé du Blizzard'); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, 'Clé du Blizzard obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true; }
           return false;
         } }
     ].map((s, i, a) => { if (i === a.length - 1) s.last = true; return s; });

@@ -38,27 +38,29 @@ window.WB = window.WB || {};
 
   // ---------- état d'un combattant ----------
   WB.exInit = function (f, ids) {
-    f.excl = { abs: ids.map(id => ({ id: id, n: MAXC, rech: [], lock: false, gap: 0, uses: 0, cycle: 1, fresh: false })), busy: 0, boost: 0 };
+    f.excl = { abs: ids.map(id => ({ id: id, n: id === 'armure' ? 1 : MAXC, rech: [], lock: false, gap: 0, uses: 0, cycle: 1, fresh: false })), busy: 0, boost: 0 };
   };
-  WB.exRestore = function (f) { if (!f.excl) return; for (const a of f.excl.abs) { a.n = MAXC; a.rech = []; a.lock = false; a.gap = 0; a.uses = 0; } f.excl.busy = 0; f.excl.boost = 0; };
+  WB.exRestore = function (f) { if (!f.excl) return; for (const a of f.excl.abs) { a.n = a.id === 'armure' ? 1 : MAXC; a.rech = []; a.lock = false; a.gap = 0; a.uses = 0; a.waitArmorBreak = false; } f.excl.busy = 0; f.excl.boost = 0; };
   function clearFx(f, id) { const G = WB.G; if (!G.exfx) return; G.exfx = G.exfx.filter(e => !(e.owner === f && e.ab === id && e.keep)); }
 
   WB.exCanCast = function (f, i) {
     const G = WB.G, ex = f.excl; if (!ex || !f.alive || !G.started || G.over) return false;
     const a = ex.abs[i]; if (!a) return false;
+    if (a.id === 'armure' && f.exArmor) return false;
     if (f.st.frozen > 0 || f.st.silence > 0 || f.st.stun > 0 || f.st.jump || f.ghost || f.swallowed) return false;
     return !(a.lock || a.n <= 0 || a.gap > 0 || ex.busy > 0);
   };
   WB.exCast = function (f, i, aim) {
     if (!WB.exCanCast(f, i)) { if (f === WB.G.player) snd('hit', 0.3); return false; }
     const ex = f.excl, a = ex.abs[i], G = WB.G; G.exfx = G.exfx || [];
-    if (a.fresh || a.uses >= MAXC) { clearFx(f, a.id); a.uses = 0; a.cycle++; a.fresh = false; }   // nouveau cycle : les anciens effets disparaissent
+    if (a.id !== 'armure' && (a.fresh || a.uses >= MAXC)) { clearFx(f, a.id); a.uses = 0; a.cycle++; a.fresh = false; }   // nouveau cycle : les anciens effets disparaissent
     const mul = 1 + ex.boost; ex.boost = 0;
     const ctx = { mul: mul, cyc: a.cycle, use: a.uses };
     aim = f.special ? WB.exAim(f) : (aim || WB.exAim(f));
     DEFS_CAST[a.id](f, aim, ctx);
-    a.uses++; a.n--; a.gap = 0.35; { const T = DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.rech.push({ t: T, T: T }); }
-    if (a.n <= 0) a.lock = true;
+    a.uses++; a.n--; a.gap = 0.35;
+    if (a.id === 'armure') { a.lock = true; a.waitArmorBreak = true; a.rech = []; }
+    else { const T = DEF[a.id].rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.rech.push({ t: T, T: T }); if (a.n <= 0) a.lock = true; }
     f.castT = 0.4; f.aimLast = { x: aim.x, y: aim.y }; return true;
   };
   WB.exAim = function (f, range) {
@@ -146,12 +148,13 @@ window.WB = window.WB || {};
       if (!f.alive && G.exfx) G.exfx = G.exfx.filter(e => !(e.owner === f && !e.keep));   // effets en préparation interrompus à la mort
       for (const a of ex.abs) {
         if (a.gap > 0) a.gap -= dt;
+        if (a.id === 'armure' && a.waitArmorBreak && !f.exArmor) { const T = DEF.armure.rech * (f.kind === 'boss' ? 1.7 : 1) * (WB.specLevelRech ? WB.specLevelRech(f.level) : 1); a.waitArmorBreak = false; a.rech.push({ t: T, T: T }); }
         if (a.rech.length) {
           let k = 0; for (const r of a.rech) r.t -= dt;
           a.rech = a.rech.filter(r => { if (r.t <= 0) { k++; return false; } return true; });
-          if (k) a.n = Math.min(MAXC, a.n + k);
+          if (k) a.n = Math.min(a.id === 'armure' ? 1 : MAXC, a.n + k);
         }
-        if (a.n >= MAXC) { if (a.lock || a.uses > 0) a.fresh = true; a.lock = false; }   // les 5 charges sont revenues : nouveau cycle
+        if (a.n >= (a.id === 'armure' ? 1 : MAXC)) { if (a.lock || a.uses > 0) a.fresh = true; a.lock = false; }   // les 5 charges sont revenues : nouveau cycle
       }
     }
     for (const fn of WB.EXUP) fn(G, dt);
@@ -364,13 +367,14 @@ window.WB = window.WB || {};
       // recharge : secteur sombre selon la prochaine charge, grand compteur quand les 5 sont à attendre
       const nx = a.rech.length ? a.rech.reduce((m, q) => q.t < m.t ? q : m) : null;
       if (nx && !a.lock) { c.fillStyle = 'rgba(5,8,24,.55)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r - 2, -Math.PI / 2, -Math.PI / 2 + PI2 * clamp(nx.t / nx.T, 0, 1)); c.closePath(); c.fill(); }
-      if (a.lock) {
+      if (a.lock && a.id === 'armure' && a.waitArmorBreak) { c.fillStyle = 'rgba(5,8,24,.55)'; c.beginPath(); c.arc(cx, cy, r - 2, 0, PI2); c.fill(); text('BRISER', cx, cy + 4, Math.round(b.w * 0.27), '#bcecff', 'center', 3); }
+      if (a.lock && !(a.id === 'armure' && a.waitArmorBreak)) {
         const tl = a.rech.reduce((m, q) => Math.max(m, q.t), 0);
         c.fillStyle = 'rgba(5,8,24,.7)'; c.beginPath(); c.arc(cx, cy, r - 2, 0, PI2); c.fill();
         text(String(Math.ceil(tl)), cx, cy + 8, Math.round(b.w * 0.5), '#ffd0a0', 'center', 4);
       }
       // charges restantes (5 points)
-      for (let k = 0; k < MAXC; k++) { c.fillStyle = k < a.n ? d.col : 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(cx + (k - 2) * 9, b.y + b.h + 9, 3.4, 0, PI2); c.fill(); }
+      for (let k = 0; k < (a.id === 'armure' ? 1 : MAXC); k++) { c.fillStyle = k < a.n ? d.col : 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(cx + (k - 2) * 9, b.y + b.h + 9, 3.4, 0, PI2); c.fill(); }
       text(String(a.n), b.x + b.w - 8, b.y + 10, 15, '#fff', 'center', 3);
       if (G.player === f) text(String(b.i + 1), b.x + 9, b.y + 10, 12, 'rgba(255,255,255,.6)', 'center', 3);
       c.restore();

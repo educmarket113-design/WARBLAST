@@ -61,3 +61,43 @@ Fichier roadcitadelle.js (nouveau, après roadzones.js). Le niveau 2 est complet
 - Sauvegarde : `road.z6 = {stage, tries, rev, penalized, half, godBeaten}`, `road.godChoice`. Quitter pendant le combat du Dieu reprend au refuge avec les rencontres et capacités déjà vues.
 - Test : parcours complet scripté (14 étapes) avec niveau 3 → 2, choix accepté, déblocages `souverain` et `zero` ; interruption du Commandant par les gardiens vérifiée ; tests des capacités du Dieu (5/5 vues, arène inondée, 4 plaques fragiles) ; captures des écrans. Non testé : coopération à plusieurs, mobile, performance, équilibrage réel, conséquences de la perte de niveau sur d'autres modes, fermeture de l'application pendant la scène de trahison.
 - Limites : refuge = salle dédiée de la citadelle, pas la carte d'Iskarya ; gardiens aidants non pilotés ; le Dieu ne bénéficie pas d'une cinématique d'entrée dédiée en dehors de la trahison.
+ 
+## Correctif d'architecture du scénario (2026-12-05)
+
+Ce correctif remplace les règles de déblocage et la mise en scène de la zone 6 décrites dans le Lot C ci-dessus.
+
+- Les trois gardiens sont bien affrontés séparément dans leurs propres zones et arènes : Blizzard (zone 2), Givre (zone 4), Froid Absolu (zone 5).
+- La victoire contre un gardien enregistre sa libération et sa clé, mais ne débloque plus son personnage jouable.
+- Le Commandant des armées glacées ne débloque plus son personnage à sa mort.
+- Dans le combat contre le Commandant, les trois gardiens sont désormais de vrais combattants alliés contrôlés par une IA, et non des sprites décoratifs. Ils attaquent le Commandant et disposent d'une attaque combinée périodique.
+- Après la mort du Commandant, le Dieu du Zéro arrive dans une cinématique. Il élimine les trois gardiens l'un après l'autre, puis pulvérise les restes du Commandant déjà vaincu.
+- La pénalité de trahison reste unique : perte d'un niveau si le joueur est au-dessus du niveau 1 ; au niveau 1, vie maximale divisée par deux.
+- Les personnages Blizzard, Givre, Froid Absolu et Commandant sont débloqués ensemble à la dernière étape du chapitre. Le Dieu du Zéro reste débloqué uniquement si le joueur accepte son pouvoir.
+- Les capacités définitives des gardiens et mini-boss, ainsi que les portées des rayons, ne sont pas modifiées dans ce correctif.
+
+**État de validation :** correctif enregistré sur la branche `fix/ice-chapter-story-architecture`. Les tests en jeu, notamment le combat réel des trois alliés, leurs combos, la cinématique complète, la sauvegarde et les déblocages, restent à effectuer avant fusion dans `main`.
+
+
+## Addendum du 2026-12-05 : Gardien du Givre
+
+Le joueur a validé l'arsenal suivant pour le Gardien du Givre :
+- Frappe cryogénique : capacité conservée. Onde circulaire de glace, portée d'effet maximale 310 unités, dégâts de base 34, ralentissement.
+- Prisonnier du glacier : remplace Lances de glace. Marquage au sol de 0,9 s, sélection d'une cible dans une portée de 760 unités, impact initial de 18 dégâts, immobilisation de 2,7 s si la cible reste dans la zone d'impact, puis fracture de zone de 26 dégâts dans un rayon de 112 unités. Recharge : 9,5 s.
+- Miroir des mille glaces : remplace Charge du blizzard. Trois miroirs orbitaux autour du gardien pendant 5,5 s. Chaque miroir peut intercepter un projectile ennemi normal et le renvoyer vers son propriétaire avec un coefficient de 0,82. Les bombes à trajectoire balistique ne sont pas interceptées. Recharge : 11,5 s.
+
+Les effets utilisent un cristal créé dans SpriteForge pour les miroirs, complété par un rendu Canvas procédural pour l'orbitation, les reflets, la cage, les fissures, les éclats et les impacts. Les deux nouvelles capacités utilisent le système commun des cinq charges et des recharges indépendantes.
+
+Équilibrage de départ du trio au niveau 2 :
+- Blizzard : 870 PV, résistance 0,29, multiplicateur de dégâts 2,35.
+- Givre : 855 PV, résistance 0,27, multiplicateur de dégâts 2,30.
+- Froid Absolu : 870 PV, résistance 0,28, multiplicateur de dégâts 2,35.
+
+Ces valeurs rapprochent les trois gardiens sans leur imposer les mêmes statistiques. Elles restent des valeurs de réglage initiales, à confirmer par des essais de combat. Les tests de syntaxe sont passés, mais aucun test de gameplay réel ni test visuel en navigateur n'a encore été effectué.
+
+
+## Correctif des capacités du Gardien du Froid Absolu (2026-12-05)
+
+- Armure glaciaire : bouclier persistant sans expiration temporelle. Une seule charge spéciale, impossible à relancer tant que le bouclier est actif. Il absorbe 90 % des dégâts reçus et possède 150 points de solidité de base (+10 % par niveau). La recharge de 12 s ne commence qu'après la destruction du bouclier. À la rupture, une onde de fragments frappe les ennemis dans un rayon de 168 unités : 48 dégâts, repoussement et étourdissement de 0,75 s.
+- Avalanche : dégâts de base augmentés de 36 à 52, repoussement renforcé (760) et étourdissement de 1,7 s. Portée longitudinale 820 et largeur 240 conservées. Le statut d'étourdissement est appliqué lors de l'impact réel.
+- Éruption glaciaire : capacité inchangée à ce stade.
+- Validation : changements de code enregistrés sur la branche de travail. Les tests de combat, vérification du rayon réel, collisions, comportement de recharge et rendu mobile restent à exécuter en jeu.

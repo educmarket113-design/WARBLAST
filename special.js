@@ -10,11 +10,11 @@ window.WB = window.WB || {};
     // Les valeurs sont individuelles et progressent du niveau 1 au niveau 10.
     { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 310, resistance: 0.32, dmgMul: 2.25, size: 1.75, auraRange: 420, sprite: 'gardien1', preview: true },
     { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 450, resistance: 0.42, dmgMul: 2.8, size: 2.5, auraRange: 520, sprite: 'seigneur1', preview: true },
-    { id: 'colosse', name: 'Le Gardien du Froid Absolu', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 5 : libérer le Gardien du Froid Absolu', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 280, resistance: 0.28, dmgMul: 2.35, size: 1.5, sprite: 'colosse', preview: true, auraRange: 440 },
-    { id: 'guerrierg', name: 'Le Gardien du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 4 : libérer le Gardien du Givre', excl: ['cryo', 'lances', 'blizzcharge'], caps: [], hpBase: 270, resistance: 0.25, dmgMul: 2.25, size: 1.5, sprite: 'guerrier', preview: true, auraRange: 440 },
-    { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 2 : libérer le Gardien (débloqué en avant-première)', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 280, resistance: 0.29, dmgMul: 2.35, size: 1.5, sprite: 'maitre', preview: true, auraRange: 460 },
-    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 6 : vaincre le Commandant des armées glacées', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 330, resistance: 0.34, dmgMul: 2.5, size: 1.75, sprite: 'souverain', preview: true, auraRange: 480 },
-    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2 : boss suprême (débloqué en avant-première)', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 480, resistance: 0.44, dmgMul: 3.0, size: 2.5, sprite: 'boss', preview: true, auraRange: 560 }
+    { id: 'colosse', name: 'Le Gardien du Froid Absolu', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 5 : libérer le Gardien du Froid Absolu', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 280, resistance: 0.28, dmgMul: 2.35, size: 1.5, sprite: 'colosse', auraRange: 440 },
+    { id: 'guerrierg', name: 'Le Gardien du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 4 : libérer le Gardien du Givre', excl: ['cryo', 'prison_glacier', 'miroirs_givre'], caps: [], hpBase: 275, resistance: 0.27, dmgMul: 2.30, size: 1.5, sprite: 'guerrier', auraRange: 440 },
+    { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le chapitre 2 pour débloquer le Gardien du Blizzard', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 280, resistance: 0.29, dmgMul: 2.35, size: 1.5, sprite: 'maitre', auraRange: 460 },
+    { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 6 : vaincre le Commandant des armées glacées', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 330, resistance: 0.34, dmgMul: 2.5, size: 1.75, sprite: 'souverain', auraRange: 480 },
+    { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Accepter le pouvoir du Dieu du Zéro après l’épreuve finale du chapitre 2', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 480, resistance: 0.44, dmgMul: 3.0, size: 2.5, sprite: 'boss', auraRange: 560 }
   ];
   // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
   WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
@@ -24,7 +24,18 @@ window.WB = window.WB || {};
   WB.specCapNames = d => d.excl ? d.excl.map(WB.exName) : d.caps.map(c => WB.ABIL[c[0]].name);
   WB.specCapCount = d => d.excl ? d.excl.length : d.caps.length;
   WB.specialDef = id => WB.SPECIALS.find(s => s.id === id) || null;
-  WB.specialOwned = function (id) { try { const r = WB.roadSave(); const d = WB.SPECIALS.find(x => x.id === id); return !!(d && d.preview) || !!(r && r.unlocked && r.unlocked[id]); } catch (e) { return false; } };
+  WB.specialOwned = function (id) {
+    try {
+      const r = WB.roadSave(), d = WB.SPECIALS.find(x => x.id === id);
+      if (!d) return false;
+      // Les trois gardiens et le Commandant ne sont sélectionnables qu'après la fin du chapitre 2.
+      const chapter2 = ['blizzard', 'guerrierg', 'colosse', 'souverain'];
+      if (chapter2.includes(id)) return !!(r && (r.done && r.done['2.z6'] || r.godChoice) && r.unlocked && r.unlocked[id]);
+      // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
+      if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero);
+      return !!d.preview || !!(r && r.unlocked && r.unlocked[id]);
+    } catch (e) { return false; }
+  };
   // donne au combattant ses capacités propres : cases fixes, jamais remplacées par des ramassages
   WB.applySpecial = function (f, id) {
     const d = WB.specialDef(id); if (!d) return;
@@ -43,7 +54,7 @@ window.WB = window.WB || {};
   };
   // Types élémentaires des capacités déjà présentes dans le moteur.
   // Les capacités non élémentaires ne reçoivent aucun bonus ou malus élémentaire.
-  WB.ABILITY_ELEMENT = { ice: 'ice', fire: 'fire', bolt: 'lightning', hole: 'void', cryo: 'ice', lances: 'ice', blizzcharge: 'ice', orbes_p: 'ice', prison_c: 'ice', tempete: 'ice', epee0: 'ice', cercle0: 'ice', glacier0: 'ice', rayon0: 'ice', prisons0: 'ice', meteores0: 'ice', colere0: 'ice', cata0: 'ice', armure: 'ice', eruption: 'ice', avalanche: 'ice' };
+  WB.ABILITY_ELEMENT = { ice: 'ice', fire: 'fire', bolt: 'lightning', hole: 'void', cryo: 'ice', prison_glacier: 'ice', miroirs_givre: 'ice', orbes_p: 'ice', prison_c: 'ice', tempete: 'ice', epee0: 'ice', cercle0: 'ice', glacier0: 'ice', rayon0: 'ice', prisons0: 'ice', meteores0: 'ice', colere0: 'ice', cata0: 'ice', armure: 'ice', eruption: 'ice', avalanche: 'ice' };
   WB.specialDefForFighter = function (f) {
     if (!f) return null;
     return WB.specialDef(f.special || (f.road && f.road.cls)) || null;
