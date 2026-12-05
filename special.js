@@ -24,7 +24,18 @@ window.WB = window.WB || {};
   WB.specCapNames = d => d.excl ? d.excl.map(WB.exName) : d.caps.map(c => WB.ABIL[c[0]].name);
   WB.specCapCount = d => d.excl ? d.excl.length : d.caps.length;
   WB.specialDef = id => WB.SPECIALS.find(s => s.id === id) || null;
-  WB.specialOwned = function (id) { try { const r = WB.roadSave(); const d = WB.SPECIALS.find(x => x.id === id); return !!(d && d.preview) || !!(r && r.unlocked && r.unlocked[id]); } catch (e) { return false; } };
+  WB.specialOwned = function (id) {
+    try {
+      const r = WB.roadSave(), d = WB.SPECIALS.find(x => x.id === id);
+      if (!d) return false;
+      // Les trois gardiens et le Commandant ne sont sélectionnables qu'après la fin du chapitre 2.
+      const chapter2 = ['blizzard', 'guerrierg', 'colosse', 'souverain'];
+      if (chapter2.includes(id)) return !!(r && (r.done && r.done['2.z6'] || r.godChoice) && r.unlocked && r.unlocked[id]);
+      // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
+      if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero);
+      return !!d.preview || !!(r && r.unlocked && r.unlocked[id]);
+    } catch (e) { return false; }
+  };
   // donne au combattant ses capacités propres : cases fixes, jamais remplacées par des ramassages
   WB.applySpecial = function (f, id) {
     const d = WB.specialDef(id); if (!d) return;
