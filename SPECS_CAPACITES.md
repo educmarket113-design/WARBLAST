@@ -648,3 +648,6 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Gardiens renommés selon le plan : Colosse des Glaciers = Le Gardien du Froid Absolu, Guerrier du Givre = Le Gardien du Givre, Maître des Tempêtes Polaires = Le Gardien du Blizzard (ids internes inchangés : colosse, guerrierg, blizzard).
 - Boss de glace (Dieu du Zéro Éternel) : sceptre remplacé par une hache à double lame de cristal, car chaque boss doit avoir un type d'arme distinct (le Seigneur de la Foudre porte déjà un marteau). Feuilles img/boss_sheet.png et img/boss_walk8.png régénérées.
 - Limite connue : quelques frames de marche rognent le bord de la lame (hache large).
+
+## Niveau 2 : zones 4 et 5 jouables (2026-12-05)
+Voir CHAPITRE_GLACES_ETAT.md, section Lot B. Les gardiens du Givre et du Froid Absolu se combattent en Road Game avec leurs sprites ; chaque gardien libéré débloque son personnage et donne une clé.

@@ -33,7 +33,7 @@ window.WB = window.WB || {};
     const f = G.mkFighter({ kind: boss ? 'boss' : 'minion', name: P.name, spec: null, team: o.ally ? 0 : 'S', level: 3, maxhp: hp, r: P.r * big, scale: P.scale ? P.scale : cls === 'gardien' ? 1.7 * big : cls === 'seigneur' ? 2.1 : cls === 'brute' ? 1.25 : cls === 'guard' ? 1.15 : cls === 'gen' ? 1.3 : cls === 'crate' ? 1.15 : (o.elite ? 1.18 : 1), speed: P.speed, nslots: 0 });
     if (cls === 'crate') f.noAim = true;
     f.x = x; f.y = y; f.home = { x: x, y: y }; f.road = { cls: cls, st: 'spawn', t: 0, cd: {}, alert: !!o.alert, patrol: o.patrol || null, pi: 0, tier: tier, group: o.group || null, elite: !!o.elite, dmgMul: o.elite ? 1.3 : 1, aimT: 0, path: null, pathT: 0, bias: Math.random() < 0.5 ? 1 : -1, big: big };
-    if (boss) WB.resInit(f, (cls === 'gardien' || cls === 'blizzard') ? 'mini' : 'boss');
+    if (boss) WB.resInit(f, (cls === 'gardien' || cls === 'blizzard' || P.mini) ? 'mini' : 'boss');
     f.st.invuln = 0; f.road.spawnT = o.noSpawn ? 0 : (boss ? 1.6 : 0.9); if (o.noSpawn) f.road.st = 'idle';
     f.speed = P.speed * (o.speedMul || 1); G.F.push(f); (o.ally ? R.allies : R.foes).push(f);
     if (!o.noSpawn) { R.ents.push({ type: 'spark', x: x, y: y, t: 0, life: 0.9 }); G.later(0.05, function () { snd('el_thunder', 0.35); }); }

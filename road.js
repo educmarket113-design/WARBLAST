@@ -192,7 +192,7 @@ window.WB = window.WB || {};
     if (WB.roadEvtUpdate) WB.roadEvtUpdate(G, R, dt);
     // musique : thème tendu pour le mini-boss, lourd pour le boss, frénétique à partir de sa phase 2 ; retour au thème de combat ensuite
     { const bf = R.boss && R.boss.alive ? R.boss : null, c = bf && bf.road.cls;
-      const th = !bf ? (G.world.theme === 'ice' ? 'frost' : 'battle') : (c === 'gardien' || c === 'blizzard') ? 'mini' : c === 'seigneur' ? ((bf.road.phase || 1) >= 2 ? 'boss2' : 'boss') : 'battle';
+      const th = !bf ? (G.world.theme === 'ice' ? 'frost' : 'battle') : (c === 'gardien' || c === 'blizzard' || c === 'givre' || c === 'froid') ? 'mini' : c === 'seigneur' ? ((bf.road.phase || 1) >= 2 ? 'boss2' : 'boss') : 'battle';
       if (WB.snd && R.musicTh !== th) { R.musicTh = th; try { WB.snd.music(th); } catch (e) {} } }
     // coffres secrets
     for (const o of R.objs) if (o.type === 'chest' && !o.open && nearPt(G, o, 55)) { o.open = true; R.stats.secrets++; G.sfx('chest'); G.fx('burst', o.x, o.y, { col: '#ffd24a', n: 22, life: 0.7 }); for (let i = 0; i < 6; i++) G.addPickup({ kind: 'coin', x: o.x + rnd(-30, 30), y: o.y + rnd(-30, 30), noPick: G.t + 0.3 }); G.addPickup({ kind: 'heart', x: o.x, y: o.y + 26, noPick: G.t + 0.4 }); banner(R, 'SECRET TROUVÉ', R.stats.secrets + ' secret(s)'); }

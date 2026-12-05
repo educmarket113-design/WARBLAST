@@ -38,3 +38,13 @@ Limites : décor de la forêt = tuiles de glace avec arbres morts (pas de décor
 ## Phase 3 (01/12 soir) : Zone 3 Iskarya, compagnons, carte
 Fait : carte Iskarya (portes, salle de commandement, quartiers, archives avec passage secret, atelier, entraînement, infirmerie), mission en 11 étapes (assaut, trois dirigeants, épreuve du Commandant en 3 parties, archives, Représentante, choix du compagnon), compagnons Commandant masqué / Gardien du savoir / Représentante avec IA, K.-O. et réanimation de 2 s. Testé : mission complète win=true. Réanimation mesurée : 1,9 s reste K.-O., 2,1 s relevé, relâcher remet à zéro (Commandant et Gardien du savoir ; la Représentante non confirmée dans le test).
 Limites : le Gardien du savoir exige 7 archives et seules 3 existent (zone 3), il reste donc non recruté ; la Représentante exige 3 survivants sauvés en zone 1 ; compagnons non joués à la main ; une anomalie vue en test (un loup semble retrouver sa vie) reste à expliquer ; compagnon choisi non sélectionnable hors zone 3 ; zones 4 à 6 non jouables.
+
+## Lot B : zones 4 et 5 (2026-12-05)
+Fichier roadzones.js (nouveau, chargé après roadcomp.js).
+- Zone 4, Le Lac des Mille Reflets (map `lac`) : lac au centre, quatre îles reliées par des ponts, six plaques de glace fragile (craquent après 0,9 s de présence, se brisent 1 s plus tard, 18 dégâts, retour après 5 s). Trois miroirs à éveiller, chacun gardé (serpents de glace, reflets du lac, gardiens de cristal). Porte, puis combat contre Le Gardien du Givre (sprite guerrier, lance) : lances de glace en rangée, ruée, onde de choc. Clé du Givre, déblocage du personnage `guerrierg`.
+- Zone 5, Les Jardins de Cristal (map `jardin`) : grande place, jardins nord et sud, haies de cristal. Trois graines de gel à purifier, gardées (golems, sentinelles, fleurs prédatrices qui immobilisent, givreurs, gardiens de cristal). Combat contre Le Gardien du Froid Absolu (sprite colosse, maillet) : onde de choc, pluie de pointes, champ de froid, lances de glace. Clé du Froid Absolu, déblocage de `colosse`.
+- Phase 2 des deux gardiens à 50 % de vie : enchaînements plus rapides, lances en triple rangée, deux champs de froid.
+- Vie provisoire : 4200 (Givre), 4800 (Froid Absolu). Dégâts et vitesses provisoires.
+- Non fait : sols glissants (seules les plaques instables sont en place).
+- Test : parcours complet scripté des deux zones jusqu'à la clé (6 étapes), états d'attaque des boss vérifiés, glace fragile mesurée. Non testé : coopération à plusieurs, mobile, performance, équilibrage réel.
+- Reste à faire : zone 6 (citadelle, Commandant des armées glacées, trahison, Dieu du Zéro Éternel, portail, règles de déblocage).
