@@ -165,7 +165,8 @@ window.WB = window.WB || {};
   function completeAct(G) {
     const R = G.road; if (R.done) return; const cfg = G.cfg;
     const last = R.step && R.step.last;
-    if (cfg.map === 'palace' && cfg.act === 'a3') { R.trans = { t: 0 }; R.step = null; G.sfx('el_tp', 0.9); return; }
+    if (cfg.map === 'palace' && cfg.act === 'a3') { R.trans = { t: 0, target: 'stormHall' }; R.step = null; G.sfx('el_tp', 0.9); return; }
+    if (cfg.map === 'citadelle' && cfg.act === 'z6' && cfg.level === 2 && R.trans && R.trans.targetLevel === 3) { R.step = null; return; }
     R.done = true; R.win = true; R.step = null; G.finish();
   }
   function roadFinish(G) {
@@ -204,7 +205,21 @@ window.WB = window.WB || {};
     if (R.fail && !R.done) { R.done = true; R.win = false; G.finish(); return; }
     // cinématique de défaite du Seigneur
     if (R.cine) { const c = R.cine; c.t += dt; R.heart = Math.max(0, 1 - c.t / 4.5); R.stormTo = Math.max(0, 0.9 - c.t * 0.2); if (c.t < 0.1) { say(R, 'Seigneur de la Foudre', 'Le cœur... il s\'éteint... Impossible.', 3.4); G.shake(10); R.flash = 1; } if (c.t > 2.2 && !c.b) { c.b = 1; G.sfx('boom', 0.8); G.shake(8); R.ents.push({ type: 'flashRing', x: R.camT.x, y: R.camT.y, r: 400, t: 0, life: 1.4 }); } if (c.t > 3.6 && !c.n) { c.n = 1; say(R, 'Narrateur', 'L\'orage se calme sur le royaume de la Foudre.', 4); } if (c.t > 8) { R.camT = null; R.freeze = false; R.cine = null; R.done = true; R.win = true; G.finish(); } return; }
-    if (R.trans) { R.trans.t += dt; for (const p of party(G)) p.st.invuln = 3; R.freeze = true; if (R.trans.t > 1.4 && !R.trans.go) { R.trans.go = 1; WB.ui.roadTransition(G); } return; }
+    if (R.trans) {
+      R.trans.t += dt; for (const p of party(G)) p.st.invuln = 3; R.freeze = true;
+      if (R.trans.t > 1.4 && !R.trans.go) {
+        R.trans.go = 1;
+        if (R.trans.targetLevel === 3) {
+          const ps = G.F.filter(f => f.team === 0 && (f.kind === 'player' || f.kind === 'bot'));
+          const carry = { slots: ps.map(p => p.slots.map(s => s ? { id: s.id, lvl: s.lvl } : null)), hp: ps[0] ? ps[0].hp / ps[0].maxhp : 1, stats: R.stats, xp: R.xp, coins: G.coinsGot, unlock: R.newUnlock };
+          const save = WB.roadSave(); save.done['2.z6'] = 1;
+          const z = save.z6 || (save.z6 = {}); z.stage = 'refuge'; z.godBeaten = true;
+          if (WB.ui && WB.ui.commit) WB.ui.commit();
+          WB.ui.roadLaunch({ map: 'abysses', act: 'a1', level: 3, party: R.party, carry: carry });
+        } else WB.ui.roadTransition(G);
+      }
+      return;
+    }
     // alliés : réponse du leader et mission
     const s = R.step; if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
     R.stormTo = R.stormTo == null ? 0.35 : R.stormTo;
