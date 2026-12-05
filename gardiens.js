@@ -84,55 +84,149 @@ window.WB = window.WB || {};
       c.restore();
     }
   };
-  // 2. Lances de glace : zones annoncées, grandes lances qui surgissent l'une après l'autre devant le guerrier
-  const LA = { n: 7, start: 95, step: 78, warn: 0.75, gap: 0.12, dmg: 30, rad: 48, stay: 1.15 };
-  WB.exRegister('lances', { name: 'Lances de glace', col: '#b6ecff', rech: 5.5, tier: 'mini', dmg: LA.dmg }, function (f, aim, c) {
-    const d = Math.hypot(aim.x, aim.y) || 1, dx = aim.x / d, dy = aim.y / d, sp = [];
-    for (let i = 0; i < LA.n; i++) { const L = LA.start + i * LA.step, off = (i % 2 ? 1 : -1) * (14 + i * 9); sp.push({ x: f.x + dx * L - dy * off, y: f.y + dy * L + dx * off, sc: 0.95 + i * 0.05, t0: null, i: i }); }
-    H.add({ k: 'lances', owner: f, ab: 'lances', keep: true, x: f.x, y: f.y, life: LA.warn + LA.n * LA.gap + LA.stay + 1.2, mul: c.mul, spikes: sp });
-    WB.gPose(f, [[GF.spears, 0.4], [GF.spears + 1, 0.5]]); f.excl.busy = 0.9; snd('gl_charge', 0.4);
+  // 2. Prisonnier du glacier : emprisonnement cristallin à zone annoncée, impact puis fracture contrôlée.
+  const PG = { range: 760, mark: 0.9, hold: 2.7, impact: 18, burst: 26, radius: 112, cageRadius: 58 };
+  WB.exRegister('prison_glacier', { name: 'Prisonnier du glacier', col: '#9fe9ff', rech: 9.5, tier: 'mini', dmg: PG.impact + PG.burst }, function (f, aim, c) {
+    const t = aim.target || H.nearestFoe(f, PG.range), x = t ? t.x : f.x + aim.x * Math.min(PG.range, 320), y = t ? t.y : f.y + aim.y * Math.min(PG.range, 320);
+    H.add({ k: 'prisonG', owner: f, ab: 'prison_glacier', keep: true, x: x, y: y, tgt: t, life: PG.mark + PG.hold + 1.25, mul: c.mul, locked: false, ended: false, seed: Math.random() * 999 });
+    WB.gPose(f, [[GF.spears, 0.32], [GF.spears + 1, 0.45], [GF.strike + 1, 0.3]]);
+    f.excl.busy = 0.85; snd('gl_charge', 0.55);
   });
-  WB.EXK.lances = {
+  WB.EXK.prisonG = {
     upd: function (e, dt, f, G) {
       e.life -= dt;
-      for (const s of e.spikes) {
-        if (s.t0 == null && e.t >= LA.warn + s.i * LA.gap) {
-          s.t0 = e.t; snd('gl_lance', 0.5); WB.exShards(G, s.x, s.y, 4, 260, { s: 12, up: 180 });
-          for (const t of H.foes(f)) { const d = Math.hypot(t.x - s.x, t.y - s.y); if (d < LA.rad + t.r * 0.4 && !e.hit[t.id + ':' + s.i]) { e.hit[t.id + ':' + s.i] = 1; H.hit(f, t, LA.dmg, e, 260, (t.x - s.x) / (d || 1), (t.y - s.y) / (d || 1)); } }
+      if (!e.locked && e.t >= PG.mark) {
+        e.locked = true; e.lockT = e.t; e.hit = {};
+        for (const t of H.foes(f)) {
+          const d = Math.hypot(t.x - e.x, t.y - e.y);
+          if (d <= 72 + t.r * 0.35) {
+            H.hit(f, t, PG.impact, e, 100, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1));
+            G.status(t, 'root', PG.hold, 'ice');
+            WB.exSlow(t, PG.hold, 0.55, 'ice');
+            e.hit[t.id] = true;
+          }
         }
-        if (s.t0 != null && !s.brk && e.t - s.t0 > LA.stay) { s.brk = true; WB.exShards(G, s.x, s.y, 6, 280, { s: 12, up: 120 }); if (s.i % 2 === 0) snd('gl_shatter', 0.4); }
+        G.shake(7); snd('gl_prison', 0.75);
+        G.fx('ring', e.x, e.y, { r: PG.cageRadius + 28, col: '#c8f4ff', life: 0.55, w: 7 });
+        WB.exShards(G, e.x, e.y, 18, 340, { s: 13, up: 150 });
+      }
+      if (e.locked && !e.ended && e.t - e.lockT >= PG.hold) {
+        e.ended = true; e.endT = e.t;
+        for (const t of H.foes(f)) {
+          const d = Math.hypot(t.x - e.x, t.y - e.y);
+          if (d <= PG.radius + t.r * 0.4) H.hit(f, t, PG.burst, e, 300, (t.x - e.x) / (d || 1), (t.y - e.y) / (d || 1));
+        }
+        WB.exShards(G, e.x, e.y, 34, 470, { s: 16, up: 180 });
+        G.fx('burst', e.x, e.y, { col: '#e8fbff', n: 24, life: 0.65 });
+        G.fx('ring', e.x, e.y, { r: PG.radius, col: '#d5f7ff', life: 0.55, w: 9 });
+        G.shake(9); snd('gl_shatter', 0.9);
       }
       return e.life <= 0;
     },
     ground: function (c, e, time) {
-      for (const s of e.spikes) if (s.t0 == null) {
-        const u = clamp(e.t / (LA.warn + s.i * LA.gap), 0, 1); c.save(); c.globalAlpha = 0.25 + 0.5 * u * (0.6 + 0.4 * Math.sin(time * 22)); c.strokeStyle = '#a8f0ff'; c.fillStyle = 'rgba(120,220,255,.25)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(s.x, s.y, LA.rad * (1.1 - u * 0.25), LA.rad * 0.55 * (1.1 - u * 0.25), 0, 0, PI2); c.fill(); c.stroke(); c.restore();
+      c.save(); c.translate(e.x, e.y);
+      if (!e.locked) {
+        const u = clamp(e.t / PG.mark, 0, 1), r = 84 - 18 * u;
+        c.globalAlpha = 0.25 + 0.55 * u; c.strokeStyle = '#b9f0ff'; c.lineWidth = 3;
+        c.setLineDash([12, 7]); c.lineDashOffset = -time * 26; c.beginPath(); c.arc(0, 0, r, 0, PI2); c.stroke(); c.setLineDash([]);
+        c.globalAlpha = 0.16 + 0.22 * u; c.fillStyle = '#8bdcff'; c.beginPath(); c.arc(0, 0, r * 0.72, 0, PI2); c.fill();
+        for (let i = 0; i < 6; i++) { const a = i * PI2 / 6 + time * 0.3; c.globalAlpha = 0.5 + 0.3 * u; c.strokeStyle = '#effcff'; c.lineWidth = 2; c.beginPath(); c.moveTo(Math.cos(a) * (r - 9), Math.sin(a) * (r - 9)); c.lineTo(Math.cos(a) * (r + 8), Math.sin(a) * (r + 8)); c.stroke(); }
+      } else if (!e.ended) {
+        const u = clamp((e.t - e.lockT) / PG.hold, 0, 1), pulse = 0.75 + Math.sin(time * 13) * 0.08;
+        c.globalAlpha = 0.18 * pulse; c.fillStyle = '#9deaff'; c.beginPath(); c.arc(0, 0, PG.radius, 0, PI2); c.fill();
+        c.globalAlpha = 0.65; c.strokeStyle = '#d9f8ff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, PG.radius - 5, 0, PI2); c.stroke();
+        c.globalAlpha = 0.7 + u * 0.25; c.strokeStyle = '#8edcff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, PG.cageRadius + 20, time * 0.8, time * 0.8 + PI2 * (0.65 + u * 0.3)); c.stroke();
       }
+      c.restore();
     },
-    top: function (c, e) { const o = e.spikes.filter(s => s.t0 != null).sort((p, q) => p.y - q.y); for (const s of o) spikeDraw(c, s, e, LA.stay); }
+    top: function (c, e, time) {
+      if (!e.locked || e.ended) return;
+      const u = clamp((e.t - e.lockT) / 0.28, 0, 1), left = PG.hold - (e.t - e.lockT), crack = clamp(1 - left / 1.1, 0, 1);
+      c.save(); c.translate(e.x, e.y);
+      const wobble = left < 0.85 ? Math.sin(time * 62) * 2.5 * (1 - left / 0.85) : 0; c.translate(wobble, 0);
+      c.globalCompositeOperation = 'lighter';
+      const halo = c.createRadialGradient(0, -4, 8, 0, -4, 104); halo.addColorStop(0, 'rgba(185,240,255,.22)'); halo.addColorStop(1, 'rgba(80,170,255,0)');
+      c.fillStyle = halo; c.beginPath(); c.arc(0, -4, 104, 0, PI2); c.fill();
+      for (let i = 0; i < 8; i++) {
+        const a = i * PI2 / 8 + 0.12, rr = PG.cageRadius, x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.72;
+        const h = (62 + (i % 3) * 13) * u, w = 15 + (i % 2) * 5;
+        c.save(); c.translate(x, y + 10); c.rotate(a + Math.PI / 2);
+        const gr = c.createLinearGradient(-w, -h, w, 8); gr.addColorStop(0, '#e9fcff'); gr.addColorStop(0.38, '#83dfff'); gr.addColorStop(0.72, '#3289c4'); gr.addColorStop(1, '#163e70');
+        c.fillStyle = gr; c.strokeStyle = 'rgba(235,252,255,.9)'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(0, -h); c.lineTo(w, -h * 0.32); c.lineTo(w * 0.72, 8); c.lineTo(0, 15); c.lineTo(-w * 0.72, 8); c.lineTo(-w, -h * 0.32); c.closePath(); c.fill(); c.stroke();
+        c.globalAlpha = 0.75; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -h + 8); c.lineTo(0, 5); c.moveTo(-w * 0.5, -h * 0.38); c.lineTo(0, -h * 0.12); c.stroke(); c.restore();
+      }
+      c.globalAlpha = 0.62; c.strokeStyle = '#e8fbff'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, 48, 62, 0, 0, PI2); c.stroke();
+      if (crack > 0) {
+        c.globalAlpha = crack; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath();
+        for (let i = 0; i < 7; i++) { const a = i * PI2 / 7 + 0.2, r1 = 12, r2 = 42 + crack * 18; c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a + 0.12) * r2, Math.sin(a + 0.12) * r2); }
+        c.stroke();
+      }
+      c.restore();
+    }
   };
-  // 3. Charge du blizzard : le guerrier se recouvre de glace et fonce, traînée glacée, explosion à l'impact
-  const BC = { wind: 0.55, dist: 440, dmg: 38 };
-  WB.exRegister('blizzcharge', { name: 'Charge du blizzard', col: '#7fe0ff', rech: 7, tier: 'mini', dmg: BC.dmg }, function (f, aim, c) {
-    const d = Math.hypot(aim.x, aim.y) || 1;
-    H.add({ k: 'bcharge', owner: f, ab: 'blizzcharge', keep: false, x: f.x, y: f.y, dx: aim.x / d, dy: aim.y / d, life: BC.wind + 1.6, mul: c.mul, go: false, seen: {} });
-    WB.gPose(f, [[GF.charge, BC.wind], [GF.charge + 1, 1.2]]); f.excl.busy = BC.wind + 0.9; snd('gl_blizz', 0.7);
+
+  // 3. Miroir des mille glaces : trois miroirs orbitaux interceptent et renvoient les projectiles ennemis.
+  const MG = { duration: 5.5, orbitX: 94, orbitY: 48, collision: 25, reflect: 0.82 };
+  const MIRROR_ART = new Image(); MIRROR_ART.src = 'img/givre_miroir_cristallin.png';
+  WB.exRegister('miroirs_givre', { name: 'Miroir des mille glaces', col: '#a9edff', rech: 11.5, tier: 'mini', dmg: 0 }, function (f, aim, c) {
+    if (WB.G.exfx) WB.G.exfx = WB.G.exfx.filter(q => !(q.owner === f && q.ab === 'miroirs_givre'));
+    const e = H.add({ k: 'givreMirrors', owner: f, ab: 'miroirs_givre', keep: true, x: f.x, y: f.y, life: MG.duration + 0.6, mul: c.mul, mirrors: [0, 1, 2].map(i => ({ i: i, active: true, x: f.x, y: f.y, angle: i * PI2 / 3, breakT: 0 })) });
+    f.iceMirrors = e;
+    WB.gPose(f, [[GF.spears, 0.25], [GF.spears + 1, 0.35], [GF.idle, 0.5]]);
+    f.excl.busy = 0.7; snd('gl_armor', 0.65);
   });
-  WB.EXK.bcharge = {
+  WB.iceMirrorIntercept = function (p, G) {
+    if (!p || !p.owner || p.kind === 'bomb' || p.dx == null || p.dy == null) return false;
+    for (const f of G.F) {
+      const e = f.iceMirrors; if (!e || !f.alive || f.team === p.owner.team) continue;
+      for (const m of e.mirrors) {
+        if (!m.active || Math.hypot(p.x - m.x, p.y - m.y) > MG.collision + (p.r || 0)) continue;
+        const from = p.owner, dx = from.x - p.x, dy = from.y - p.y, d = Math.hypot(dx, dy) || 1;
+        p.dx = dx / d; p.dy = dy / d; p.owner = f; p.refl = { from: from, to: f, mul: MG.reflect };
+        p.life = Math.max(p.life || 0, 0.7); m.active = false; m.breakT = 0;
+        G.fx('burst', m.x, m.y, { col: '#e8fbff', n: 18, life: 0.48 });
+        WB.exShards(G, m.x, m.y, 14, 360, { s: 13, up: 130 });
+        G.fx('ring', m.x, m.y, { r: 34, col: '#d9f8ff', life: 0.35, w: 5 }); snd('gl_shatter', 0.55);
+        if (!e.mirrors.some(q => q.active)) { e.life = Math.min(e.life, 0.12); }
+        return true;
+      }
+    }
+    return false;
+  };
+  WB.EXK.givreMirrors = {
     upd: function (e, dt, f, G) {
-      e.life -= dt; if (!f.alive) return true;
-      if (!e.go) { e.x = f.x; e.y = f.y; converge(G, f.x, f.y, 3, 60); if (e.t >= BC.wind) { e.go = true; e.x0 = f.x; e.y0 = f.y; f.dash = { dx: e.dx, dy: e.dy, t: BC.dist / 1700, hit: new Set(), dmg: BC.dmg * e.mul }; snd('gl_blizz2', 0.8); } return false; }
-      if (f.dash) {
-        WB.exSnow(G, f.x - e.dx * 20, f.y - e.dy * 20, 3, 160, { dir: Math.atan2(-e.dy, -e.dx), spread: 0.7 }); if (Math.random() < 0.7) WB.exShards(G, f.x, f.y, 1, 120, { s: 12, g: 60, dir: Math.atan2(-e.dy, -e.dx), spread: 0.8 });
-        for (const id of f.dash.hit) if (!e.seen[id]) { e.seen[id] = 1; const t = G.F.find(q => q.id === id); if (t) { WB.exSlow(t, 1.6, 0.45, 'ice'); WB.exShards(G, t.x, t.y, 10, 380, { s: 14, up: 120 }); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 14, life: 0.5 }); G.shake(7); snd('gl_avahit', 0.7); } }
-      } else if (!e.done) { e.done = true; const big = Object.keys(e.seen).length > 0; WB.exShards(G, f.x, f.y, big ? 16 : 10, 340, { s: 14, up: 100 }); G.fx('ring', f.x, f.y, { r: big ? 110 : 70, col: '#cdf6ff', life: 0.4, w: 6 }); snd('gl_slam', big ? 0.6 : 0.4); f.exPose = null; return true; }
+      e.life -= dt;
+      if (!f.alive) { if (f.iceMirrors === e) f.iceMirrors = null; return true; }
+      for (const m of e.mirrors) {
+        if (!m.active) { m.breakT += dt; continue; }
+        m.angle = e.t * 1.55 + m.i * PI2 / 3;
+        m.x = f.x + Math.cos(m.angle) * MG.orbitX;
+        m.y = f.y - 14 + Math.sin(m.angle) * MG.orbitY;
+      }
+      if (e.life <= 0) {
+        for (const m of e.mirrors) if (m.active) WB.exShards(G, m.x, m.y, 8, 260, { s: 11, up: 90 });
+        if (f.iceMirrors === e) f.iceMirrors = null;
+        return true;
+      }
       return false;
     },
-    ground: function (c, e, time) { if (!e.go || !e.owner.dash) return; },
+    ground: function (c, e, time) {
+      const f = e.owner; c.save(); c.globalAlpha = 0.2; c.strokeStyle = '#a8eaff'; c.lineWidth = 2; c.setLineDash([8, 9]); c.beginPath(); c.ellipse(f.x, f.y - 14, MG.orbitX, MG.orbitY, 0, 0, PI2); c.stroke(); c.setLineDash([]); c.restore();
+    },
     top: function (c, e, time) {
-      const f = e.owner; if (!f.alive) return; const act = !e.done;
-      if (act) { c.save(); const g = c.createRadialGradient(f.x, f.y, 4, f.x, f.y, 70 * f.scale); g.addColorStop(0, 'rgba(210,248,255,.55)'); g.addColorStop(1, 'rgba(60,160,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, 70 * f.scale, 0, PI2); c.fill();
-        if (e.go && f.dash) { c.strokeStyle = 'rgba(235,250,255,.85)'; c.lineWidth = 3; c.lineCap = 'round'; for (let i = -3; i <= 3; i++) { const o = i * 11, L0 = 40 + Math.abs(i) * -6 + 38; c.globalAlpha = 0.8 - Math.abs(i) * 0.1; c.beginPath(); c.moveTo(f.x - e.dy * o - e.dx * 18, f.y + e.dx * o - e.dy * 18); c.lineTo(f.x - e.dy * o - e.dx * L0 * 1.6, f.y + e.dx * o - e.dy * L0 * 1.6); c.stroke(); } } c.restore(); }
+      const f = e.owner; if (!f.alive) return;
+      for (const m of e.mirrors) {
+        if (!m.active) continue;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const glow = c.createRadialGradient(m.x, m.y, 2, m.x, m.y, 48); glow.addColorStop(0, 'rgba(185,242,255,.52)'); glow.addColorStop(1, 'rgba(90,180,255,0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(m.x, m.y, 48, 0, PI2); c.fill();
+        c.translate(m.x, m.y); c.rotate(m.angle + Math.PI / 4);
+        if (MIRROR_ART.complete && MIRROR_ART.naturalWidth) c.drawImage(MIRROR_ART, -26, -26, 52, 52);
+        else { c.fillStyle = '#a8edff'; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -25); c.lineTo(17, 0); c.lineTo(0, 25); c.lineTo(-17, 0); c.closePath(); c.fill(); c.stroke(); }
+        c.restore();
+        c.save(); c.globalAlpha = 0.4; c.strokeStyle = '#e8fbff'; c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, f.y - 18); c.lineTo(m.x, m.y); c.stroke(); c.restore();
+      }
     }
   };
 
@@ -258,8 +352,8 @@ window.WB = window.WB || {};
   // icônes
   const G = WB.EXGLYPH;
   G.cryo = function (c, h) { c.beginPath(); c.arc(0, 0, h * 0.35, 0, PI2); c.stroke(); c.beginPath(); c.arc(0, 0, h * 0.75, 0, PI2); c.stroke(); for (let i = 0; i < 6; i++) { const a = i / 6 * PI2; c.beginPath(); c.moveTo(Math.cos(a) * h * 0.35, Math.sin(a) * h * 0.35); c.lineTo(Math.cos(a + 0.2) * h * 0.75, Math.sin(a + 0.2) * h * 0.75); c.stroke(); } };
-  G.lances = function (c, h) { for (const [x, k] of [[-0.6, 0.7], [0, 1], [0.6, 0.7]]) { c.beginPath(); c.moveTo(x * h, h * 0.8); c.lineTo(x * h - h * 0.18, h * 0.8 - h * 0.7 * k); c.lineTo(x * h, h * 0.8 - h * 1.6 * k); c.lineTo(x * h + h * 0.18, h * 0.8 - h * 0.7 * k); c.closePath(); c.fill(); } };
-  G.blizzcharge = function (c, h) { c.beginPath(); c.moveTo(-h * 0.9, -h * 0.4); c.lineTo(-h * 0.1, -h * 0.4); c.moveTo(-h * 0.9, h * 0.4); c.lineTo(-h * 0.1, h * 0.4); c.moveTo(-h * 0.9, 0); c.lineTo(h * 0.5, 0); c.stroke(); c.beginPath(); c.moveTo(h * 0.2, -h * 0.55); c.lineTo(h * 0.85, 0); c.lineTo(h * 0.2, h * 0.55); c.closePath(); c.fill(); };
+  G.prison_glacier = function (c, h) { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * PI2 / 6 - Math.PI / 2, r = h * 0.78; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (!i) c.moveTo(x,y); else c.lineTo(x,y); } c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0,-h*0.72); c.lineTo(h*0.18,-h*0.2); c.lineTo(0,h*0.65); c.lineTo(-h*0.18,-h*0.2); c.closePath(); c.stroke(); };
+  G.miroirs_givre = function (c, h) { for (let i=0;i<3;i++) { const a=i*PI2/3-Math.PI/2,x=Math.cos(a)*h*0.48,y=Math.sin(a)*h*0.48; c.beginPath(); c.moveTo(x,y-h*0.28); c.lineTo(x+h*0.2,y); c.lineTo(x,y+h*0.28); c.lineTo(x-h*0.2,y); c.closePath(); c.stroke(); } c.beginPath(); c.arc(0,0,h*0.18,0,PI2); c.stroke(); };
   G.orbes_p = function (c, h) { for (const [x, y, r] of [[0, -0.45, 0.32], [-0.5, 0.35, 0.28], [0.5, 0.35, 0.28]]) { c.beginPath(); c.arc(x * h, y * h, r * h, 0, PI2); c.stroke(); c.beginPath(); c.arc(x * h - r * h * 0.2, y * h - r * h * 0.2, r * h * 0.3, 0, PI2); c.fill(); } };
   G.prison_c = function (c, h) { c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(h * 0.6, -h * 0.35); c.lineTo(h * 0.5, h * 0.7); c.lineTo(-h * 0.5, h * 0.7); c.lineTo(-h * 0.6, -h * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(0, h * 0.7); c.moveTo(-h * 0.6, -h * 0.35); c.lineTo(h * 0.6, -h * 0.35); c.stroke(); c.beginPath(); c.arc(0, h * 0.05, h * 0.16, 0, PI2); c.fill(); };
   G.tempete = function (c, h) { c.beginPath(); for (let i = 0; i < 28; i++) { const a = i * 0.45, r = h * 0.1 + i * h * 0.03; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); for (const [x, y] of [[0.65, -0.6], [-0.7, 0.55], [0.7, 0.6]]) { c.beginPath(); c.arc(x * h, y * h, h * 0.1, 0, PI2); c.fill(); } };
