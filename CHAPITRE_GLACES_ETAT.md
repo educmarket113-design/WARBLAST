@@ -61,3 +61,18 @@ Fichier roadcitadelle.js (nouveau, après roadzones.js). Le niveau 2 est complet
 - Sauvegarde : `road.z6 = {stage, tries, rev, penalized, half, godBeaten}`, `road.godChoice`. Quitter pendant le combat du Dieu reprend au refuge avec les rencontres et capacités déjà vues.
 - Test : parcours complet scripté (14 étapes) avec niveau 3 → 2, choix accepté, déblocages `souverain` et `zero` ; interruption du Commandant par les gardiens vérifiée ; tests des capacités du Dieu (5/5 vues, arène inondée, 4 plaques fragiles) ; captures des écrans. Non testé : coopération à plusieurs, mobile, performance, équilibrage réel, conséquences de la perte de niveau sur d'autres modes, fermeture de l'application pendant la scène de trahison.
 - Limites : refuge = salle dédiée de la citadelle, pas la carte d'Iskarya ; gardiens aidants non pilotés ; le Dieu ne bénéficie pas d'une cinématique d'entrée dédiée en dehors de la trahison.
+ 
+## Correctif d'architecture du scénario (2026-12-05)
+
+Ce correctif remplace les règles de déblocage et la mise en scène de la zone 6 décrites dans le Lot C ci-dessus.
+
+- Les trois gardiens sont bien affrontés séparément dans leurs propres zones et arènes : Blizzard (zone 2), Givre (zone 4), Froid Absolu (zone 5).
+- La victoire contre un gardien enregistre sa libération et sa clé, mais ne débloque plus son personnage jouable.
+- Le Commandant des armées glacées ne débloque plus son personnage à sa mort.
+- Dans le combat contre le Commandant, les trois gardiens sont désormais de vrais combattants alliés contrôlés par une IA, et non des sprites décoratifs. Ils attaquent le Commandant et disposent d'une attaque combinée périodique.
+- Après la mort du Commandant, le Dieu du Zéro arrive dans une cinématique. Il élimine les trois gardiens l'un après l'autre, puis pulvérise les restes du Commandant déjà vaincu.
+- La pénalité de trahison reste unique : perte d'un niveau si le joueur est au-dessus du niveau 1 ; au niveau 1, vie maximale divisée par deux.
+- Les personnages Blizzard, Givre, Froid Absolu et Commandant sont débloqués ensemble à la dernière étape du chapitre. Le Dieu du Zéro reste débloqué uniquement si le joueur accepte son pouvoir.
+- Les capacités définitives des gardiens et mini-boss, ainsi que les portées des rayons, ne sont pas modifiées dans ce correctif.
+
+**État de validation :** correctif enregistré sur la branche `fix/ice-chapter-story-architecture`. Les tests en jeu, notamment le combat réel des trois alliés, leurs combos, la cinématique complète, la sauvegarde et les déblocages, restent à effectuer avant fusion dans `main`.
