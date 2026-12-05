@@ -1,8 +1,7 @@
 'use strict';
 // Road Game, niveau 2, zone 6 : LA CITADELLE DU ROI DEVORE.
-// Contient : carte (cour, deux halls, arène, refuge), ennemis corrompus, mini-boss Commandant des armées glacées (3 formes, trois gardiens libérés qui
-// interrompent ses attaques), scène de trahison (pénalité de niveau), refuge, combat contre le Dieu du Zéro Éternel (5 capacités révélées au fil
-// des rencontres, arène qui évolue), libération partielle, portail, épreuve finale, choix libre et permanent pour le boss.
+// Contient : carte de la citadelle, mini-boss Commandant des armées glacées (3 formes, trois gardiens alliés), scène de trahison,
+// combat contre le Dieu du Zéro Éternel (5 capacités), libération partielle, retour auprès des villageois et passage vers le niveau 3 sous-marin.
 // Valeurs de vie, dégâts et durées : provisoires, à régler après essais.
 window.WB = window.WB || {};
 (function (WB) {
