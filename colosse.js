@@ -14,8 +14,8 @@ window.WB = window.WB || {};
   const snd = (n, v) => H.snd(n, v);
   const fxCol = '#9be8fa';
 
-  // ---------- 1. Armure glaciaire : plaques de glace, absorbe une partie des dégâts jusqu'à épuisement, durée limitée ----------
-  const ARM = { hp: 150, dur: 6, red: 0.6 };
+  // ---------- 1. Armure glaciaire : bouclier orbital persistant jusqu'à sa destruction ----------
+  const ARM = { hp: 150, red: 0.9, breakRadius: 168, breakDmg: 48, breakKnock: 560, breakStun: 0.75 };
   WB.exArmorHit = function (t, amt) {
     const a = t.exArmor; if (!a || a.hp <= 0) return amt;
     const take = amt * a.red; a.hp -= take; a.flash = 0.18; a.hits = (a.hits || 0) + 1;
@@ -24,23 +24,33 @@ window.WB = window.WB || {};
     return amt - take;
   };
   WB.exRegister('armure', { name: 'Armure glaciaire', col: '#8fd3ff', rech: 12, tier: 'mini', dmg: 0 }, function (f, aim, c) {
-    f.exArmor = { hp: ARM.hp * (1 + 0.1 * ((f.level || 1) - 1)), max: ARM.hp * (1 + 0.1 * ((f.level || 1) - 1)), t: ARM.dur, red: ARM.red, flash: 0 };
+    f.exArmor = { hp: ARM.hp * (1 + 0.1 * ((f.level || 1) - 1)), max: ARM.hp * (1 + 0.1 * ((f.level || 1) - 1)), red: ARM.red, flash: 0 };
     WB.colossePose(f, [[FR.armor, 0.18], [FR.armor + 1, 0.22], [FR.armor + 2, ARM.dur]]);
     H.add({ k: 'armorFx', owner: f, ab: 'armure', keep: true, life: ARM.dur + 1, x: f.x, y: f.y });
     WB.exShards(WB.G, f.x, f.y, 14, 260, { s: 14 }); snd('gl_armor', 0.7); f.excl.busy = 0.3;
   });
   WB.EXK.armorFx = {
     upd: function (e, dt, f, G) {
-      e.x = f.x; e.y = f.y; const a = f.exArmor; if (!a || !f.alive) return true;
-      a.t -= dt; if (a.flash > 0) a.flash -= dt;
-      if (a.t <= 0 || a.hp <= 0) { f.exArmor = null; f.exPose = null; WB.exShards(G, f.x, f.y, 26, 340, { s: 18 }); G.fx('burst', f.x, f.y, { col: '#cdf6ff', n: 14, life: 0.5 }); snd(a.broken ? 'gl_armorbreak' : 'gl_armorend', 0.7); e.burstT = 1; return true; }
+      e.x = f.x; e.y = f.y; const a = f.exArmor; if (!a || !f.alive) { if (f.exArmor) f.exArmor = null; return true; }
+      if (a.flash > 0) a.flash -= dt;
+      if (a.hp <= 0) {
+        f.exArmor = null; f.exPose = null;
+        WB.exShards(G, f.x, f.y, 34, 420, { s: 20, up: 190 });
+        G.fx('burst', f.x, f.y, { col: '#cdf6ff', n: 22, life: 0.7 });
+        G.fx('ring', f.x, f.y, { r: ARM.breakRadius, col: '#bcecff', life: 0.65, w: 10 });
+        for (const t of H.foes(f)) { const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 1; if (dist <= ARM.breakRadius + t.r) { H.hit(f, t, ARM.breakDmg, { ab: 'armure', mul: 1 }, ARM.breakKnock, dx / dist, dy / dist); G.status(t, 'stun', ARM.breakStun, 'ice'); } }
+        G.shake(10); snd('gl_armorbreak', 0.9); e.burstT = 1; return true;
+      }
       return false;
     },
     ground: function (c, e, time) { const f = e.owner, a = f.exArmor; if (!a) return; c.save(); c.globalAlpha = 0.25 + 0.1 * Math.sin(time * 6) + (a.flash > 0 ? 0.3 : 0); const g = c.createRadialGradient(f.x, f.y, 8, f.x, f.y, 70 * f.scale); g.addColorStop(0, 'rgba(160,230,255,.7)'); g.addColorStop(1, 'rgba(60,140,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, 70 * f.scale, 0, PI2); c.fill(); c.restore(); },
     top: function (c, e, time) {
-      const f = e.owner, a = f.exArmor; if (!a) return; const pr = a.hp / a.max, sz = 112 * f.scale, left = a.t;
-      const alpha = left < 1 ? left : 1;
-      WB.fxSprite(c, 'plates', Math.floor(time * 7) % 4, f.x, f.y - 6 * f.scale, sz, sz, 0.9 * alpha);
+      const f = e.owner, a = f.exArmor; if (!a) return; const pr = a.hp / a.max, sz = 112 * f.scale;
+      const alpha = 1;
+      WB.fxSprite(c, 'plates', Math.floor(time * 7) % 4, f.x, f.y - 6 * f.scale, sz, sz, 0.42 * alpha);
+      c.save(); c.globalAlpha = 0.88; c.strokeStyle = '#bcecff'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(f.x, f.y - 3 * f.scale, 66 * f.scale, 43 * f.scale, 0, 0, PI2); c.stroke();
+      for (let i = 0; i < 4; i++) { const a0 = time * 1.9 + i * PI2 / 4, ox = Math.cos(a0) * 66 * f.scale, oy = Math.sin(a0) * 43 * f.scale - 3 * f.scale; c.save(); c.translate(f.x + ox, f.y + oy); c.rotate(a0 + Math.PI / 4); c.fillStyle = pr > 0.3 ? '#bcecff' : '#ffb4a3'; c.strokeStyle = '#f2fdff'; c.beginPath(); c.moveTo(0, -15 * f.scale); c.lineTo(9 * f.scale, 0); c.lineTo(0, 15 * f.scale); c.lineTo(-9 * f.scale, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+      c.restore();
       if (pr < 0.6) WB.fxSprite(c, 'crack', 0, f.x, f.y + 4, 62 * f.scale, 62 * f.scale, (0.75 - pr) * 1.1 * alpha);
       if (pr < 0.3) WB.fxSprite(c, 'crack', 2, f.x - 6, f.y - 14, 54 * f.scale, 54 * f.scale, 0.9 * alpha);
       if (a.flash > 0) { c.save(); c.globalAlpha = a.flash * 3; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, 36 * f.scale, 0, PI2); c.stroke(); c.restore(); }
@@ -95,7 +105,7 @@ window.WB = window.WB || {};
   };
 
   // ---------- 3. Avalanche : neige qui s'accumule, grande vague de neige et de glace qui traverse l'arène ----------
-  const AV = { wind: 0.95, len: 820, speed: 640, width: 240, dmg: 36 };
+  const AV = { wind: 0.95, len: 820, speed: 640, width: 240, dmg: 52, knock: 760, stun: 1.7 };
   WB.exRegister('avalanche', { name: 'Avalanche', col: '#d8f2ff', rech: 8, tier: 'mini', dmg: AV.dmg }, function (f, aim, c) {
     const d = Math.hypot(aim.x, aim.y) || 1;
     H.add({ k: 'aval', owner: f, ab: 'avalanche', keep: true, x: f.x, y: f.y, dx: aim.x / d, dy: aim.y / d, life: AV.wind + AV.len / AV.speed + 0.9, mul: c.mul, fired: false, seed: Math.random() * 50 });
@@ -112,7 +122,7 @@ window.WB = window.WB || {};
         const s = Math.min(AV.len, AV.speed * (e.t - AV.wind)); e.s = s;
         for (const t of H.foes(f)) {
           const rx = t.x - e.x, ry = t.y - e.y, al = rx * e.dx + ry * e.dy, pp = -rx * e.dy + ry * e.dx;
-          if (!e.hit[t.id] && Math.abs(pp) < AV.width / 2 + t.r * 0.5 && al > s - 120 && al < s + 30) { e.hit[t.id] = 1; H.hit(f, t, AV.dmg, e, 560, e.dx, e.dy); WB.exSlow(t, 1.4, 0.5, 'ice'); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 12, life: 0.5 }); WB.exShards(G, t.x, t.y, 6, 320, { s: 14, up: 100 }); snd('gl_avahit', 0.6); }
+          if (!e.hit[t.id] && Math.abs(pp) < AV.width / 2 + t.r * 0.5 && al > s - 120 && al < s + 30) { e.hit[t.id] = 1; H.hit(f, t, AV.dmg, e, AV.knock, e.dx, e.dy); G.status(t, 'stun', AV.stun, 'ice'); WB.exSlow(t, 1.4, 0.5, 'ice'); G.fx('burst', t.x, t.y, { col: '#e8f6ff', n: 12, life: 0.5 }); WB.exShards(G, t.x, t.y, 6, 320, { s: 14, up: 100 }); snd('gl_avahit', 0.6); }
         }
         if (s < AV.len) { const fx = e.x + e.dx * s, fy = e.y + e.dy * s; WB.exSnow(G, fx - e.dx * 40, fy - e.dy * 40, 6, 260, { dir: Math.atan2(-e.dy, -e.dx), spread: 1.2 }); if (Math.random() < 0.5) WB.exShards(G, fx + (Math.random() - 0.5) * AV.width, fy + (Math.random() - 0.5) * AV.width, 1, 200, { s: 14, up: 120, dir: Math.atan2(e.dy, e.dx), spread: 1.6 }); }
       }
