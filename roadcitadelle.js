@@ -614,7 +614,7 @@ window.WB = window.WB || {};
         init() {
           R.stormTo = 0.08; z.hintsDone = false; R.objs = R.objs.filter(o => o.type === 'chest');
           K.banner(R, 'LE QUARTIER LIBÉRÉ', 'Les survivants attendent ton retour');
-          say('Narrateur', 'Après la chute du Dieu du Zéro, tu retrouves les survivants dans le quartier qui vient d’être libéré.', 5.5);
+          say('Narrateur', 'Le Dieu du Zéro a reculé. Une partie de la ville est libérée, mais le quartier inférieur reste prisonnier sous la glace. Tu retournes auprès des villageois pour comprendre ce qui bloque encore la libération.', 7);
           P.hints.forEach((h, i) => R.objs.push({ type: 'villager', id: i, x: h.x, y: h.y, done: false, p: 0 }));
         },
         upd(G, R, dt) { return K.hold(G, R, 'villageReturn', P.refuge, 210, 0.8, dt); }
