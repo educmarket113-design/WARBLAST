@@ -45,9 +45,9 @@ window.WB = window.WB || {};
 
   // ================= IA du Commandant : trois formes, attaque dévastatrice interrompue par les gardiens =================
   const FORM_AI = [
-    guardian({ keep: 300, alt: 'ring', seq1: ['spikes', 'dash', 'ring'], seq2: ['spikes', 'dash', 'ring'], A: { dash: { wind: 0.85, t: 0.45, sp: 900, dmg: 30 }, spikes: { wind: 0.85, n: 6, gap: 70, r: 44, dmg: 26 }, ring: { wind: 1.0, R: 420, dmg: 26 } } }),
-    guardian({ keep: 320, alt: 'rain', seq1: ['rain', 'dash', 'spikes', 'ring'], seq2: ['rain', 'dash', 'spikes', 'ring'], A: { dash: { wind: 0.75, t: 0.5, sp: 960, dmg: 32 }, spikes: { wind: 0.8, n: 7, gap: 72, r: 46, dmg: 28 }, ring: { wind: 0.95, R: 470, dmg: 28 }, rain: { wind: 0.9, n: 6, r: 60, dmg: 24 } } }),
-    guardian({ keep: 340, alt: 'rain', seq1: ['zone', 'rain', 'dash', 'ring', 'spikes'], seq2: ['zone', 'rain', 'dash', 'ring', 'spikes'], A: { dash: { wind: 0.7, t: 0.55, sp: 1010, dmg: 34 }, spikes: { wind: 0.75, n: 8, gap: 72, r: 48, dmg: 30 }, ring: { wind: 0.9, R: 520, dmg: 30 }, rain: { wind: 0.85, n: 8, r: 62, dmg: 26 }, zone: { wind: 0.9 } } })
+    guardian({ keep: 300, alt: 'execution', dashCombo: true, seq1: ['spikes', 'dash', 'execution'], seq2: ['spikes', 'dash', 'execution'], A: { dash: { wind: 0.12, t: 0.22, sp: 1480, dmg: 38 }, spikes: { wind: 0.28, n: 7, gap: 66, r: 62, dmg: 38, warn: 0.42 }, execution: { wind: 0.9, r: 82, dmg: 48 } } }),
+    guardian({ keep: 320, alt: 'execution', dashCombo: true, seq1: ['execution', 'dash', 'spikes'], seq2: ['execution', 'dash', 'spikes'], A: { dash: { wind: 0.1, t: 0.22, sp: 1540, dmg: 42 }, spikes: { wind: 0.25, n: 8, gap: 64, r: 66, dmg: 42, warn: 0.4 }, execution: { wind: 0.82, r: 88, dmg: 54 } } }),
+    guardian({ keep: 340, alt: 'execution', dashCombo: true, seq1: ['dash', 'spikes', 'execution'], seq2: ['dash', 'spikes', 'execution'], A: { dash: { wind: 0.08, t: 0.23, sp: 1600, dmg: 46 }, spikes: { wind: 0.22, n: 9, gap: 62, r: 70, dmg: 46, warn: 0.38 }, execution: { wind: 0.75, r: 94, dmg: 60 } } })
   ];
   AIt.commandant = function (G, f, tg, dt, P) {
     const R = f.road, { stop, setSt, snd } = H, hr = f.hp / f.maxhp, form = hr > 0.66 ? 0 : hr > 0.33 ? 1 : 2;
