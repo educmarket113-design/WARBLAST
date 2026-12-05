@@ -651,3 +651,6 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 
 ## Niveau 2 : zones 4 et 5 jouables (2026-12-05)
 Voir CHAPITRE_GLACES_ETAT.md, section Lot B. Les gardiens du Givre et du Froid Absolu se combattent en Road Game avec leurs sprites ; chaque gardien libéré débloque son personnage et donne une clé.
+
+## Niveau 2 : zone 6 et fin du scénario (2026-12-05)
+Détail dans CHAPITRE_GLACES_ETAT.md, section Lot C. Dieu du Zéro Éternel : 5 capacités révélées progressivement, arène évolutive. Pénalité de la trahison : 1 niveau (ou vie maximale divisée par deux au niveau 1), une seule fois. Choix pour le boss : libre, unique, définitif.

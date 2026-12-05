@@ -102,7 +102,7 @@ window.WB = window.WB || {};
         else if (d > cfg.keep + 140) steer(G, f, tg.x, tg.y, dt, 330);
         else { const a = Math.atan2(tg.y - f.y, tg.x - f.x) + R.bias * 1.4, q = G.world.nearFloor(f.x + Math.cos(a) * 140, f.y + Math.sin(a) * 140, 2); steer(G, f, q.x, q.y, dt, 10); }
         if (cdReady(f, 'act')) {
-          const seq = ph2 ? cfg.seq2 : cfg.seq1; let k = seq[R.seq++ % seq.length];
+          const seq = ph2 ? cfg.seq2 : cfg.seq1; let k = cfg.pick ? cfg.pick(f, ph2, R) : seq[R.seq++ % seq.length];
           if (k === 'dash' && (d < 120 || !G.world.los(f.x, f.y, tg.x, tg.y))) k = cfg.alt;
           if (k === 'zone' && alive(G, 'blizz') >= 2) k = cfg.alt;
           R.atk = k; const a = A[k]; setSt(f, 'wind', a.wind); R.wt = a.wind; R.anim = 0; R.cdir = null;
@@ -138,6 +138,7 @@ window.WB = window.WB || {};
           if (ph2) { const an = Math.random() * PI2, q2 = G.world.nearFloor(q.x + Math.cos(an) * 330, q.y + Math.sin(an) * 330, 3); G.road.ents.push({ type: 'blizz', x: q2.x, y: q2.y, t: 0, warn: 1.4, life: 4.6, r: 220, tick: 0, owner: f }); }
           snd('el_reson', 0.6); done(2.4); return;
         }
+        if (cfg.extra && cfg.extra[k]) { cfg.extra[k](G, f, tg, a, ph2, done); return; }
         done(2); return;
       }
       if (R.st === 'dash') {
@@ -153,6 +154,7 @@ window.WB = window.WB || {};
       setSt(f, 'idle');
     };
   }
+  WB.roadGuardian = guardian; WB.roadWrapSprite = wrapSprite;
   AIt.givre = guardian({
     keep: 300, alt: 'ring', seq1: ['spikes', 'dash', 'spikes', 'ring'], seq2: ['dash', 'spikes', 'ring', 'dash', 'spikes'],
     A: { dash: { wind: 0.8, t: 0.45, sp: 940, dmg: 32 }, spikes: { wind: 0.85, n: 6, gap: 70, r: 44, dmg: 26 }, ring: { wind: 0.95, R: 430, dmg: 26 } }

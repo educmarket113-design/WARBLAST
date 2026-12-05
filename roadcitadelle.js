@@ -1,0 +1,312 @@
+'use strict';
+// Road Game, niveau 2, zone 6 : LA CITADELLE DU ROI DEVORE.
+// Contient : carte (cour, deux halls, arène, refuge), ennemis corrompus, mini-boss Commandant des armées glacées (3 formes, trois gardiens libérés qui
+// interrompent ses attaques), scène de trahison (pénalité de niveau), refuge, combat contre le Dieu du Zéro Éternel (5 capacités révélées au fil
+// des rencontres, arène qui évolue), libération partielle, portail, épreuve finale, choix libre et permanent pour le boss.
+// Valeurs de vie, dégâts et durées : provisoires, à régler après essais.
+window.WB = window.WB || {};
+(function (WB) {
+  const TS = 64, GW = 72, GH = 44, PI2 = Math.PI * 2;
+  const L2 = WB.ROAD_LEVELS[1], FP = WB.FOE, AIt = WB.ROAD_AI, BD = WB.ROAD_BODY, H = WB.ROAD_H, guardian = WB.roadGuardian, wrapSprite = WB.roadWrapSprite;
+  L2.acts[5] = { id: 'z6', name: 'Zone 6', sub: 'La Citadelle du Roi Dévoré', map: 'citadelle' };
+  WB.ROAD_MAP_THEME.citadelle = 'ice';
+  const z6 = () => { const r = WB.roadSave(); r.z6 = r.z6 || { stage: 'citadel', tries: 0, rev: 0, penalized: false, half: false }; return r.z6; };
+  const ARENA = { x: 51, y: 10, w: 19, h: 24 };
+
+  // ================= ennemis =================
+  FP.chevalier = Object.assign({}, FP.soldier, { name: 'Chevalier corrompu', hp: 200, dmg: 20 });
+  FP.bourreau = Object.assign({}, FP.brute, { name: 'Bourreau du roi', hp: 600, dmg: 42 });
+  FP.garde = Object.assign({}, FP.guard, { name: 'Garde déformé' });
+  AIt.chevalier = AIt.soldier; AIt.bourreau = AIt.brute; AIt.garde = AIt.guard;
+  BD.chevalier = BD.soldier; BD.bourreau = BD.brute; BD.garde = BD.guard;
+  FP.commandant = { name: 'Le Commandant des armées glacées', hp: 5400, r: 40, speed: 182, dmg: 30, scale: 1, aggro: 1400, mini: true };
+  FP.zero = { name: 'Le Dieu du Zéro Éternel', hp: 9000, r: 46, speed: 170, dmg: 34, scale: 1, aggro: 1600 };
+  WB.BOSS_CLS.commandant = 1;
+
+  // dessin : sprite souverain avec aura de forme, sprite boss avec aura de phase
+  const baseCmd = wrapSprite('souverain', 0.82, 'sword'), baseZero = wrapSprite('boss', 0.8, 'ray');
+  const AURA = [['120,200,255', 1], ['190,140,255', 1.1], ['255,120,150', 1.22]];
+  BD.commandant = function (ctx, o) {
+    const form = o.hpr > 0.66 ? 0 : o.hpr > 0.33 ? 1 : 2, a = AURA[form], t = o.t || 0;
+    ctx.save(); ctx.scale(a[1], a[1]);
+    if (form > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -8, 8, 0, -8, 96); g.addColorStop(0, 'rgba(' + a[0] + ',' + (0.3 + 0.12 * Math.sin(t * 6)) + ')'); g.addColorStop(1, 'rgba(' + a[0] + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8, 96, 0, PI2); ctx.fill(); ctx.restore(); }
+    baseCmd(ctx, o);
+    if (form === 2) { ctx.fillStyle = 'rgba(235,250,255,.92)'; ctx.strokeStyle = '#7fc4e8'; ctx.lineWidth = 1.4; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(k * 11 - 4, -72 + Math.abs(k) * 4); ctx.lineTo(k * 11, -92 + Math.abs(k) * 7); ctx.lineTo(k * 11 + 4, -72 + Math.abs(k) * 4); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+    ctx.restore();
+  };
+  BD.zero = function (ctx, o) {
+    const ph = o.hpr > 0.66 ? 0 : o.hpr > 0.33 ? 1 : 2, t = o.t || 0;
+    ctx.save();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const R0 = 110 + ph * 22, g = ctx.createRadialGradient(0, -20, 10, 0, -20, R0); g.addColorStop(0, 'rgba(' + (ph === 2 ? '255,140,200' : '150,210,255') + ',' + (0.3 + 0.1 * Math.sin(t * 5)) + ')'); g.addColorStop(1, 'rgba(120,180,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -20, R0, 0, PI2); ctx.fill(); ctx.restore();
+    baseZero(ctx, o);
+    ctx.restore();
+  };
+  AIt.commandant = null; AIt.zero = null;
+
+  // ================= IA du Commandant : trois formes, attaque dévastatrice interrompue par les gardiens =================
+  const FORM_AI = [
+    guardian({ keep: 300, alt: 'ring', seq1: ['spikes', 'dash', 'ring'], seq2: ['spikes', 'dash', 'ring'], A: { dash: { wind: 0.85, t: 0.45, sp: 900, dmg: 30 }, spikes: { wind: 0.85, n: 6, gap: 70, r: 44, dmg: 26 }, ring: { wind: 1.0, R: 420, dmg: 26 } } }),
+    guardian({ keep: 320, alt: 'rain', seq1: ['rain', 'dash', 'spikes', 'ring'], seq2: ['rain', 'dash', 'spikes', 'ring'], A: { dash: { wind: 0.75, t: 0.5, sp: 960, dmg: 32 }, spikes: { wind: 0.8, n: 7, gap: 72, r: 46, dmg: 28 }, ring: { wind: 0.95, R: 470, dmg: 28 }, rain: { wind: 0.9, n: 6, r: 60, dmg: 24 } } }),
+    guardian({ keep: 340, alt: 'rain', seq1: ['zone', 'rain', 'dash', 'ring', 'spikes'], seq2: ['zone', 'rain', 'dash', 'ring', 'spikes'], A: { dash: { wind: 0.7, t: 0.55, sp: 1010, dmg: 34 }, spikes: { wind: 0.75, n: 8, gap: 72, r: 48, dmg: 30 }, ring: { wind: 0.9, R: 520, dmg: 30 }, rain: { wind: 0.85, n: 8, r: 62, dmg: 26 }, zone: { wind: 0.9 } } })
+  ];
+  AIt.commandant = function (G, f, tg, dt, P) {
+    const R = f.road, { stop, setSt, snd } = H, hr = f.hp / f.maxhp, form = hr > 0.66 ? 0 : hr > 0.33 ? 1 : 2;
+    if (R.form == null) { R.form = 0; R.ultT = 11; }
+    if (form > R.form && R.st !== 'dash') {   // changement de forme : cri, onde, courte pause
+      R.form = form; R.seq = 0; stop(f); setSt(f, 'rec', 0); R.rt = 1.6; R.anim = 1; R.cd.act = 1.2; f.st.invuln = Math.max(f.st.invuln || 0, 1.4);
+      G.shake(10); snd('el_reson', 0.9); G.fx('ring', f.x, f.y, { r: 260, col: '#e4f6ff', life: 0.8, w: 9 }); G.fx('burst', f.x, f.y, { col: '#e4f6ff', n: 30, life: 0.9 });
+      WB.roadKit.banner(G.road, form === 1 ? 'DEUXIÈME FORME' : 'DERNIÈRE FORME', form === 1 ? 'Le froid le recouvre' : 'Il n\'est plus qu\'une armure de givre'); return;
+    }
+    if (R.st === 'ult') {   // attaque dévastatrice : les trois gardiens libérés l'interrompent
+      stop(f); R.ut += dt; R.anim = Math.min(1, R.ut / 1.8);
+      if (!R.ulted && R.ut > 1.8) {
+        R.ulted = true; G.road.hbeam = { t: 0, life: 0.7 }; G.shake(8); snd('el_shock', 0.9); G.fx('ring', f.x, f.y, { r: 300, col: '#9dffb0', life: 0.7, w: 9 });
+        G.text(f.x, f.y - 90, 'Interrompu par les gardiens !', '#9dffb0', 18);
+      }
+      if (R.ut > 2.0 && R.ulted) { setSt(f, 'rec', 0); R.rt = 2.6; R.ultT = 12 - form * 1.5; }
+      return;
+    }
+    if (R.st === 'idle' && tg) {
+      R.ultT -= dt;
+      if (R.ultT <= 0 && G.road.helpers && G.road.helpers.length) {
+        setSt(f, 'ult', 0); R.ut = 0; R.ulted = false; stop(f); G.road.ents.push({ type: 'flashRing', x: f.x, y: f.y, t: 0, life: 1.8, r: 330 });
+        WB.roadKit.banner(G.road, 'ATTAQUE DÉVASTATRICE', 'Les gardiens vont l\'arrêter : frappe-le'); snd('el_hcharge', 0.8); return;
+      }
+    }
+    FORM_AI[form](G, f, tg, dt, P);
+  };
+
+  // ================= IA du Dieu du Zéro Éternel =================
+  const ABIL = ['ring', 'spikes', 'zone', 'cage', 'cata'], ABIL_NAME = { ring: 'Souffle du Zéro', spikes: 'Lances du Zéro', zone: 'Tempête éternelle', cage: 'Cage de givre', cata: 'Cataclysme' };
+  function flood(G, width) {
+    const W = G.world; W.flooded = W.flooded || [];
+    for (let y = ARENA.y; y < ARENA.y + ARENA.h; y++) for (let x = ARENA.x; x < ARENA.x + ARENA.w; x++) {
+      const d = Math.min(x - ARENA.x, ARENA.x + ARENA.w - 1 - x, y - ARENA.y, ARENA.y + ARENA.h - 1 - y), i = y * GW + x;
+      if (d < width && W.g[i] === 0) { W.g[i] = 2; W.flooded.push(i); }
+    }
+    for (const p of H.players(G)) if (W.codeAt(p.x, p.y) === 2) { const q = W.nearFloor(p.x, p.y, 6); p.x = q.x; p.y = q.y; }
+    G.shake(9); G.sfx('boom', 0.8);
+  }
+  function unflood(G) { const W = G.world; for (const i of (W.flooded || [])) W.g[i] = 0; W.flooded = []; W.thin = []; }
+  const GOD = guardian({
+    keep: 360, alt: 'ring', seq1: [], seq2: [],
+    A: { ring: { wind: 1.0, R: 560, dmg: 28 }, spikes: { wind: 0.85, n: 7, gap: 75, r: 48, dmg: 26 }, zone: { wind: 0.95 }, cage: { wind: 1.0, dmg: 24, r: 44 }, cata: { wind: 2.0, dmg: 46, r: 250 } },
+    pick(f, ph2, R) {
+      const n = Math.min(5, (R.base || 2) + ((R.phase || 1) - 1)), k = ABIL[R.seq++ % n];
+      if (!R.shown) R.shown = {};
+      if (!R.shown[k]) { R.shown[k] = 1; const i = ABIL.indexOf(k) + 1, z = z6(); if (i > z.rev) z.rev = i; WB.roadKit.banner(WB.G.road, 'CAPACITÉ RÉVÉLÉE ' + i + '/5', ABIL_NAME[k]); }
+      return k;
+    },
+    extra: {
+      cage(G, f, tg, a, ph2, done) {   // cercle de pointes autour de chaque joueur, avec une brèche
+        for (const p of H.players(G)) { const gap = Math.random() * PI2, n = 10; for (let i = 0; i < n; i++) { const an = i * PI2 / n; let dd = Math.abs(((an - gap + Math.PI * 3) % PI2) - Math.PI); if (dd > PI2 / n * 1.1) { const q = G.world.nearFloor(p.x + Math.cos(an) * 140, p.y + Math.sin(an) * 140, 2); G.road.ents.push({ type: 'strike', x: q.x, y: q.y, t: -i * 0.02, warn: 1.1, life: 1.45, r: a.r, dmg: a.dmg, owner: f, done: false }); } } }
+        G.sfx('el_reson', 0.7); done(2.4);
+      },
+      cata(G, f, tg, a, ph2, done) {   // zone immense à l'endroit où se tient la cible : il faut en sortir avant la fin du compte
+        const tp = H.lead(tg, 0.2), q = G.world.nearFloor(tp.x, tp.y, 2); G.road.ents.push({ type: 'judge', x: q.x, y: q.y, r: a.r + (ph2 ? 40 : 0), t: 0, warn: 1.8, life: 2.4, dmg: a.dmg, owner: f, done: false });
+        G.sfx('el_hcharge', 0.9); done(3.0);
+      }
+    }
+  });
+  AIt.zero = function (G, f, tg, dt, P) {
+    const R = f.road, hr = f.hp / f.maxhp, ph = hr > 0.66 ? 1 : hr > 0.33 ? 2 : 3;
+    if (R.script) { H.stop(f); f.vx = f.vy = 0; return; }
+    if (R.phase == null) R.phase = 1;
+    if (ph > R.phase) {
+      R.phase = ph; R.seq = 0; H.stop(f); H.setSt(f, 'rec', 0); R.rt = 1.5; R.cd.act = 1.0; f.st.invuln = Math.max(f.st.invuln || 0, 1.5); G.road.stormTo = 1;
+      if (ph === 2) { flood(G, 2); WB.roadKit.banner(G.road, 'LE LAC SE REFERME', 'L\'arène rétrécit'); WB.roadKit.say(G.road, 'Dieu du Zéro Éternel', 'Plus rien ne tient debout ici.', 3.6); }
+      else { flood(G, 4); const W = G.world; W.thin = W.thin || []; for (const t of [[57, 20], [61, 20], [57, 24], [61, 24]]) { let ok = true; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (W.g[(t[1] + j) * GW + t[0] + i] !== 0) ok = false; if (ok) W.thin.push({ tx: t[0], ty: t[1], w: 2, h: 2, s: 'ok', t: 0, load: 0 }); } WB.roadKit.banner(G.road, 'LA GLACE SE FISSURE', 'Le sol cède sous tes pas'); WB.roadKit.say(G.road, 'Dieu du Zéro Éternel', 'Je suis l\'hiver sans fin.', 3.6); }
+      return;
+    }
+    GOD(G, f, tg, dt, P);
+  };
+
+  // ================= rendu : gardiens aidants, faisceaux, objets =================
+  function drawSprite(ctx, key, x, y, kk, t, flip) {
+    if (!WB.imgReady || !WB.imgReady(key)) return; const D = WB.SHEETS[key], FW = D.fw, col = D.FR.idle + (Math.floor(t * 5) % 4);
+    ctx.save(); ctx.translate(x, y + 24); if (flip) ctx.scale(-1, 1); ctx.scale(kk, kk); ctx.imageSmoothingEnabled = false; ctx.drawImage(WB.IMG[key], col * FW, 0, FW, FW, -FW / 2, -(FW - 8), FW, FW); ctx.restore();
+  }
+  const hd0 = WB.drawHands;
+  WB.drawHands = function (ctx, G, time) {
+    if (hd0) hd0(ctx, G, time);
+    const R = G.road; if (!R) return;
+    const boss = R.boss && R.boss.alive ? R.boss : null, god = R.godF && R.godF.alive ? R.godF : null, tgt = boss || god || R.cmdF;
+    if (R.helpers) for (const h of R.helpers) {
+      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 22, 26, 8, 0, 0, PI2); ctx.fill(); ctx.globalAlpha = h.a;
+      if (h.a > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(h.x, h.y, 4, h.x, h.y, 70); g.addColorStop(0, 'rgba(157,255,176,.35)'); g.addColorStop(1, 'rgba(157,255,176,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 70, 0, PI2); ctx.fill(); ctx.restore(); }
+      drawSprite(ctx, h.key, h.x, h.y, h.kk, time + h.x, tgt ? tgt.x < h.x : false); ctx.restore();
+      if (R.hbeam && boss && h.a > 0.5) { const u = R.hbeam.t / R.hbeam.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(157,255,176,' + (1 - u) + ')'; ctx.lineWidth = 8 * (1 - u) + 2; ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(boss.x, boss.y - 20); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + (1 - u) + ')'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
+    }
+    if (R.absorb && god) for (const h of R.helpers || []) if (h.a > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(150,200,255,' + 0.8 * h.a + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(h.x, h.y - 20); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore(); }
+    if (R.drain && god) for (const p of H.players(G)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,230,150,' + (0.5 + 0.4 * Math.sin(time * 20)) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(god.x, god.y - 30); ctx.stroke(); ctx.restore(); }
+  };
+  const io0 = WB.roadIceObjDraw;
+  WB.roadIceObjDraw = function (ctx, o, time) {
+    if (o.type === 'hint' || o.type === 'portal' || o.type === 'choice') {
+      ctx.save(); ctx.translate(o.x, o.y);
+      if (o.type === 'hint') {
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 22, 20, 7, 0, 0, PI2); ctx.fill(); ctx.fillStyle = o.done ? '#cfeadf' : '#e8d9a8'; ctx.strokeStyle = '#5a4520'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.rect(-15, -22, 30, 40); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-9, -13 + k * 8); ctx.lineTo(9, -13 + k * 8); ctx.stroke(); }
+      } else if (o.type === 'portal') {
+        ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { ctx.strokeStyle = 'rgba(' + (120 + k * 30) + ',' + (200 + k * 10) + ',255,' + (0.8 - k * 0.15) + ')'; ctx.lineWidth = 5 - k; ctx.beginPath(); ctx.ellipse(0, -6, 30 - k * 5 + Math.sin(time * 3 + k) * 2, 44 - k * 7, 0, time * (k % 2 ? -1 : 1) + k, time * (k % 2 ? -1 : 1) + k + 4.4); ctx.stroke(); }
+        const g = ctx.createRadialGradient(0, -6, 2, 0, -6, 60); g.addColorStop(0, 'rgba(200,235,255,.7)'); g.addColorStop(1, 'rgba(120,180,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -6, 60, 0, PI2); ctx.fill();
+      } else {
+        const acc = o.id === 'accept', col = acc ? '157,255,176' : '255,160,150';
+        ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 62); g.addColorStop(0, 'rgba(' + col + ',.8)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 62, 0, PI2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(' + col + ',.95)'; ctx.strokeStyle = '#13243a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 22, 0, PI2); ctx.fill(); ctx.stroke();
+        ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeText(acc ? 'Accepter son pouvoir' : 'Refuser', 0, -48); ctx.fillText(acc ? 'Accepter son pouvoir' : 'Refuser', 0, -48);
+      }
+      if (o.p > 0 && !o.done) { ctx.strokeStyle = '#9dffb0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -4, 44, -Math.PI / 2, -Math.PI / 2 + PI2 * o.p); ctx.stroke(); }
+      ctx.restore(); return true;
+    }
+    return io0 ? io0(ctx, o, time) : false;
+  };
+  const eu0 = WB.roadEntsUpdate;
+  WB.roadEntsUpdate = function (G, dt) {
+    eu0.apply(this, arguments); const R = G.road; if (!R) return;
+    if (R.hbeam) { R.hbeam.t += dt; if (R.hbeam.t > R.hbeam.life) R.hbeam = null; }
+  };
+
+  // ================= carte =================
+  WB.ROAD_MAPS.citadelle = function (W, B) {
+    const stage = z6().stage;
+    B.rect(1, 1, GW - 2, GH - 2, 1);
+    B.rect(2, 16, 9, 12, 0); B.rect(11, 21, 4, 2, 0);            // cour
+    B.rect(15, 10, 14, 24, 0); B.rect(29, 21, 4, 2, 0);          // hall des chevaliers
+    B.rect(33, 12, 14, 20, 0); B.rect(47, 21, 3, 2, 0);          // hall des bourreaux
+    B.rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 0);               // arène du Commandant et du Dieu
+    B.rect(2, 2, 12, 9, 0); B.rect(7, 11, 2, 5, 0);              // refuge, fermé tant que la citadelle n'est pas perdue
+    for (const [x, y] of [[20, 15], [20, 28], [25, 15], [25, 28], [22, 18], [22, 25], [37, 15], [42, 15], [37, 28], [42, 28], [56, 15], [56, 28], [64, 15], [64, 28]]) B.set(x, y, 5);
+    const px = B.px;
+    const pts = W.pts = { start: px(5, 22), hall1: px(21, 22), hall2: px(39, 22), gateAt: px(50, 21), arenaIn: px(52, 22), arena: px(60, 22), exit: px(60, 22), refuge: px(7, 5), hints: [px(4, 4), px(11, 4), px(7, 8)], portalR: px(12, 8), portalA: px(60, 16), choice: [px(56, 22), px(64, 22)], caches: [px(22, 12), px(44, 30)], crates: [], ambush: [], elite: [] };
+    W.thin = []; W.gate = []; for (let y = 21; y <= 22; y++) { B.set(50, y, 6); W.gate.push([50, y]); }
+    W.gateR = []; for (let x = 7; x <= 8; x++) { B.set(x, 11, 6); W.gateR.push([x, 11]); }
+    W.spawns = stage === 'refuge' ? [px(6, 5), px(8, 5), px(6, 7), px(8, 7)] : [pts.start, px(4, 19), px(4, 25), px(7, 22)];
+  };
+
+  // ================= pénalité de la trahison =================
+  function applyPenalty(G, R) {
+    const U = WB.ui, s = U.save, z = z6(); if (z.penalized) { G.text(G.player.x, G.player.y - 60, 'Son pouvoir te traverse', '#ffd24a', 18); return; }
+    z.penalized = true; const hpFor = lv => 300 + 30 * (lv - 1);
+    if (s.level > 1) { s.level -= 1; s.lvKills = 0; for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.level = s.level; f.maxhp = hpFor(s.level); f.hp = Math.min(f.hp, f.maxhp); } R.newUnlock.push('Pénalité : 1 niveau perdu'); G.text(G.player.x, G.player.y - 70, 'Tu perds 1 niveau', '#ff6a5a', 20); }
+    else { z.half = true; for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.maxhp = Math.ceil(f.maxhp / 2); f.hp = Math.min(f.hp, f.maxhp); } R.newUnlock.push('Pénalité : vie maximale divisée par deux'); G.text(G.player.x, G.player.y - 70, 'Ta vie maximale est divisée par deux', '#ff6a5a', 20); }
+    if (U.commit) U.commit();
+  }
+
+  // ================= missions =================
+  WB.ROAD_ACTS.citadelle = function (G, R, W) {
+    const P = W.pts, K = WB.roadKit, say = (w, t, d) => K.say(R, w, t, d), sv = () => WB.roadSave(), z = z6();
+    if (sv().done['2.z6'] && z.stage === 'refuge' && !R.__fresh) { z.stage = 'citadel'; z.tries = 0; z.rev = 0; }   // rejouer la zone terminée repart du début
+    const sp = (list, group, alert, o) => { const out = []; for (const e of list) { const p = W.nearFloor(e[1] * TS + TS / 2, e[2] * TS + TS / 2, 3); out.push(WB.roadSpawn(G, e[0], p.x, p.y, Object.assign({ group: group, alert: alert !== false }, o || {}))); } return out; };
+    const holdObj = (o, key, secs, dt, rad) => { const h = R.hold[key] || 0, ok = K.nearPt(G, o, rad || 100); R.hold[key] = ok ? Math.min(secs, h + dt) : Math.max(0, h - dt * 1.5); o.p = R.hold[key] / secs; return o.p >= 1; };
+    if (z.half) for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.maxhp = Math.ceil(f.maxhp / 2); f.hp = Math.min(f.hp, f.maxhp); }
+    let cmdF = null, bt = 0, godF = null, ph2said = false, waveN = 0, trialT = 0;
+    const arenaC = P.arena;
+    const helpers = () => { R.helpers = [{ key: 'guerrier', kk: 0.6, x: arenaC.x - 10, y: arenaC.y - 250, a: 1 }, { key: 'maitre', kk: 0.6, x: arenaC.x - 10, y: arenaC.y + 250, a: 1 }, { key: 'colosse', kk: 0.62, x: arenaC.x + 300, y: arenaC.y - 190, a: 1 }]; };
+    const party = () => K.party(G);
+    const stunAll = () => { for (const p of party()) { G.status(p, 'stun', 0.3); p.st.invuln = Math.max(p.st.invuln || 0, 1); } };
+    const full = {
+      s0: { txt: 'Avance vers les portes de la citadelle', marks: () => [P.hall1], init() { R.stormTo = 0.45; K.banner(R, 'ZONE 6', 'La Citadelle du Roi Dévoré'); say('Narrateur', 'La citadelle du roi, noire sous la glace. Il y règne un silence de mort : même le vent s\'est tu.', 5.5); }, upd(G, R, dt) { return K.hold(G, R, 'c0', P.hall1, 220, 0.8, dt); } },
+      s1: { txt: 'Repousse les chevaliers corrompus', marks: () => K.foesOf(G, 'h1').slice(0, 3), sub: () => 'Ennemis restants : ' + K.foesOf(G, 'h1').length,
+        init() { const e = K.extra(G); sp([['chevalier', 18, 14], ['chevalier', 18, 30], ['chevalier', 26, 14], ['chevalier', 26, 30], ['garde', 22, 21], ['chevalier', 23, 12], ['chevalier', 23, 32]].concat(e ? [['garde', 24, 22]] : []), 'h1', true); G.sfx('el_hcharge2', 0.7); say('Narrateur', 'Les chevaliers du roi, déformés par le froid, se lèvent à ton approche.', 4.5); },
+        upd() { return K.foesOf(G, 'h1').length === 0; } },
+      s2: { txt: 'Traverse le hall des bourreaux', marks: () => K.foesOf(G, 'h2').slice(0, 3), sub: () => 'Ennemis restants : ' + K.foesOf(G, 'h2').length,
+        init() { sp([['bourreau', 38, 16], ['bourreau', 38, 28], ['golem', 42, 22], ['chevalier', 36, 21], ['chevalier', 44, 18], ['chevalier', 44, 26], ['garde', 40, 14]], 'h2', true); sp([['chevalier', 41, 30]], 'h2', true, { elite: true }); G.sfx('el_hcharge2', 0.7); K.banner(R, 'HALL DES BOURREAUX', 'Une élite garde le passage'); },
+        upd() { return K.foesOf(G, 'h2').length === 0; } },
+      s3: { txt: 'Franchis la porte de l\'arène', marks: () => [P.arenaIn],
+        init() { for (const [x, y] of W.gate) W.g[y * GW + x] = 0; G.sfx('el_tp', 0.7); G.shake(5); G.fx('ring', P.gateAt.x, P.gateAt.y, { r: 150, col: '#bfe9ff', life: 0.7, w: 8 }); say('Narrateur', 'La porte s\'ouvre sur une salle immense. Au centre, le Commandant des armées glacées attend, la lance plantée dans le sol.', 5.5); },
+        upd(G, R, dt) { return K.hold(G, R, 'c3', P.arenaIn, 150, 0.8, dt); } },
+      s4: { txt: 'Terrasse le Commandant des armées glacées', marks: () => cmdF && cmdF.alive ? [cmdF] : [], sub: () => cmdF && cmdF.alive ? 'Commandant : ' + Math.max(0, Math.round(cmdF.hp / cmdF.maxhp * 100)) + ' %' : '',
+        init() {
+          R.stormTo = 1; helpers(); K.banner(R, 'MINI-BOSS', 'Le Commandant des armées glacées'); G.sfx('el_reson', 0.9); G.shake(8);
+          cmdF = WB.roadSpawn(G, 'commandant', arenaC.x + 150, arenaC.y, { alert: true, group: 'cmd' }); R.boss = cmdF; R.bossName = 'Le Commandant des armées glacées'; R.cmdF = cmdF;
+          for (const p of party()) p.st.invuln = Math.max(p.st.invuln || 0, 2);
+          say('Gardien du Givre', 'Nous sommes là. Tiens bon : nous briserons ses attaques les plus lourdes.', 5); G.later(5, function () { say('Commandant des armées glacées', 'Le roi ne vous pardonnera pas. Le Zéro ne pardonne rien.', 4); });
+        },
+        upd() { return !!cmdF && !cmdF.alive; } },
+      s5: { txt: '...', marks: () => [], sub: () => '',
+        init() {
+          bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; const r = sv(); r.unlocked = r.unlocked || {}; if (!r.unlocked.souverain) { r.unlocked.souverain = 1; R.newUnlock.push('Le Commandant des armées glacées (Particuliers)'); }
+          R.stats.mini = (R.stats.mini || 0) + 1; K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8); if (WB.ui && WB.ui.commit) WB.ui.commit();
+          say('Gardien du Blizzard', 'C\'est fini. Le roi est libre de lui.', 3.6);
+        },
+        upd(G, R, dt) {
+          const prev = bt; bt += dt; stunAll(); const at = t => prev < t && bt >= t;
+          if (at(2.2)) { R.stormTo = 1; R.flash = 1; G.shake(14); G.sfx('boom', 1); const q = W.nearFloor(arenaC.x + 40, arenaC.y, 3); godF = WB.roadSpawn(G, 'zero', q.x, q.y - 140, { alert: false, noSpawn: false, group: 'god' }); godF.road.script = true; godF.st.invuln = 1e7; R.godF = godF; K.banner(R, 'UNE PRÉSENCE', 'Le froid vient de se refermer sur la salle'); say('Dieu du Zéro Éternel', 'Merci. Vous avez abattu mon dernier serviteur.', 4.2); }
+          if (at(5.4)) { R.absorb = true; say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_absorb', 0.9); K.banner(R, 'LES GARDIENS SONT ABSORBÉS', 'Leur lumière s\'éteint'); }
+          if (R.absorb && R.helpers) for (const h of R.helpers) h.a = Math.max(0, h.a - dt * 0.33);
+          if (at(8.6)) { R.absorb = false; R.helpers = []; R.cmdF = null; R.corpses = []; G.shake(10); G.fx('burst', arenaC.x + 150, arenaC.y, { col: '#fff', n: 40, life: 0.9 }); R.ents.push({ type: 'flashRing', x: arenaC.x + 150, y: arenaC.y, t: 0, life: 1, r: 260 }); say('Dieu du Zéro Éternel', 'Même ses restes m\'appartiennent. Et toi, donne-moi ce que tu portes.', 4.2); }
+          if (at(10.6)) { R.drain = true; G.sfx('el_absorb', 1); G.shake(12); }
+          if (at(12.4)) { R.drain = false; applyPenalty(G, R); R.flash = 1; G.sfx('boom', 0.9); }
+          if (at(13.4)) {
+            G.sfx('el_tp', 0.8); z.stage = 'refuge'; if (godF) { godF.alive = false; const i = G.F.indexOf(godF); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== godF); } R.godF = null; R.freeze = false; R.stormTo = 0.15;
+            for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.alive = true; f.hp = Math.max(1, f.hp); const k = G.F.indexOf(f) % 4, q = W.nearFloor(P.refuge.x + (k % 2 ? 40 : -40), P.refuge.y + (k > 1 ? 40 : 0), 3); f.x = q.x; f.y = q.y; f.vx = f.vy = 0; f.st.invuln = 3; }
+            G.cam.x = G.player.x; G.cam.y = G.player.y; R.hold = {}; R.objs = R.objs.filter(o => o.type !== 'key'); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
+          }
+          return false;
+        } }
+    };
+    // ---- refuge et suite ----
+    const hintTxt = [
+      ['Survivante', 'Il ne montre pas tous ses pouvoirs d\'un coup. Chaque rencontre t\'en révélera davantage : retiens ce que tu vois.'],
+      ['Ancien du refuge', 'Quand son souffle part de lui, ne reste pas contre lui. Les pointes et les cages se lisent à leur cercle d\'avertissement.'],
+      ['Gardien du savoir', 'Plus on l\'abîme, plus la salle change : l\'eau gagne les bords, la glace se fissure au centre. Reste en mouvement.']
+    ];
+    const refuge = {
+      r0: { txt: 'Reprends tes esprits au refuge', marks: () => [P.refuge], init() { R.stormTo = 0.1; z.hintsDone = false; K.banner(R, 'LE REFUGE', 'Tu as perdu de ta force'); say('Narrateur', 'Tu reviens à toi dans le refuge. Le Dieu du Zéro Éternel t\'a pris une partie de ta force, et personne ne peut te la rendre ici.', 6); }, upd(G, R, dt) { return K.hold(G, R, 'r0', P.refuge, 200, 0.8, dt); } },
+      r1: { txt: 'Écoute les conseils des survivants', marks: () => R.objs.filter(o => o.type === 'hint' && !o.done), sub: () => 'Conseils entendus : ' + R.objs.filter(o => o.type === 'hint' && o.done).length + '/3',
+        init() { P.hints.forEach((h, i) => R.objs.push({ type: 'hint', id: i, x: h.x, y: h.y, p: 0, done: false })); },
+        upd(G, R, dt) { let n = 0; for (const o of R.objs) { if (o.type !== 'hint') continue; if (!o.done && holdObj(o, 'hn' + o.id, 0.9, dt, 90)) { o.done = true; say(hintTxt[o.id][0], hintTxt[o.id][1], 7); G.sfx('levelup', 0.5); } if (o.done) n++; } return n >= 3; } },
+      r2: { txt: 'Franchis le portail vers le trône', marks: () => [P.portalR],
+        init() { R.objs.push({ type: 'portal', id: 'r', x: P.portalR.x, y: P.portalR.y, p: 0 }); say('Narrateur', 'Un portail s\'ouvre au bout du refuge. Il mène à la salle où le Dieu t\'attend. Tu y retrouveras la même salle, et le même adversaire.', 6); },
+        upd(G, R, dt) {
+          const o = R.objs.find(x => x.type === 'portal' && x.id === 'r'); if (!holdObj(o, 'pr', 1.2, dt, 90)) return false;
+          G.sfx('el_tp', 0.8); R.flash = 1; for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { const k = G.F.indexOf(f) % 4, q = W.nearFloor(arenaC.x - 120 + (k % 2 ? 40 : 0), arenaC.y + (k > 1 ? 50 : -30), 4); f.x = q.x; f.y = q.y; f.vx = f.vy = 0; f.st.invuln = 3; }
+          G.cam.x = G.player.x; G.cam.y = G.player.y; R.objs = R.objs.filter(x => x !== o); return true;
+        } },
+      r3: { txt: 'Affronte le Dieu du Zéro Éternel', marks: () => godF && godF.alive ? [godF] : [], sub: () => godF && godF.alive ? 'Dieu : ' + Math.max(0, Math.round(godF.hp / godF.maxhp * 100)) + ' %  |  Capacités vues : ' + z.rev + '/5' : '',
+        init() {
+          z.tries = (z.tries || 0) + 1; R.stormTo = 1; K.banner(R, 'BOSS', 'Le Dieu du Zéro Éternel'); G.sfx('el_reson', 1); G.shake(10);
+          godF = WB.roadSpawn(G, 'zero', arenaC.x + 170, arenaC.y, { alert: true, group: 'boss' }); R.boss = godF; R.godF = godF; R.bossName = 'Le Dieu du Zéro Éternel'; godF.road.base = Math.min(5, 1 + z.tries); godF.road.phase = 1;
+          for (const p of party()) p.st.invuln = Math.max(p.st.invuln || 0, 2);
+          say('Dieu du Zéro Éternel', z.tries <= 1 ? 'Tu reviens. Le froid se souvient de toi.' : 'Encore toi. Chaque fois, tu en apprends un peu plus. Cela ne suffira pas.', 5);
+        },
+        upd() { return !!godF && !godF.alive; } },
+      r4: { txt: 'Le Dieu vacille', marks: () => [], sub: () => '',
+        init() { R.boss = null; R.stormTo = 0; unflood(G); R.flash = 1; G.shake(12); G.sfx('levelup', 1); K.banner(R, 'LIBÉRATION PARTIELLE', 'Le Dieu recule, mais il n\'est pas détruit'); say('Dieu du Zéro Éternel', 'Tu me chasses... pour un temps. Je suis encore dans la glace.', 5); const q = W.nearFloor(P.portalA.x, P.portalA.y, 3); R.objs.push({ type: 'portal', id: 'a', x: q.x, y: q.y, p: 0 }); z.godBeaten = true; sv().z6 = z; if (WB.ui && WB.ui.commit) WB.ui.commit(); bt = 0; },
+        upd(G, R, dt) { bt += dt; if (bt > 1.2 && !R.said) { R.said = 1; say('Narrateur', 'Le ciel s\'éclaircit. Au fond de la salle, un portail vient de s\'ouvrir, d\'où vient un autre froid, plus ancien.', 6); } return bt > 4; } },
+      r5: { txt: 'Franchis le portail', marks: () => R.objs.filter(o => o.type === 'portal' && o.id === 'a'), upd(G, R, dt) { const o = R.objs.find(x => x.type === 'portal' && x.id === 'a'); return !!o && holdObj(o, 'pa', 1.2, dt, 90); } },
+      r6: { txt: 'Épreuve finale du portail', marks: () => K.foesOf(G, 'trial').slice(0, 3), sub: () => 'Vague ' + Math.min(3, waveN) + '/3',
+        init() { waveN = 0; K.banner(R, 'ÉPREUVE FINALE', 'Trois vagues retiennent le portail'); say('Narrateur', 'Le portail ne s\'ouvre qu\'à ceux qui tiennent debout. Trois vagues du froid se lèvent.', 5); },
+        upd() {
+          if (K.foesOf(G, 'trial').length === 0) {
+            if (waveN >= 3) return true; waveN++; K.banner(R, 'VAGUE ' + waveN + '/3', 'Le froid revient'); G.sfx('el_hcharge2', 0.6);
+            const L = [[['chevalier', 55, 18], ['chevalier', 55, 26], ['chevalier', 62, 18], ['chevalier', 62, 26], ['garde', 59, 22]], [['bourreau', 56, 20], ['bourreau', 62, 24], ['sentinelle', 59, 14], ['sentinelle', 59, 30], ['reflet', 52, 22]], [['golem', 58, 22], ['bourreau', 64, 22], ['givreur', 56, 16], ['givreur', 56, 28], ['chevalier', 62, 14]]];
+            sp(L[waveN - 1], 'trial', true, waveN === 3 ? {} : {}); if (waveN === 3) sp([['chevalier', 60, 22]], 'trial', true, { elite: true });
+          }
+          return false;
+        } },
+      r7: { txt: 'Fais ton choix', marks: () => R.objs.filter(o => o.type === 'choice'), sub: () => sv().godChoice ? 'Choix déjà fait' : 'Accepter ou refuser le pouvoir du Dieu : le choix est définitif',
+        init() {
+          const r = sv(); if (r.godChoice) { R.skipChoice = true; return; }
+          for (const [i, id] of ['accept', 'refuse'].entries()) { const q = P.choice[i]; R.objs.push({ type: 'choice', id: id, x: q.x, y: q.y, p: 0 }); }
+          say('Narrateur', 'Un reste du pouvoir du Dieu flotte entre deux lueurs. À gauche, tu l\'acceptes et il pourra devenir un personnage jouable. À droite, tu le refuses. Ce choix ne se reprend pas.', 8);
+        },
+        upd(G, R, dt) {
+          if (R.skipChoice) return true; const r = sv();
+          for (const o of R.objs) { if (o.type !== 'choice') continue; if (holdObj(o, 'ch' + o.id, 1.6, dt, 90)) {
+            r.godChoice = o.id === 'accept' ? 'accepted' : 'refused'; r.unlocked = r.unlocked || {};
+            if (o.id === 'accept') { r.unlocked.zero = 1; R.newUnlock.push('Le Dieu du Zéro Éternel (Particuliers)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Le Dieu du Zéro Éternel rejoint les Particuliers'); }
+            else { K.banner(R, 'POUVOIR REFUSÉ', 'Le choix est définitif'); }
+            G.sfx('levelup', 0.9); z.stage = 'citadel'; z.tries = 0; z.rev = 0; z.godBeaten = false; if (WB.ui && WB.ui.commit) WB.ui.commit(); R.objs = R.objs.filter(x => x.type !== 'choice'); return true;
+          } }
+          return false;
+        } }
+    };
+    const steps = z.stage === 'refuge' ? [refuge.r0, refuge.r1, refuge.r2, refuge.r3, refuge.r4, refuge.r5, refuge.r6, refuge.r7] : [full.s0, full.s1, full.s2, full.s3, full.s4, full.s5, refuge.r0, refuge.r1, refuge.r2, refuge.r3, refuge.r4, refuge.r5, refuge.r6, refuge.r7];
+    return steps.map((s, i, a) => { if (i === a.length - 1) s.last = true; return s; });
+  };
+  // dans la zone du refuge au départ, la porte du refuge n'a pas besoin de s'ouvrir : on y arrive par la scène ou par le départ
+  const a0 = WB.ROAD_ACTS.citadelle;
+  WB.ROAD_ACTS.citadelle = function (G, R, W) { const steps = a0.apply(this, arguments); if (WB.roadCompSpawn) WB.roadCompSpawn(G, R, W); return steps; };
+})(window.WB);
