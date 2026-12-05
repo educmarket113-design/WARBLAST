@@ -93,3 +93,11 @@ Les effets utilisent un cristal créé dans SpriteForge pour les miroirs, compl�
 - Froid Absolu : 870 PV, résistance 0,28, multiplicateur de dégâts 2,35.
 
 Ces valeurs rapprochent les trois gardiens sans leur imposer les mêmes statistiques. Elles restent des valeurs de réglage initiales, à confirmer par des essais de combat. Les tests de syntaxe sont passés, mais aucun test de gameplay réel ni test visuel en navigateur n'a encore été effectué.
+
+
+## Correctif des capacités du Gardien du Froid Absolu (2026-12-05)
+
+- Armure glaciaire : bouclier persistant sans expiration temporelle. Une seule charge spéciale, impossible à relancer tant que le bouclier est actif. Il absorbe 90 % des dégâts reçus et possède 150 points de solidité de base (+10 % par niveau). La recharge de 12 s ne commence qu'après la destruction du bouclier. À la rupture, une onde de fragments frappe les ennemis dans un rayon de 168 unités : 48 dégâts, repoussement et étourdissement de 0,75 s.
+- Avalanche : dégâts de base augmentés de 36 à 52, repoussement renforcé (760) et étourdissement de 1,7 s. Portée longitudinale 820 et largeur 240 conservées. Le statut d'étourdissement est appliqué lors de l'impact réel.
+- Éruption glaciaire : capacité inchangée à ce stade.
+- Validation : changements de code enregistrés sur la branche de travail. Les tests de combat, vérification du rayon réel, collisions, comportement de recharge et rendu mobile restent à exécuter en jeu.
