@@ -643,3 +643,8 @@ Norme de dimensions appliquée : gardiens 144/120 px, mini-boss 168/140 px, boss
 - Tailles à l'écran : mini-boss ≈ 108 px, boss ≈ 154 px (écart ≈ +43 %). Dans les spéciaux, `size` passe à 1,75 et 2,5 (comme Souverain et Maître Absolu), ce qui change leur rayon de collision (32 et 42).
 - Branchement : `special.js` (sprite `gardien1` / `seigneur1`, déblocage en avant-première) et Road Game via `WB.ROAD_BODY.gardien` / `seigneur` (anciens corps vectoriels gardés en secours).
 - Limites : pas d'images d'attaque dédiées (les attaques gardent leurs effets et un halo bleu quand le coup se prépare), proportions un peu trapues de face, pas de retouche SpriteForge (l'éditeur est limité à 128 px, les cadres font 192 et 288), testé sur ordinateur seulement.
+
+## Niveau 2 : noms des gardiens et arme du boss (2026-12-05)
+- Gardiens renommés selon le plan : Colosse des Glaciers = Le Gardien du Froid Absolu, Guerrier du Givre = Le Gardien du Givre, Maître des Tempêtes Polaires = Le Gardien du Blizzard (ids internes inchangés : colosse, guerrierg, blizzard).
+- Boss de glace (Dieu du Zéro Éternel) : sceptre remplacé par une hache à double lame de cristal, car chaque boss doit avoir un type d'arme distinct (le Seigneur de la Foudre porte déjà un marteau). Feuilles img/boss_sheet.png et img/boss_walk8.png régénérées.
+- Limite connue : quelques frames de marche rognent le bord de la lame (hache large).
