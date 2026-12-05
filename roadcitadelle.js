@@ -640,7 +640,7 @@ window.WB = window.WB || {};
           const r = sv();
           if (r.godChoice) { R.skipChoice = true; return; }
           for (const [i, id] of ['accept', 'refuse'].entries()) { const q = P.choice[i]; R.objs.push({ type: 'choice', id: id, x: q.x, y: q.y, p: 0 }); }
-          say('Narrateur', 'Le dernier pouvoir du Dieu subsiste. Tu peux l’accepter pour le débloquer comme personnage, ou le refuser. Tu peux aussi garder ce choix pour plus tard.', 7);
+          say('Narrateur', 'Le dernier pouvoir du Dieu subsiste. Tu peux l’accepter pour le débloquer comme personnage, ou le refuser. Ce choix est définitif.', 7);
         },
         upd(G, R, dt) {
           if (R.skipChoice) return true;
