@@ -101,3 +101,20 @@ Ces valeurs rapprochent les trois gardiens sans leur imposer les mêmes statisti
 - Avalanche : dégâts de base augmentés de 36 à 52, repoussement renforcé (760) et étourdissement de 1,7 s. Portée longitudinale 820 et largeur 240 conservées. Le statut d'étourdissement est appliqué lors de l'impact réel.
 - Éruption glaciaire : capacité inchangée à ce stade.
 - Validation : changements de code enregistrés sur la branche de travail. Les tests de combat, vérification du rayon réel, collisions, comportement de recharge et rendu mobile restent à exécuter en jeu.
+
+
+## Suite du scénario : retour au quartier et Royaume englouti (2026-12-06)
+
+Cette section remplace l'ancienne fin de chapitre décrite plus haut. La séquence de boss et les trois combats de gardiens restent inchangés.
+
+- Après la défaite du Dieu du Zéro, le joueur revient dans le refuge du quartier supérieur. Le dialogue confirme que seule une partie de la ville est libérée.
+- Trois villageois expliquent successivement que le quartier inférieur est encore gelé, que des créatures aquatiques maintiennent le sceau depuis les profondeurs et que le Cœur de feu peut briser la prison de glace.
+- Le choix d'accepter ou de refuser le pouvoir du Dieu du Zéro est conservé. Il ne relance plus le combat et ne réinitialise plus la progression de la citadelle.
+- Une porte conduit directement au niveau 3, « Le Royaume englouti ». La sauvegarde du niveau 2 est validée avant le changement de carte.
+- Le niveau 3 dispose d'une carte sous-marine, d'un thème visuel dédié et de quatre classes de créatures : Noyeur abyssal, Raie des abysses, Colosse des marées et Méduse spectrale.
+- La progression comprend trois vagues de défense. Après leur élimination, le joueur récupère le Cœur de feu. La sauvegarde enregistre `fireHeart` et `cityFreed`.
+- Le niveau 3 est marqué comme jouable et sa fin est enregistrée sous `3.a1`.
+
+**Contrôles effectués :** syntaxe des cinq modules modifiés, ordre de chargement, présence de tous les fichiers référencés, enregistrement de la progression, génération de la carte et connectivité du départ jusqu'au Cœur de feu, création du thème sous-marin, exécution des quatre rendus de créatures et simulation de la récupération du Cœur de feu.
+
+**À tester dans le navigateur du jeu :** enchaînement complet depuis la mort du Dieu du Zéro, interactions avec les villageois, sélection du pouvoir, passage par la porte, combats et équilibrage des vagues, affichage mobile et synchronisation Firebase en conditions réelles. Ces essais réels ne sont pas remplacés par les contrôles statiques et les simulations de modules.
