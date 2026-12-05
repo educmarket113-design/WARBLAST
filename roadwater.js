@@ -63,14 +63,14 @@ window.WB = window.WB || {};
   FP.meduse = { name: 'Méduse spectrale', hp: 195, r: 21, speed: 132, aggro: 820, dmg: 16, cd: 2.7, warn: 0.95, zoneR: 118, zoneLife: 2.6, keepMin: 250, keepMax: 430 };
   AI.noyeur = AI.soldier; AI.raie = AI.archer; AI.colosse_marin = AI.brute; AI.meduse = AI.mage;
   BD.noyeur = function(ctx,o) {
-    ctx.save();ctx.rotate(Math.atan2(o.face.y,o.face.x));ctx.fillStyle='#247f91';ctx.strokeStyle='#082d43';ctx.lineWidth=3;
+    ctx.save();ctx.scale(o.dir||1,1);ctx.fillStyle='#247f91';ctx.strokeStyle='#082d43';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-23,-13);ctx.lineTo(-9,-22);ctx.lineTo(12,-17);ctx.lineTo(23,0);ctx.lineTo(12,17);ctx.lineTo(-9,22);ctx.lineTo(-23,13);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle='#5dd5cf';ctx.beginPath();ctx.moveTo(-8,-16);ctx.lineTo(-1,-31);ctx.lineTo(7,-14);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-8,16);ctx.lineTo(-1,31);ctx.lineTo(7,14);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#8be5df';ctx.lineWidth=4;for(const y of [-9,9]){ctx.beginPath();ctx.moveTo(10,y);ctx.lineTo(25,y*1.8);ctx.stroke();}
     ctx.fillStyle='#d8fbef';ctx.beginPath();ctx.arc(7,-5,2.5,0,PI2);ctx.arc(7,5,2.5,0,PI2);ctx.fill();ctx.restore();
   };
   BD.raie = function(ctx,o) {
-    ctx.save();ctx.rotate(Math.atan2(o.face.y,o.face.x));ctx.fillStyle='#536f9c';ctx.strokeStyle='#142c4d';ctx.lineWidth=3;
+    ctx.save();ctx.scale(o.dir||1,1);ctx.fillStyle='#536f9c';ctx.strokeStyle='#142c4d';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-23,0);ctx.quadraticCurveTo(-46,-34,-13,-23);ctx.lineTo(0,-12);ctx.lineTo(13,-23);ctx.quadraticCurveTo(46,-34,23,0);ctx.quadraticCurveTo(12,20,0,15);ctx.quadraticCurveTo(-12,20,-23,0);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.strokeStyle='#a7d8ef';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,13);ctx.lineTo(-7,31);ctx.stroke();ctx.fillStyle='#b7f2ed';ctx.beginPath();ctx.arc(0,-3,3,0,PI2);ctx.fill();ctx.restore();
   };
