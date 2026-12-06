@@ -115,7 +115,7 @@ window.WB = window.WB || {};
     eu0.apply(this, arguments);
     const R = G.road, c = R.comp, I = WB.input;
     if (c && c.alive && c.road.ko) {
-      const pl = G.player, near = pl && pl.alive && H.dist(c, pl) < 100, held = !!(I && (I.keys['e'] || I.btnAct));
+      const pl = G.player, near = pl && pl.alive && H.dist(c, pl) < 100, held = !!(I && (I.keys['e'] || (I.touch && near)));
       c.road.revT = (c.road.revT || 0);
       if (near && held && !G.paused) { c.road.rev += dt; if (G.status) G.status(pl, 'root', 0.15); if (c.road.rev >= 2) { c.road.ko = false; c.road.rev = 0; c.hp = c.maxhp * 0.6; c.st.invuln = 1.5; G.fx('ring', c.x, c.y, { r: 120, col: '#9dffb0', life: 0.6, w: 6 }); G.fx('burst', c.x, c.y, { col: '#9dffb0', n: 22, life: 0.8 }); G.text(c.x, c.y - 50, 'Compagnon réanimé', '#9dffb0', 16); G.sfx('levelup', 0.6); } }
       else c.road.rev = 0;
