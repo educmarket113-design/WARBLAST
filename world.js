@@ -21,8 +21,9 @@
   }
 
   WB.makeWorld = function (arenaId, seed) {
-    // La Salle du Cœur électrique utilise la géométrie et les collisions du donjon classique.
-    if (arenaId === 'storm_hall') arenaId = 'donjon';
+    // Les arènes de royaume conservent leur identité visuelle et réutilisent une géométrie éprouvée.
+    const visualArena = arenaId;
+    if (arenaId === 'storm_hall' || arenaId === 'frozen_sanctum') arenaId = 'donjon';
     const R = rng(seed), g = new Uint8Array(GW * GH);
     const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < GW && y < GH) g[y * GW + x] = v; };
     const get = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? 1 : g[y * GW + x];
@@ -115,7 +116,7 @@
     for (let i = 0; i < g.length; i++) if (g[i] === 0 && !seen[i]) g[i] = 1;
 
     const W = {
-      arena: arenaId, g: g, houses: houses, room: room, grass: grass, vents: [], torches: [], spiderHomes: [], spawns: [], time: 0,
+      arena: visualArena, g: g, houses: houses, room: room, grass: grass, vents: [], torches: [], spiderHomes: [], spawns: [], time: 0,
       code: function (tx, ty) { return (tx < 0 || ty < 0 || tx >= GW || ty >= GH) ? 1 : g[ty * GW + tx]; },
       codeAt: function (x, y) { return W.code(Math.floor(x / TS), Math.floor(y / TS)); },
       isWaterAt: function (x, y) { return W.codeAt(x, y) === 2; },
@@ -228,7 +229,7 @@
       W.spiderHomes.push({ x: p.x, y: p.y });
     }
     if (arenaId === 'donjon') for (let ty = 1; ty < GH - 2; ty++) for (let tx = 1; tx < GW - 1; tx++) if (get(tx, ty) === 1 && get(tx, ty + 1) === 0 && R() < 0.2) W.torches.push({ x: tx * TS + TS / 2, y: ty * TS + TS - 6, ph: R() * 6 });
-    W.sprites = WB.buildSprites(arenaId);
+    W.sprites = WB.buildSprites(visualArena);
     return W;
   };
 })(window.WB);
