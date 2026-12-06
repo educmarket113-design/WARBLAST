@@ -161,7 +161,7 @@ window.WB = window.WB || {};
 
   // ---------- apparition, K.-O., réanimation ----------
   WB.roadCompSpawn = function (G, R, W) {
-    const r = WB.roadSave(), id = r.companion; if (!id || !r.recruited || !r.recruited[id] || !FP[id]) return;
+    const r = WB.roadSave(), id = r.companion; if (!id || !r.recruited || !r.recruited[id] || !FP[id] || (R.comp && R.comp.alive)) return;
     const q = W.nearFloor(W.pts.start.x + 40, W.pts.start.y + 30, 3), f = WB.roadSpawn(G, id, q.x, q.y, { ally: true, noSpawn: true, alert: true });
     f.road.comp = true; f.road.ko = false; f.road.rev = 0; f.name = FP[id].name; R.comp = f;
     if (!G.__compWrap) { G.__compWrap = true; const d0 = G.damage; G.damage = function (t, amt, src, ab, opt) {
