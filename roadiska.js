@@ -1,7 +1,7 @@
 'use strict';
 // Road Game niveau 2, zone 3 : ISKARYA, LA CITÉ SOUTERRAINE.
 // Refuge de la résistance : portes, salle de commandement, quartiers, archives (avec passage secret), atelier, terrain d'entraînement, infirmerie.
-// Trois dirigeants (compagnons) : le Commandant masqué (épreuve de la zone), le Gardien du savoir (7 archives), la Représentante (3 survivants sauvés).
+// Trois dirigeants (compagnons) : le Guerrier (épreuve de la zone), le Gardien du savoir (7 archives), la Princesse (3 survivants sauvés).
 window.WB = window.WB || {};
 (function (WB) {
   const TS = 64, GW = 72, PI2 = Math.PI * 2;
@@ -47,7 +47,7 @@ window.WB = window.WB || {};
   WB.ROAD_ACTS.iskarya = function (G, R, W) {
     const P = W.pts, K = WB.roadKit, say = (w, t, d) => K.say(R, w, t, d), sv = () => WB.roadSave();
     const sp = (list, group, alert, o) => { for (const e of list) { const p = W.nearFloor(e[1] * TS + TS / 2, e[2] * TS + TS / 2, 3); const f = WB.roadSpawn(G, e[0], p.x, p.y, Object.assign({ group: group, alert: alert !== false }, o || {})); if (e[3]) f.name = e[3]; } };
-    let waveN = 0, protT = 0, npcs = [], found = 0;
+    let waveN = 0, protT = 0, npcs = [], found = 0, sageUnlocked = false;
     P.archives.forEach((a, i) => R.objs.push({ type: 'archive', id: i, x: a.x, y: a.y, p: 0, done: false }));
     ['c_cmd', 'c_sage', 'c_heal'].forEach(id => { const q = P.leaders[id]; R.objs.push({ type: 'leader', id: id, x: q.x, y: q.y, p: 0, dir: id === 'c_cmd' ? 1 : id === 'c_sage' ? 1 : -1, chosen: false }); });
     const rec = () => { const r = sv(); r.recruited = r.recruited || {}; return r.recruited; };
@@ -60,13 +60,13 @@ window.WB = window.WB || {};
         upd() { return K.foesOf(G, 'asl').length === 0; } },
       { txt: 'Rejoins la salle de commandement', marks: () => [P.hall], init() { say('Narrateur', 'Les portes tiennent. Les trois dirigeants de la résistance t\'attendent dans la salle de commandement.', 4.5); }, upd(G, R, dt) { return K.hold(G, R, 'h3', P.hall, 180, 0.8, dt); } },
       { txt: 'Écoute les trois dirigeants', marks: () => leaders().filter(o => !o.heard), sub: () => 'Approche-toi de chacun',
-        init() { say('Commandant masqué', 'Je rejoins ceux qui réussissent mon épreuve : un duel, des vagues de troupes, des survivants à protéger.', 5.5); },
+        init() { say('Guerrier', 'Je rejoins ceux qui réussissent mon épreuve : un duel, des vagues de troupes, des survivants à protéger.', 5.5); },
         upd(G, R, dt) {
-          let n = 0; for (const o of leaders()) { const k = 'ls' + o.id; if (holdObj(o, k, 1.0, dt, 90)) { if (!o.heard) { o.heard = true; const t = { c_cmd: ['Commandant masqué', 'Réussis mon épreuve au terrain d\'entraînement.'], c_sage: ['Gardien du savoir', 'Trouve les sept archives des sept zones. J\'en vois trois ici même.'], c_heal: ['Représentante', 'Sauve au moins trois survivants et je marcherai avec toi.'] }[o.id]; say(t[0], t[1], 4.5); } } if (o.heard) n++; }
+          let n = 0; for (const o of leaders()) { const k = 'ls' + o.id; if (holdObj(o, k, 1.0, dt, 90)) { if (!o.heard) { o.heard = true; const t = { c_cmd: ['Guerrier', 'Réussis mon épreuve au terrain d\'entraînement.'], c_sage: ['Gardien du savoir', 'Trouve les sept archives des sept zones. J\'en vois trois ici même.'], c_heal: ['Princesse', 'Sauve au moins trois survivants et je marcherai avec toi.'] }[o.id]; say(t[0], t[1], 4.5); } } if (o.heard) n++; }
           return n >= 3;
         } },
       { txt: 'Épreuve du Commandant : le duel', marks: () => K.foesOf(G, 'duel'), sub: () => K.foesOf(G, 'duel').length ? 'Chevalier corrompu : à terre ?' : '',
-        init() { R.stormTo = 0.3; K.banner(R, 'DUEL', 'Épreuve du Commandant masqué'); G.sfx('el_reson', 0.8); say('Commandant masqué', 'Un chevalier corrompu a pris ma lance. Reprends-la.', 4); sp([['brute', 16, 35, 'Chevalier corrompu']], 'duel', true, { elite: true, hpMul: 1.6 }); },
+        init() { R.stormTo = 0.3; K.banner(R, 'DUEL', 'Épreuve du Guerrier'); G.sfx('el_reson', 0.8); say('Guerrier', 'Un chevalier corrompu a pris ma lance. Reprends-la.', 4); sp([['brute', 16, 35, 'Chevalier corrompu']], 'duel', true, { elite: true, hpMul: 1.6 }); },
         upd() { return K.foesOf(G, 'duel').length === 0; } },
       { txt: 'Épreuve du Commandant : survis aux vagues', marks: () => K.foesOf(G, 'vague').slice(0, 3), sub: () => 'Vague ' + Math.min(3, waveN) + '/3',
         init() { waveN = 0; },
@@ -77,26 +77,27 @@ window.WB = window.WB || {};
       { txt: 'Épreuve du Commandant : protège les survivants', marks: () => npcs.filter(n => n.alive), sub: () => 'Tiens ' + Math.max(0, Math.ceil(25 - protT)) + ' s',
         init() {
           protT = 0; for (const [x, y] of [[13, 35], [19, 35]]) { const q = W.nearFloor(x * TS + 32, y * TS + 32, 2); npcs.push(WB.roadSpawn(G, 'npc', q.x, q.y, { ally: true, noSpawn: true })); }
-          say('Commandant masqué', 'Deux survivants sont pris au piège. Garde-les en vie pendant que les troupes arrivent.', 4.5);
+          say('Guerrier', 'Deux survivants sont pris au piège. Garde-les en vie pendant que les troupes arrivent.', 4.5);
           G.later(2, function () { sp([['lancier', 9, 33], ['pisteur', 22, 33], ['soldier', 16, 38], ['pisteur', 10, 38]], 'prot', true); });
         },
         upd(G, R, dt) { protT += dt; if (protT >= 25) { for (const n of npcs) { if (!n.alive) continue; const i = G.F.indexOf(n); if (i >= 0) G.F.splice(i, 1); R.allies = R.allies.filter(x => x !== n); G.fx('burst', n.x, n.y, { col: '#9dffb0', n: 16, life: 0.6 }); } for (const f of K.foesOf(G, 'prot')) { f.hp = 0; G.kill(f, null, null); } return true; } return false; } },
-      { txt: 'Le Commandant masqué te rejoint', marks: () => leaders().filter(o => o.id === 'c_cmd'),
-        init() { rec().c_cmd = 1; const r = sv(); if (!r.companion) r.companion = 'c_cmd'; R.newUnlock.push('Compagnon : Le Commandant masqué'); K.banner(R, 'RECRUTÉ', 'Le Commandant masqué'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); say('Commandant masqué', 'Épreuve réussie. Ma lance est à toi quand tu me choisis comme compagnon.', 5); },
+      { txt: 'Le Guerrier te rejoint', marks: () => leaders().filter(o => o.id === 'c_cmd'),
+        init() { rec().c_cmd = 1; const r = sv(); if (!r.companion) r.companion = 'c_cmd'; R.newUnlock.push('Compagnon : Le Guerrier'); K.banner(R, 'RECRUTÉ', 'Le Guerrier'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); say('Guerrier', 'Épreuve réussie. Ma lance est à toi quand tu me choisis comme compagnon.', 5); },
         upd(G, R, dt) { const o = leaders().find(x => x.id === 'c_cmd'); return holdObj(o, 'rc', 0.8, dt, 110); } },
-      { txt: 'Explore les archives d\'Iskarya', marks: () => R.objs.filter(o => o.type === 'archive' && !o.done), sub: () => 'Archives trouvées ici : ' + found + '/3 (total ' + (sv().archives || 0) + '/7)',
+      { txt: 'Explore les archives d\'Iskarya', marks: () => R.objs.filter(o => o.type === 'archive' && !o.done), sub: () => 'Archives d’Iskarya : ' + found + '/3',
         init() { say('Gardien du savoir', 'Les archives sont au nord-est. L\'une d\'elles est cachée dans un passage secret, vers l\'atelier.', 5); },
         upd(G, R, dt) {
-          for (const o of R.objs) { if (o.type !== 'archive' || o.done) continue; if (holdObj(o, 'ar' + o.id, 1.2, dt, 80)) { o.done = true; found++; const r = sv(); r.archiveIds = r.archiveIds || {}; r.archiveIds['z3.' + o.id] = 1; r.archives = Object.keys(r.archiveIds).length; R.xp += 6; G.sfx('levelup', 0.6); G.fx('burst', o.x, o.y, { col: '#cfeaff', n: 18, life: 0.7 }); G.text(o.x, o.y - 44, 'Archive trouvée (' + r.archives + '/7)', '#9ad8ff', 16); } }
+          for (const o of R.objs) { if (o.type !== 'archive' || o.done) continue; if (holdObj(o, 'ar' + o.id, 1.2, dt, 80)) { o.done = true; found++; const r = sv(); r.archiveIds = r.archiveIds || {}; r.archiveIds['z3.' + o.id] = 1; r.archives = Object.keys(r.archiveIds).length; R.xp += 6; G.sfx('levelup', 0.6); G.fx('burst', o.x, o.y, { col: '#cfeaff', n: 18, life: 0.7 }); G.text(o.x, o.y - 44, 'Archive trouvée (' + found + '/3)', '#9ad8ff', 16); } }
+          if (found >= 3 && !sageUnlocked) { sageUnlocked = true; rec().c_sage = 1; R.newUnlock.push('Compagnon : Le Sage'); K.banner(R, 'RECRUTÉ', 'Le Sage rejoint le groupe'); G.sfx('levelup', 0.9); say('Gardien du savoir', 'Tu as retrouvé les trois archives. Mon savoir est désormais à tes côtés.', 4.5); if (WB.ui && WB.ui.commit) WB.ui.commit(); }
           return found >= 3;
         } },
-      { txt: 'Va voir la Représentante, à l\'infirmerie', marks: () => [P.infirm],
-        init() { say('Narrateur', 'La Représentante soigne les blessés à l\'infirmerie, au sud de la salle de commandement.', 4); },
+      { txt: 'Va voir la Princesse, à l\'infirmerie', marks: () => [P.infirm],
+        init() { say('Narrateur', 'La Princesse soigne les blessés à l\'infirmerie, au sud de la salle de commandement.', 4); },
         upd(G, R, dt) {
           if (!K.hold(G, R, 'inf', P.infirm, 170, 0.9, dt)) return false;
           const r = sv(), n = r.survivors || 0;
-          if (n >= 3) { rec().c_heal = 1; R.newUnlock.push('Compagnon : La Représentante des survivants'); K.banner(R, 'RECRUTÉE', 'La Représentante des survivants'); G.sfx('levelup', 0.9); say('Représentante', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
-          else say('Représentante', 'Il me faut au moins trois survivants sauvés. Retourne aux Marches du Givre.', 5);
+          if (n >= 3) { rec().c_heal = 1; R.newUnlock.push('Compagnon : La Princesse des survivants'); K.banner(R, 'RECRUTÉE', 'La Princesse des survivants'); G.sfx('levelup', 0.9); say('Princesse', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
+          else say('Princesse', 'Il me faut au moins trois survivants sauvés. Retourne aux Marches du Givre.', 5);
           if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
         } },
       { txt: 'Choisis ton compagnon', marks: () => (sv().companion && rec()[sv().companion] ? [P.exit].concat(leaders().filter(o => rec()[o.id] && o.id !== sv().companion)) : leaders().filter(o => rec()[o.id])), sub: () => 'Un seul à la fois : ' + (sv().companion ? WB.COMPS[sv().companion].name : 'aucun'),
