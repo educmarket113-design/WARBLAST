@@ -385,8 +385,9 @@
   // Tous les personnages du royaume sont visibles dès que le chapitre est accessible ; les cartes verrouillées restent consultables.
   screens.special = function (time) {
     const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf(), road = WB.roadSave();
-    const visibleSpecials = WB.SPECIALS.filter(d => !WB.roadLevelOpen || WB.roadLevelOpen(d.level || 1));
-    const level2Visible = !WB.roadLevelOpen || WB.roadLevelOpen(2);
+    // Catalogue complet : tous les particuliers et accompagnateurs sont visibles, même verrouillés.
+    const visibleSpecials = WB.SPECIALS.slice();
+    const level2Visible = true;
     bg(time); topBar('Particuliers', 'menu');
     text('Personnages spéciaux', X0 + 16, 70, 18, '#fff', 'left', 3);
     text('Les personnages des royaumes apparaissent ici, même lorsqu’ils sont encore verrouillés.', X0 + 16, 91, 11.5, '#cfe0ff', 'left', 2.5);
