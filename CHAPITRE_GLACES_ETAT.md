@@ -118,3 +118,15 @@ Cette section remplace l'ancienne fin de chapitre décrite plus haut. La séquen
 **Contrôles effectués :** syntaxe des cinq modules modifiés, ordre de chargement, présence de tous les fichiers référencés, enregistrement de la progression, génération de la carte et connectivité du départ jusqu'au Cœur de feu, création du thème sous-marin, exécution des quatre rendus de créatures et simulation de la récupération du Cœur de feu.
 
 **À tester dans le navigateur du jeu :** enchaînement complet depuis la mort du Dieu du Zéro, interactions avec les villageois, sélection du pouvoir, passage par la porte, combats et équilibrage des vagues, affichage mobile et synchronisation Firebase en conditions réelles. Ces essais réels ne sont pas remplacés par les contrôles statiques et les simulations de modules.
+
+
+## Correctifs de fiabilité après vérification des problèmes en jeu (2026-12-06)
+
+- Réanimation des joueurs alliés : le compagnon recruté est maintenant pris en compte comme allié vivant pour éviter la défaite immédiate lorsqu'il reste seul. Son IA se dirige vers un joueur ou un bot à terre lorsqu'aucun ennemi proche ne l'engage. Le système de réanimation de proximité peut alors le relever.
+- Réanimation du compagnon K.-O. : sur PC, maintien de E à proximité pendant 2 secondes ; sur mobile, maintien à proximité pendant 2 secondes, sans dépendre d'une commande tactile inexistante.
+- Intégration du compagnon : ajout de `roadfix.js`, chargé après toutes les missions, pour garantir son apparition dans chaque zone où un compagnon recruté doit suivre le groupe. Les appels déjà présents sont protégés contre les doublons.
+- Citadelle : les trois gardiens libérés apparaissent dès l'ouverture de la porte de l'arène, avant le début du combat contre le Commandant. Ils sont positionnés sur trois cases de sol libres, disposent d'un repère visuel et restent présents jusqu'à la cinématique où le Dieu du Zéro les élimine.
+- Refuge : la barrière entre le refuge et la citadelle s'ouvre après le retour du joueur. Elle est aussi ouverte lorsque le jeu recharge directement le stade du refuge. Le lancement d'une rejouabilité après la fin du chapitre utilise les points de départ de la citadelle, et non ceux du refuge.
+- Vérifications réalisées : syntaxe des modules modifiés, présence de tous les scripts référencés, ordre de chargement du correctif transversal, test de connexion des chemins de la Forêt, de la Citadelle et du refuge, simulation de création des trois gardiens alliés aux positions prévues, vérification des conditions de réanimation et de déblocage du niveau 3.
+
+**Limite de validation :** ces contrôles vérifient la logique et la structure du code. Ils ne remplacent pas une partie complète dans un navigateur sur téléphone, ni un test de combat réel avec collisions, IA, Firebase et performances.
