@@ -18,7 +18,7 @@ window.WB = window.WB || {};
   FP.garde = Object.assign({}, FP.guard, { name: 'Garde déformé' });
   AIt.chevalier = AIt.soldier; AIt.bourreau = AIt.brute; AIt.garde = AIt.guard;
   BD.chevalier = BD.soldier; BD.bourreau = BD.brute; BD.garde = BD.guard;
-  FP.commandant = { name: 'Le Commandant des armées glacées', hp: 5400, r: 40, speed: 182, dmg: 30, scale: 1, aggro: 1400, mini: true };
+  FP.commandant = { name: 'Le Commandant des armées glacées', hp: 11000, r: 40, speed: 182, dmg: 30, scale: 1, aggro: 1400, mini: true };
   FP.zero = { name: 'Le Dieu du Zéro Éternel', hp: 9000, r: 46, speed: 170, dmg: 34, scale: 1, aggro: 1600 };
   WB.BOSS_CLS.commandant = 1;
 
@@ -67,7 +67,7 @@ window.WB = window.WB || {};
     }
     if (R.st === 'idle' && tg) {
       R.ultT -= dt;
-      if (R.ultT <= 0 && G.road.helpers && G.road.helpers.length) {
+      if (R.ultT <= 0 && ((R.helpers || []).some(h => h && h.alive) || party().some(p => ['blizzard','guerrierg','colosse'].includes(p.special)))) {
         setSt(f, 'ult', 0); R.ut = 0; R.ulted = false; stop(f); G.road.ents.push({ type: 'flashRing', x: f.x, y: f.y, t: 0, life: 1.8, r: 330 });
         WB.roadKit.banner(G.road, 'ATTAQUE DÉVASTATRICE', 'Les gardiens vont l\'arrêter : frappe-le'); snd('el_hcharge', 0.8); return;
       }
@@ -446,15 +446,19 @@ window.WB = window.WB || {};
     ctx.restore();
   };
 
-  // Les trois gardiens deviennent de vrais combattants alliés pendant le duel du Commandant.
-  // Leurs attaques ici sont des comportements de combat provisoires : leurs pouvoirs définitifs seront réglés séparément.
+  // Les gardiens alliés utilisent leurs trois capacités exclusives réelles.
+  const GUARDIAN_ABILITIES = {
+    blizzard: ['orbes_p', 'prison_c', 'tempete'],
+    givre: ['cryo', 'prison_glacier', 'miroirs_givre'],
+    froid: ['armure', 'eruption', 'avalanche']
+  };
   function guardianAllyAI(f, dt) {
     const G = WB.G, R = G && G.road, r = f.road, H = WB.ROAD_H, target = R && R.cmdF;
     if (!G || !R || !f.alive || R.freeze || !target || !target.alive || !G.started) { if (H) H.stop(f); return; }
     if (f.res && WB.resTick) WB.resTick(f, dt);
-    for (const k in r.cd) r.cd[k] -= dt;
     r.t = (r.t || 0) + dt; r.anim = Math.max(0, (r.anim || 0) - dt * 3);
     const d = H.dist(f, target); H.face(f, target);
+    const liveHelpers = (R.helpers || []).filter(h => h && h.alive);
     if (R._guardianComboFrame !== G.t) {
       R._guardianComboFrame = G.t;
       R.guardianComboAt = R.guardianComboAt || (G.t + 8);
@@ -462,47 +466,47 @@ window.WB = window.WB || {};
         R.guardianCombo.t += dt;
         if (R.guardianCombo.t >= 0.72) {
           R.guardianCombo.hit = true;
-          for (const ally of R.helpers || []) if (ally.alive) {
+          for (const ally of liveHelpers) {
             H.hurt(G, target, 34, ally, {});
             G.fx('burst', target.x + (Math.random() - 0.5) * 55, target.y + (Math.random() - 0.5) * 45, { col: '#c9efff', n: 12, life: 0.5 });
           }
           G.shake(7); G.sfx('el_shock', 0.75); R.hbeam = { t: 0, life: 0.55 };
         }
         if (R.guardianCombo.t >= 1.25) R.guardianCombo = null;
-      } else if (!R.guardianCombo && G.t >= R.guardianComboAt && (R.helpers || []).filter(h => h.alive).length === 3) {
+      } else if (!R.guardianCombo && G.t >= R.guardianComboAt && liveHelpers.length >= 2) {
         R.guardianCombo = { t: 0, hit: false }; R.guardianComboAt = G.t + 12;
         G.sfx('el_reson', 0.65); G.fx('ring', target.x, target.y, { r: 190, col: '#d9f4ff', life: 0.7, w: 6 });
       }
     }
     if (R.guardianCombo) { H.stop(f); r.hitT = 0.2; r.anim = 1; return; }
 
-    if (r.guardianRole === 'blizzard') {
+    const role = r.guardianRole, ids = GUARDIAN_ABILITIES[role] || [];
+    if (role === 'blizzard') {
       f.speed = 188;
-      if (d > 360) H.steer(G, f, target.x, target.y, dt, 300);
-      else if (d < 205) { const a = Math.atan2(f.y - target.y, f.x - target.x); H.steer(G, f, f.x + Math.cos(a) * 180, f.y + Math.sin(a) * 180, dt, 8); }
+      if (d > 350) H.steer(G, f, target.x, target.y, dt, 280);
+      else if (d < 190) { const a = Math.atan2(f.y - target.y, f.x - target.x); H.steer(G, f, f.x + Math.cos(a) * 190, f.y + Math.sin(a) * 190, dt, 10); }
       else H.stop(f);
-      if (d < 520 && H.cdReady(f, 'allyAttack') && G.world.los(f.x, f.y, target.x, target.y)) {
-        r.cd.allyAttack = 2.35; r.hitT = 0.28; r.anim = 1;
-        const dx = target.x - f.x, dy = target.y - f.y, len = Math.hypot(dx, dy) || 1;
-        R.ents.push({ type: 'cbolt', x: f.x, y: f.y - 18, vx: dx / len * 650, vy: dy / len * 650, t: 0, life: 1.2, dmg: 25, owner: f, col: '#9fe5ff', trail: [] });
-        G.sfx('el_zap', 0.35);
-      }
-    } else if (r.guardianRole === 'givre') {
+    } else if (role === 'givre') {
       f.speed = 205;
-      if (d > 96) H.steer(G, f, target.x, target.y, dt, 76); else H.stop(f);
-      if (d < 145 && H.cdReady(f, 'allyAttack')) {
-        r.cd.allyAttack = 1.8; r.hitT = 0.32; r.anim = 1;
-        H.hurt(G, target, 31, f, { kb: { x: f.face.x, y: f.face.y, f: 100 } });
-        G.fx('burst', target.x, target.y, { col: '#a9e4ff', n: 10, life: 0.4 }); G.sfx('el_metal', 0.35);
-      }
-    } else if (r.guardianRole === 'froid') {
+      if (d > 170) H.steer(G, f, target.x, target.y, dt, 115); else H.stop(f);
+    } else if (role === 'froid') {
       f.speed = 168;
-      if (d > 170) H.steer(G, f, target.x, target.y, dt, 145); else H.stop(f);
-      if (d < 205 && H.cdReady(f, 'allyAttack')) {
-        r.cd.allyAttack = 3.4; r.hitT = 0.42; r.anim = 1;
-        H.hurt(G, target, 46, f, {});
-        G.fx('ring', target.x, target.y, { r: 145, col: '#d8f4ff', life: 0.55, w: 7 });
-        G.fx('burst', target.x, target.y, { col: '#e8f8ff', n: 18, life: 0.55 }); G.shake(4); G.sfx('el_shock', 0.45);
+      if (d > 210) H.steer(G, f, target.x, target.y, dt, 150); else H.stop(f);
+    }
+
+    // Rotation des trois pouvoirs : un gardien ne reste pas bloqué sur une seule attaque.
+    if (!f.excl || !WB.exCanCast || !WB.exCast) return;
+    let cursor = r.abilityCursor || 0;
+    for (let n = 0; n < ids.length; n++) {
+      const i = (cursor + n) % ids.length, id = ids[i];
+      if (!WB.exCanCast(f, i)) continue;
+      if (role === 'blizzard' && ((id === 'orbes_p' && d > 850) || (id === 'prison_c' && d > 760) || (id === 'tempete' && d > 540))) continue;
+      if (role === 'givre' && ((id === 'cryo' && d > 430) || (id === 'prison_glacier' && d > 760))) continue;
+      if (role === 'froid' && ((id === 'eruption' && d > 520) || (id === 'avalanche' && (d > 820 || d < 90)) || (id === 'armure' && (f.exArmor || (f.hp > f.maxhp * 0.82 && d > 260))))) continue;
+      if (WB.exCast(f, i)) {
+        r.abilityCursor = (i + 1) % ids.length;
+        r.hitT = 0.3; r.anim = 1;
+        return;
       }
     }
   }
@@ -562,17 +566,22 @@ window.WB = window.WB || {};
     let cmdF = null, bt = 0, godF = null, ph2said = false, waveN = 0, trialT = 0;
     const arenaC = P.arena;
     const helpers = () => {
-      if (R.helpers && R.helpers.some(h => h && h.alive)) return;
+      if (R._guardiansSpawned) return;
+      R._guardiansSpawned = true;
+      const selected = new Set(party().map(p => p.special || (p.road && p.road.cls)).filter(Boolean));
       const roster = [
         { cls: 'blizzard', role: 'blizzard', x: arenaC.x - 210, y: arenaC.y - 170 },
         { cls: 'givre', role: 'givre', x: arenaC.x - 220, y: arenaC.y + 170 },
         { cls: 'froid', role: 'froid', x: arenaC.x + 260, y: arenaC.y - 20 }
-      ];
+      ].filter(a => !selected.has(a.cls) && !selected.has(a.role === 'givre' ? 'guerrierg' : a.role === 'froid' ? 'colosse' : a.role));
       R.helpers = roster.map(a => {
         const p = W.nearFloor(a.x, a.y, 0);
         const h = WB.roadSpawn(G, a.cls, p.x, p.y, { ally: true, noSpawn: true, alert: true, group: 'guardian-allies' });
         h.road.guardianAlly = true; h.road.guardianRole = a.role; h.road.st = 'idle'; h.road.cd = {};
         h.road.spawnT = 0; h.st.invuln = 0;
+        h.special = a.cls; h.specialElement = 'ice'; h.specialWeakness = 'fire'; h.specialAuraRange = 900;
+        const powers = GUARDIAN_ABILITIES[a.role];
+        if (powers && WB.exInit) WB.exInit(h, powers);
         return h;
       });
     };
@@ -587,14 +596,14 @@ window.WB = window.WB || {};
         init() { sp([['bourreau', 38, 16], ['bourreau', 38, 28], ['golem', 42, 22], ['chevalier', 36, 21], ['chevalier', 44, 18], ['chevalier', 44, 26], ['garde', 40, 14]], 'h2', true); sp([['chevalier', 41, 30]], 'h2', true, { elite: true }); G.sfx('el_hcharge2', 0.7); K.banner(R, 'HALL DES BOURREAUX', 'Une élite garde le passage'); },
         upd() { return K.foesOf(G, 'h2').length === 0; } },
       s3: { txt: 'Franchis la porte de l\'arène', marks: () => [P.arenaIn],
-        init() { for (const [x, y] of W.gate) W.g[y * GW + x] = 0; helpers(); G.sfx('el_tp', 0.7); G.shake(5); G.fx('ring', P.gateAt.x, P.gateAt.y, { r: 150, col: '#bfe9ff', life: 0.7, w: 8 }); K.banner(R, 'LES TROIS GARDIENS REJOIGNENT LE COMBAT', 'Ils se préparent à affronter le Commandant avec toi'); say('Narrateur', 'La porte s\'ouvre sur une salle immense. Les trois gardiens que tu as libérés sont déjà là. Au centre, le Commandant des armées glacées attend, la lance plantée dans le sol.', 6.5); },
+        init() { for (const [x, y] of W.gate) W.g[y * GW + x] = 0; helpers(); G.sfx('el_tp', 0.7); G.shake(5); G.fx('ring', P.gateAt.x, P.gateAt.y, { r: 150, col: '#bfe9ff', life: 0.7, w: 8 }); const n = (R.helpers || []).length; K.banner(R, n ? 'LES GARDIENS REJOIGNENT LE COMBAT' : 'LES GARDIENS SONT À TES CÔTÉS', n + ' accompagnant(s), sans doublon avec les personnages choisis'); say('Narrateur', n ? 'La porte s\'ouvre sur une salle immense. Les gardiens que tu n\'incarnes pas rejoignent le combat. Au centre, le Commandant des armées glacées attend, la lance plantée dans le sol.' : 'La porte s\'ouvre sur une salle immense. Les gardiens sont déjà représentés par les combattants de ton équipe : aucun double ne sera créé. Au centre, le Commandant des armées glacées attend.', 6.5); },
         upd(G, R, dt) { return K.hold(G, R, 'c3', P.arenaIn, 150, 0.8, dt); } },
       s4: { txt: 'Terrasse le Commandant des armées glacées', marks: () => cmdF && cmdF.alive ? [cmdF] : [], sub: () => cmdF && cmdF.alive ? 'Commandant : ' + Math.max(0, Math.round(cmdF.hp / cmdF.maxhp * 100)) + ' %' : '',
         init() {
           R.stormTo = 1; helpers(); K.banner(R, 'MINI-BOSS', 'Le Commandant des armées glacées'); G.sfx('el_reson', 0.9); G.shake(8);
           cmdF = WB.roadSpawn(G, 'commandant', arenaC.x + 150, arenaC.y, { alert: true, group: 'cmd' }); R.boss = cmdF; R.bossName = 'Le Commandant des armées glacées'; R.cmdF = cmdF;
           for (const p of party()) p.st.invuln = Math.max(p.st.invuln || 0, 2);
-          say('Gardien du Givre', 'Nous sommes là. Tiens bon : nous briserons ses attaques les plus lourdes.', 5); G.later(5, function () { say('Commandant des armées glacées', 'Le roi ne vous pardonnera pas. Le Zéro ne pardonne rien.', 4); });
+          say('Narrateur', 'Les gardiens présents vont employer leurs pouvoirs élémentaires pour t’aider à vaincre le Commandant.', 4.5); G.later(5, function () { say('Commandant des armées glacées', 'Le roi ne vous pardonnera pas. Le Zéro ne pardonne rien.', 4); });
         },
         upd() { return !!cmdF && !cmdF.alive; } },
       s5: { txt: '...', marks: () => [], sub: () => '',
@@ -602,13 +611,13 @@ window.WB = window.WB || {};
           bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; R.guardianCombo = null; R.hbeam = null;
           const commandantRemains = R.corpses.find(x => x.cls === 'commandant'); if (commandantRemains) commandantRemains.life = 10;
           R.stats.mini = (R.stats.mini || 0) + 1;
-          K.banner(R, 'LE COMMANDANT TOMBE', 'Les gardiens se redressent'); G.sfx('levelup', 0.8);
-          say('Gardien du Blizzard', 'C\'est fini. Le roi est libre de lui.', 3.6);
+          K.banner(R, 'LE COMMANDANT TOMBE', 'Le Dieu du Zéro approche'); G.sfx('levelup', 0.8);
+          say('Narrateur', 'Le silence retombe. Une présence bien plus puissante s’éveille dans la citadelle.', 3.6);
         },
         upd(G, R, dt) {
           const prev = bt; bt += dt; stunAll(); const at = t => prev < t && bt >= t;
           if (at(2.2)) { R.stormTo = 1; R.flash = 1; G.shake(14); G.sfx('boom', 1); const q = W.nearFloor(arenaC.x + 40, arenaC.y, 3); godF = WB.roadSpawn(G, 'zero', q.x, q.y - 140, { alert: false, noSpawn: false, group: 'god' }); godF.road.script = true; godF.st.invuln = 1e7; R.godF = godF; K.banner(R, 'UNE PRÉSENCE', 'Le froid vient de se refermer sur la salle'); say('Dieu du Zéro Éternel', 'Merci. Vous avez abattu mon dernier serviteur.', 4.2); }
-          if (at(5.4)) { say('Gardien du Givre', 'Non... Fuis ! Il nous prend notre force !', 3.4); G.sfx('el_reson', 0.9); K.banner(R, 'LE DIEU FRAPPE LES GARDIENS', 'Il les élimine un à un'); }
+          if (at(5.4)) { say('Narrateur', 'Le Dieu du Zéro absorbe l’énergie des gardiens qui t’accompagnaient.', 3.4); G.sfx('el_reson', 0.9); K.banner(R, 'LE DIEU FRAPPE', 'Il absorbe les gardiens présents dans l’arène'); }
           if (at(6.2)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'blizzard'); if (h) { say('Gardien du Blizzard', 'Le vent... se brise !'); killGuardianInCutscene(G, R, h); } }
           if (at(7.0)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'givre'); if (h) { say('Gardien du Givre', 'La glace... cède !'); killGuardianInCutscene(G, R, h); } }
           if (at(7.8)) { const h = (R.helpers || []).find(x => x.road.guardianRole === 'froid'); if (h) { say('Gardien du Froid Absolu', 'Non... !'); killGuardianInCutscene(G, R, h); } }
