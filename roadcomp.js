@@ -120,15 +120,18 @@ window.WB = window.WB || {};
         H.face(f, t); const d = H.dist(f, t);
         if (d < 250) { const a = Math.atan2(f.y - t.y, f.x - t.x), q = G.world.nearFloor(f.x + Math.cos(a) * 155, f.y + Math.sin(a) * 155, 2); H.steer(G, f, q.x, q.y, dt, 8); }
         else if (d > 430) H.steer(G, f, t.x, t.y, dt, 330); else H.stop(f);
-        // Une salve de six éclats cristallins, lancés rapidement en éventail.
+        // Six rafales successives de trois éclats : une vraie pluie de cristaux, espacée et contrôlable.
         if (H.cdReady(f, 'atk')) {
-          R.cd.atk = 3.6; R.hitT = 0.38; R.anim = 1;
-          const l = H.lead(t, 0.24), base = Math.atan2(l.y - f.y, l.x - f.x);
-          for (let i = 0; i < 6; i++) {
-            const a = base + (i - 2.5) * 0.075, speed = 650;
-            G.road.ents.push({ type: 'cbolt', crystal: true, x: f.x + Math.cos(a) * 22, y: f.y + Math.sin(a) * 22, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: 0, delay: i * 0.075, life: 1.18, dmg: 14, owner: f, trail: [] });
+          R.cd.atk = 7.5; R.hitT = 0.42; R.anim = 1;
+          const l = H.lead(t, 0.3), base = Math.atan2(l.y - f.y, l.x - f.x);
+          for (let burst = 0; burst < 6; burst++) {
+            for (let shard = 0; shard < 3; shard++) {
+              const a = base + (shard - 1) * 0.11, speed = 660;
+              G.road.ents.push({ type: 'cbolt', crystal: true, x: f.x + Math.cos(a) * 22, y: f.y + Math.sin(a) * 22, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: 0, delay: burst * 0.16 + shard * 0.025, life: 1.18, dmg: 8, owner: f, trail: [] });
+            }
+            G.road.ents.push({ type: 'crystalPulse', x: f.x + Math.cos(base) * 25, y: f.y + Math.sin(base) * 25, t: burst * 0.16, life: 0.28 });
           }
-          G.fx('burst', f.x + Math.cos(base) * 24, f.y + Math.sin(base) * 24, { col: '#b8edff', n: 13, life: 0.35 }); H.snd('el_zap', 0.42);
+          G.fx('burst', f.x + Math.cos(base) * 24, f.y + Math.sin(base) * 24, { col: '#b8edff', n: 18, life: 0.42 }); H.snd('el_zap', 0.48);
         }
       } else if (dl > 190) H.steer(G, f, L.x, L.y, dt, 140); else H.stop(f);
     } else { // Princesse : soin de zone et robe de protection absorbant les dégâts.
