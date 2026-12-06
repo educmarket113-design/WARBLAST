@@ -381,15 +381,16 @@
     drawToast();
   };
 
-  // Écran 2 : catalogue autonome des Particuliers. Aucun personnage principal ni cosmétique ici.
+  // Écran 2 : catalogue autonome des Particuliers et accompagnateurs du Road Game.
+  // Tous les personnages du royaume sont visibles dès que le chapitre est accessible ; les cartes verrouillées restent consultables.
   screens.special = function (time) {
-    const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf();
+    const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf(), road = WB.roadSave();
     bg(time); topBar('Particuliers', 'menu');
     text('Personnages spéciaux', X0 + 16, 70, 18, '#fff', 'left', 3);
-    text('Choisis un personnage pour l’équiper. Chaque Particulier conserve ses capacités propres.', X0 + 16, 91, 11.5, '#cfe0ff', 'left', 2.5);
-    const cols = 3, cardW = 270, cardH = 124, gapX = 12, gapY = 10;
+    text('Les personnages des royaumes apparaissent ici, même lorsqu’ils sont encore verrouillés.', X0 + 16, 91, 11.5, '#cfe0ff', 'left', 2.5);
+    const cols = 4, cardW = 202, cardH = 112, gapX = 8, gapY = 8;
     WB.SPECIALS.forEach(function (d, i) {
-      const col = i % cols, row = (i / cols) | 0, x = X0 + 12 + col * (cardW + gapX), y = 105 + row * (cardH + gapY);
+      const col = i % cols, row = (i / cols) | 0, x = X0 + 12 + col * (cardW + gapX), y = 108 + row * (cardH + gapY);
       const have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
       button(x, y, cardW, cardH, {
         style: on ? 'green' : 'dark', sel: on,
@@ -400,28 +401,52 @@
         draw: function (cx, cy) {
           ctx.save(); if (!have) ctx.globalAlpha = 0.58;
           const specialSpec = Object.assign({}, sp, { special: d.id });
-          const fs = specFit(specialSpec, 82, 70);
-          if (fs) WB.drawBlob(ctx, specialSpec, x + 43, cy + 14, fs, { t: time, moving: false, fx: 1, fy: 0 });
-          else WB.drawBlob(ctx, specialSpec, x + 43, cy + 8, 1.15, { t: time, moving: false, fx: 1, fy: 0 });
+          const fs = specFit(specialSpec, 60, 58);
+          if (fs) WB.drawBlob(ctx, specialSpec, x + 32, cy + 9, fs, { t: time, moving: false, fx: 1, fy: 0 });
+          else WB.drawBlob(ctx, specialSpec, x + 32, cy + 8, 0.9, { t: time, moving: false, fx: 1, fy: 0 });
           ctx.restore();
-          const tx = x + 86, maxName = d.name.length > 25 ? 10 : 11;
-          text(d.name, tx, cy - 47, maxName, '#fff', 'left', 2.5);
-          text(WB.TIER_NAME[d.tier] || 'Personnage spécial', tx, cy - 31, 9.2, '#ffd24a', 'left', 2);
+          const tx = x + 66, nameSize = d.name.length > 24 ? 8 : d.name.length > 18 ? 8.6 : 9.5;
+          text(d.name, tx, cy - 43, nameSize, '#fff', 'left', 2);
+          text(WB.TIER_NAME[d.tier] || 'Personnage spécial', tx, cy - 29, 8.1, '#ffd24a', 'left', 1.8);
           const caps = WB.specCapNames(d) || [];
-          caps.forEach(function (nm, k) {
-            if (k < 5) text('• ' + nm, tx, cy - 15 + k * 11, 8.8, '#dce8ff', 'left', 1.8);
-          });
-          text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 48, 9.5, have ? '#9dffb0' : '#ff9a9a', 'left', 2);
-          if (!have && d.hint) text('Voir condition au toucher', tx + 92, cy + 48, 7.8, '#c3c9dc', 'left', 1.5);
+          caps.slice(0, 4).forEach(function (nm, k) { text(nm, tx, cy - 15 + k * 10, 7.8, '#dce8ff', 'left', 1.6); });
+          text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 48, 8.6, have ? '#9dffb0' : '#ff9a9a', 'left', 1.8);
         }
       });
     });
-    panel(X0 + 12, 512, 834, 20, { r: 8, fill: 'rgba(10,14,34,.7)' });
-    text('Les Particuliers sont indépendants des 10 personnages principaux.', W / 2, 522, 10.5, '#cfe0ff', 'center', 2);
+    const compY = 358;
+    text('Accompagnateurs du niveau 2 : Royaume des Glaces', X0 + 16, compY, 15, '#fff', 'left', 3);
+    text('Termine le chapitre 2 pour les recruter, puis choisis celui qui t’accompagnera dans le Road Game.', X0 + 16, compY + 17, 9.8, '#cfe0ff', 'left', 2);
+    const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]) : [];
+    const compCols = 3, compW = 270, compH = 104, compGap = 10;
+    companions.forEach(function (d, i) {
+      const x = X0 + 12 + i * (compW + compGap), y = compY + 31, have = !!(road.recruited && road.recruited[d.id]), on = road.companion === d.id;
+      button(x, y, compW, compH, {
+        style: on ? 'green' : 'dark', sel: on,
+        fn: function () {
+          if (!have) { WB.snd.play('hit'); U.showToast('Accompagnateur verrouillé : termine le niveau 2.', '#ffb0b0'); return; }
+          road.companion = on ? null : d.id; U.commit(); WB.snd.play('click');
+          U.showToast(on ? 'Aucun accompagnateur sélectionné' : d.name + ' te accompagnera dans le Road Game.', '#9dffb0');
+        },
+        draw: function (cx, cy) {
+          const body = WB.ROAD_BODY && WB.ROAD_BODY[d.id];
+          ctx.save(); if (!have) ctx.globalAlpha = 0.5;
+          if (body) { ctx.translate(x + 38, cy + 7); ctx.scale(1.05, 1.05); body(ctx, { dir: 1, t: time, walk: 0, moving: false, act: 0 }); }
+          ctx.restore();
+          const tx = x + 78;
+          text(d.name, tx, cy - 29, 11, '#fff', 'left', 2);
+          const role = d.role || '';
+          text(role.length > 32 ? role.slice(0, 31) + '…' : role, tx, cy - 11, 8.4, '#dce8ff', 'left', 1.8);
+          text(have ? (on ? 'SÉLECTIONNÉ' : 'RECRUTÉ') : 'VERROUILLÉ', tx, cy + 15, 9.2, have ? '#9dffb0' : '#ff9a9a', 'left', 1.8);
+          text(have ? 'Appuie pour choisir' : 'Disponible après le niveau 2', tx, cy + 31, 7.8, '#b9c5dc', 'left', 1.6);
+        }
+      });
+    });
+    text('Les Particuliers restent séparés des 10 personnages principaux.', W / 2, 526, 9.5, '#cfe0ff', 'center', 2);
     drawToast();
   };
 
-    // ----- choix du mode et de la carte -----
+  // ----- choix du mode et de la carte -----
   const prevCache = {};
   let arenaScroll = 0;
   function availableArenas() {
