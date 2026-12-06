@@ -52,3 +52,5 @@ Non testé : équilibre réel (coups pour tuer), coop, tactile, performance mobi
 
 ## Ordre libre des actes (précision du propriétaire, 2026-12-06)
 Le joueur choisit librement quel monstre affronter en premier. Les actes 2 à 6 s'ouvrent tous dès que l'Acte 1 est terminé (`needs: ['a1']` dans roadabyss.js, lu par roadworld.js). L'Acte 7 exige les trois fragments : actes 2, 4 et 6 terminés. Les actes 3 et 5 (Dévoreur, Raie Fantôme) restent libres mais n'ouvrent pas le Roi ; à confirmer si leur victoire doit aussi être obligatoire avant l'Acte 7.
+
+Confirmé par le propriétaire : les cinq monstres doivent tous être vaincus. L'Acte 7 exige donc les actes 2 à 6 (`needs` mis à jour). Au premier combat, le joueur n'a pas le trident assemblé : dégâts du joueur réduits de 90 %, défaite scénarisée, transport au Royaume de Glace (Acte 8, forgeron), puis combat final (Acte 9).
