@@ -8,7 +8,7 @@ window.WB = window.WB || {};
   const { ball, mitt, foot, glow } = D;
   WB.COMPS = {
     c_cmd: { id: 'c_cmd', name: 'Le Guerrier', role: 'Invocation de soldats de glace + poignard au corps à corps', cond: 'Réussir son épreuve à Iskarya : duel, vagues, protection de survivants' },
-    c_sage: { id: 'c_sage', name: 'Le Sage', role: 'Six projectiles de cristal en rafale', cond: 'Trouver les 7 archives des sept zones' },
+    c_sage: { id: 'c_sage', name: 'Le Sage', role: 'Six rafales de trois projectiles de cristal', cond: 'Trouver les 7 archives des sept zones' },
     c_heal: { id: 'c_heal', name: 'La Princesse', role: 'Soin + robe de protection', cond: 'Sauver au moins 3 survivants' }
   };
   FP.c_cmd = { name: 'Le Guerrier', hp: 560, r: 21, speed: 236, dmg: 0 };
