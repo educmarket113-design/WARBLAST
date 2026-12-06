@@ -4,7 +4,7 @@
 // puisse recevoir le compagnon recruté, quel que soit l'ordre historique des scripts.
 window.WB = window.WB || {};
 (function (WB) {
-  const maps = ['marches', 'foret', 'iskarya', 'lac', 'jardin', 'citadelle', 'abysses'];
+  const maps = ['marches', 'foret', 'iskarya', 'lac', 'jardin', 'citadelle'];
   for (const map of maps) {
     const original = WB.ROAD_ACTS[map];
     if (typeof original !== 'function') continue;
