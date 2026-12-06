@@ -138,7 +138,7 @@ window.WB = window.WB || {};
     G.rewSnap = { coins: s.coins, matches: s.stats.matches, kills: s.stats.kills, wins: s.stats.wins, lvKills: s.lvKills, level: s.level };   // permet de reprendre la partie sans garder la récompense de la défaite
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     if (R.win && (cfg.level === 2 || cfg.level === 3)) r.done[cfg.level + '.' + cfg.act] = 1;
-    if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && R.boss) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.unlocked.seigneur && !r.freeUsed) r.pending = 'seigneur'; } }
+    if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && (R.bossDead || (R.stats && R.stats.boss))) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.freeUsed && !r.freeBossChoice && !r.pending && !r.purchasedBosses.seigneur) r.pending = 'seigneur'; } }
     s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
     if (s.level >= WB.MAXLV) s.lvKills = 0;
@@ -201,20 +201,48 @@ window.WB = window.WB || {};
     items.forEach(function (it, i) { const y = 224 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(it.soon ? 'Bientôt' : it.ok ? (it.done ? 'Terminé : rejouable' : 'Prêt') : 'Verrouillé', x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });
     U.drawToast();
   };
+  let roadCollTab = 'personnages';
   sc.roadcoll = function (time) {
-    const W = U.VW, H = U.VH, d = WB.roadSave(), s = U.save; U.bg(time); U.topBar('Collection Road Game', 'road');
-    const rows = [{ n: 'Le Gardien des Tempêtes', k: 'gardien', d: 'Mini-boss exclusif du niveau 1. Débloqué en le vainquant, jamais en boutique.' }, { n: 'Le Seigneur de la Foudre', k: 'seigneur', d: 'Boss suprême du niveau 1. Un seul déblocage gratuit à vie parmi tous les boss, les autres sont payants.', boss: true }];
-    rows.forEach(function (q, i) { const y = 80 + i * 96, w = Math.min(700, W - 40), x = W / 2 - w / 2; P(x, y, w, 86, { r: 12 }); T(q.n, x + 20, y + 22, 18, '#fff', 'left', 4); T(q.d, x + 20, y + 48, 12, '#9fb4ff', 'left', 3); const got = d.unlocked[q.k];
-      T(got ? 'Débloqué' : 'Verrouillé', x + 20, y + 70, 13, got ? '#9dffb0' : '#ffb0b0', 'left', 3);
-      if (q.boss && !got) { if (d.pending) B(x + w - 230, y + 24, 210, 44, { label: 'Choisir (gratuit)', style: 'gold', size: 16, fn: function () { U.go('roadfree'); } }); else if (d.done['1.a3'] || d.arenas.storm_hall) B(x + w - 230, y + 24, 210, 44, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'green', size: 16, off: s.coins < WB.ROAD_PRICE.seigneur, icon: 'coin', fn: function () { if (s.coins >= WB.ROAD_PRICE.seigneur) { s.coins -= WB.ROAD_PRICE.seigneur; d.unlocked.seigneur = 1; U.commit(); WB.snd.play('coin'); } } }); } });
-    const y = 80 + 2 * 96, w = Math.min(700, W - 40), x = W / 2 - w / 2; P(x, y, w, 70, { r: 12 }); T('Arène : la salle du cœur électrique', x + 20, y + 22, 17, '#fff', 'left', 4); T(d.arenas.storm_hall ? 'Débloquée, disponible dans le Road Game (rejouable)' : 'Verrouillée : bats le Seigneur de la Foudre', x + 20, y + 48, 12, d.arenas.storm_hall ? '#9dffb0' : '#ffb0b0', 'left', 3);
-    T('Les personnages débloqués se jouent depuis Mon personnage, onglet Particuliers.', W / 2, H - 28, 12, '#9aa0b8', 'center', 3); U.drawToast();
+    const W = U.VW, H = U.VH, d = WB.roadSave(), T = U.text, P = U.panel, B = U.button;
+    U.bg(time); U.topBar('Collection Road Game', 'road');
+    const tabs = [['personnages', 'PERSONNAGES'], ['accompagnateurs', 'ACCOMPAGNATEURS'], ['arenes', 'ARÈNES'], ['progression', 'PROGRESSION']];
+    const gap = 8, tw = Math.min(194, (W - 48 - gap * 3) / 4), tx = (W - (tw * 4 + gap * 3)) / 2;
+    tabs.forEach(function (q, i) { B(tx + i * (tw + gap), 66, tw, 42, { label: q[1], style: roadCollTab === q[0] ? 'green' : 'dark', size: 13, fn: function () { roadCollTab = q[0]; WB.snd.play('click'); } }); });
+    const unlockedSpecials = WB.SPECIALS.filter(x => WB.specialOwned(x.id));
+    const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]).filter(x => d.recruited && d.recruited[x.id]) : [];
+    const arenaDefs = [{ key: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre' }, { key: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces' }];
+    const arenas = arenaDefs.filter(x => d.arenas && d.arenas[x.key]);
+    const levelDone = WB.ROAD_LEVELS.filter(L => WB.roadLevelDone(L.n));
+    const cards = [];
+    if (roadCollTab === 'personnages') {
+      unlockedSpecials.forEach(x => cards.push({ title: x.name, subtitle: WB.TIER_NAME[x.tier] || 'Particulier', detail: x.hint || 'Personnage obtenu dans le Road Game', status: 'DÉBLOQUÉ' }));
+      if (d.pending === 'seigneur' && !WB.specialOwned('seigneur')) cards.push({ title: 'Le Souverain de l’Orage', subtitle: 'Boss suprême du niveau 1', detail: 'Victoire acquise. Le choix gratuit est disponible, mais le boss reste verrouillé tant que tu ne l’acceptes pas.', status: 'CHOIX EN ATTENTE', pending: true });
+    } else if (roadCollTab === 'accompagnateurs') {
+      companions.forEach(x => cards.push({ title: x.name, subtitle: 'Accompagnateur du Road Game', detail: x.role || 'Allié recruté dans le royaume', status: 'RECRUTÉ' }));
+    } else if (roadCollTab === 'arenes') {
+      arenas.forEach(x => cards.push({ title: x.name, subtitle: 'Arène permanente', detail: x.desc + '. Disponible dans les combats personnalisés et rejouable.', status: 'DÉBLOQUÉE' }));
+    } else {
+      levelDone.forEach(x => cards.push({ title: 'Niveau ' + x.n + ' : ' + x.name, subtitle: 'Royaume terminé', detail: 'Progression finale enregistrée. Les récompenses du royaume sont conservées.', status: 'TERMINÉ' }));
+      if (d.freeUsed) cards.push({ title: 'Choix du boss gratuit', subtitle: 'Droit à vie utilisé', detail: 'Boss choisi : ' + ((WB.SPECIALS.find(x => x.id === d.freeBossChoice) || {}).name || d.freeBossChoice || 'choix enregistré'), status: 'DÉFINITIF' });
+      else cards.push({ title: 'Choix du boss gratuit', subtitle: 'Droit à vie', detail: d.pending ? 'Un choix est disponible. Tu peux le faire maintenant ou le conserver pour un boss ultérieur.' : 'Le droit sera proposé après la victoire sur un boss suprême.', status: d.pending ? 'DISPONIBLE' : 'EN ATTENTE' });
+    }
+    T('Objets obtenus : ' + cards.filter(x => !x.pending).length, W / 2, 126, 13, '#cfe0ff', 'center', 3);
+    const cols = 3, cw = Math.min(258, (W - 56) / 3), ch = 104, gx = 12, gy = 12, totalW = cols * cw + (cols - 1) * gx, x0 = (W - totalW) / 2;
+    if (!cards.length) { P(W / 2 - 290, 174, 580, 142, { r: 14 }); T(roadCollTab === 'personnages' ? 'Aucun personnage du Road Game débloqué pour le moment.' : roadCollTab === 'accompagnateurs' ? 'Aucun accompagnateur recruté pour le moment.' : roadCollTab === 'arenes' ? 'Aucune arène de royaume débloquée pour le moment.' : 'Aucun royaume terminé pour le moment.', W / 2, 230, 16, '#cfe0ff', 'center', 4); }
+    cards.forEach(function (q, i) {
+      const col = i % cols, row = (i / cols) | 0, x = x0 + col * (cw + gx), y = 150 + row * (ch + gy);
+      P(x, y, cw, ch, { r: 12, stroke: q.pending ? '#e7b94a' : 'rgba(125,180,255,.35)' });
+      T(q.title, x + 12, y + 22, q.title.length > 28 ? 11 : 13, '#fff', 'left', 3); T(q.subtitle, x + 12, y + 43, 10, '#ffd24a', 'left', 2); T(q.detail, x + 12, y + 61, 9, '#cfe0ff', 'left', 2); T(q.status, x + cw - 12, y + 88, 9, q.pending ? '#ffd24a' : '#9dffb0', 'right', 2);
+    });
+    if (roadCollTab === 'personnages' && d.pending === 'seigneur' && !WB.specialOwned('seigneur')) B(W / 2 - 130, H - 62, 260, 42, { label: 'Examiner mon choix gratuit', style: 'gold', size: 13, fn: function () { U.go('roadfree'); } });
+    T('La Collection ne rend jamais un personnage jouable : seul un déblocage confirmé le permet.', W / 2, H - 24, 9, '#9aaacb', 'center', 2);
+    U.drawToast();
   };
   sc.roadfree = function (time) {
     const W = U.VW, H = U.VH, d = WB.roadSave(); U.bg(time); U.topBar('Boss suprême débloquable', 'road');
     P(W / 2 - 300, 90, 600, 250, { r: 16 }); T('Le Seigneur de la Foudre est vaincu', W / 2, 124, 22, '#ffd24a', 'center', 5);
     T('Tu as droit à un seul boss suprême gratuit pour toute la vie du compte.', W / 2, 168, 15, '#fff', 'center', 3); T('Tu peux le garder maintenant, ou attendre un boss que tu préfères plus tard.', W / 2, 192, 15, '#fff', 'center', 3); T('Les autres boss seront payants.', W / 2, 216, 15, '#ffe9a8', 'center', 3);
-    B(W / 2 - 270, 250, 260, 64, { label: 'Le garder', sub: 'gratuit, définitif', style: 'green', size: 22, fn: function () { d.unlocked.seigneur = 1; d.freeUsed = true; d.pending = null; U.commit(); WB.snd.play('levelup'); U.showToast('Le Seigneur de la Foudre est à toi', '#ffe27a'); U.go('roadcoll'); } });
+    B(W / 2 - 270, 250, 260, 64, { label: 'Le garder', sub: 'gratuit, définitif', style: 'green', size: 22, fn: function () { d.unlocked.seigneur = 1; d.freeUsed = true; d.freeBossChoice = 'seigneur'; d.pending = null; U.commit(); WB.snd.play('levelup'); U.showToast('Le Seigneur de la Foudre est à toi', '#ffe27a'); U.go('roadcoll'); } });
     B(W / 2 + 10, 250, 260, 64, { label: 'Plus tard', sub: 'garder mon choix', style: 'blue', size: 22, fn: function () { U.go('roadlvl'); } }); U.drawToast();
   };
 })(window.WB);
