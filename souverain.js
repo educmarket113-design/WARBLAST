@@ -13,13 +13,13 @@ window.WB = window.WB || {};
 
   // ======================= SOUVERAIN DES PROFONDEURS GELÉES =======================
   // 1. Épée du zéro absolu : cinq perforations successives, puis une entaille finale en croissant.
-  const SW = { wind: 0.28, gap: 0.16, count: 5, thrustR: 320, thrustW: 88, thrustDmg: 5.5, slashR: 320, slashHalf: 1.18, slashDur: 0.30, slashDmg: 22 };
-  const SW_SLASH_AT = SW.wind + (SW.count - 1) * SW.gap + 0.48;
+  const SW = { wind: 0.20, gap: 0.12, count: 5, thrustR: 340, thrustW: 96, thrustDmg: 5.5, slashR: 330, slashHalf: 1.18, slashDur: 0.22, slashDmg: 22 };
+  const SW_SLASH_AT = SW.wind + (SW.count - 1) * SW.gap + 0.12;
   const SW_END = SW_SLASH_AT + SW.slashDur;
   WB.exRegister('epee0', { name: 'Épée du zéro absolu', col: '#9be8ff', rech: 7, tier: 'mini', dmg: SW.thrustDmg * SW.count + SW.slashDmg }, function (f, aim, c) {
     const a = Math.atan2(aim.y, aim.x);
     H.add({ k: 'epee0', owner: f, ab: 'epee0', keep: true, x: f.x, y: f.y, ang: a, life: SW_END + 1.45, mul: c.mul, nextPoke: 0, pokeFlash: 0, pokeT: -1, hitFinal: {}, trail: [] });
-    WB.gPose(f, [[SF.sword, 0.22], [SF.sword + 1, 0.42], [SF.sword + 2, 0.48]]);
+    WB.gPose(f, [[SF.sword, 0.18], [SF.sword + 1, 0.32], [SF.sword + 2, 0.44]]);
     f.excl.busy = SW_END + 0.28;
     snd('gl_summon', 0.8);
   });
@@ -62,7 +62,7 @@ window.WB = window.WB || {};
           const rx = t.x - f.x, ry = t.y - f.y, d = Math.hypot(rx, ry);
           let da = Math.atan2(ry, rx) - e.cur;
           while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2;
-          if (d <= SW.slashR + t.r && Math.abs(da) <= 0.18 + t.r / Math.max(180, d) * 0.12) {
+          if (d <= SW.slashR + t.r && Math.abs(da) <= 0.30 + t.r / Math.max(180, d) * 0.12) {
             e.hitFinal[t.id] = 1;
             H.hit(f, t, SW.slashDmg, e, 260, Math.cos(e.cur), Math.sin(e.cur));
             WB.exSlow(t, 1.4, 0.48, 'ice');
