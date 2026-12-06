@@ -64,6 +64,16 @@ window.WB = window.WB || {};
   }
   function compAI(G, f, tg, dt, P) {
     const R = f.road; if (R.ko || !G.started) { H.stop(f); return; }
+    const downed = G.F.filter(p => p.team === 0 && !p.alive && (p.kind === 'player' || p.kind === 'bot'));
+    if (downed.length) {
+      const nearestDown = downed.reduce((best, p) => !best || H.dist(f, p) < H.dist(f, best) ? p : best, null);
+      const enemyNearby = pickFoe(G, f, 360);
+      if (!enemyNearby && nearestDown) {
+        const d = H.steer(G, f, nearestDown.x, nearestDown.y, dt, 42);
+        if (d < 70) H.stop(f);
+        return;
+      }
+    }
     const L = leaderOf(G); if (!L) { H.stop(f); return; }
     f.speed = P.speed; const dl = H.dist(f, L), dg = danger(G, f);
     if (dl > 700) { const q = G.world.nearFloor(L.x + 60, L.y + 40, 3); f.x = q.x; f.y = q.y; G.fx('burst', f.x, f.y, { col: '#bfe9ff', n: 10, life: 0.4 }); return; }
@@ -128,7 +138,7 @@ window.WB = window.WB || {};
       ctx.save(); ctx.fillStyle = 'rgba(8,12,30,.55)'; ctx.beginPath(); ctx.arc(c.x, c.y - 4, 30, 0, PI2); ctx.fill();
       ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb0b0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText('K.-O.', c.x, c.y - 52); ctx.fillText('K.-O.', c.x, c.y - 52);
       if (c.road.rev > 0) { ctx.strokeStyle = '#9dffb0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(c.x, c.y - 4, 38, -Math.PI / 2, -Math.PI / 2 + PI2 * Math.min(1, c.road.rev / 2)); ctx.stroke(); }
-      else { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '12px sans-serif'; ctx.fillText('Reste près et maintiens E (2 s)', c.x, c.y - 70); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '12px sans-serif'; ctx.fillText('Reste près pour réanimer sur mobile, ou maintiens E (2 s)', c.x, c.y - 70); }
       ctx.restore();
     }
   };
