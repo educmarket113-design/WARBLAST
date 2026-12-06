@@ -371,6 +371,8 @@ window.WB = window.WB || {};
   WB.roadKill = function (t, killer, ab) {
     const G = WB.G, R = G.road; if (!R) return false;
     const cls = t.road.cls, boss = WB.isBoss(cls);
+    // Un soldat invoqué qui tombe disparaît sans être compté comme un ennemi vaincu et sans laisser de butin.
+    if (t.road.summon) { const i = G.F.indexOf(t); if (i >= 0) G.F.splice(i, 1); R.allies = R.allies.filter(x => x !== t); t.alive = false; G.fx('burst', t.x, t.y, { col: '#bcecff', n: 12, life: 0.42 }); return true; }
     if (cls === 'crate') {   // barricade détruite : débris, quelques pièces, parfois un cœur
       const i0 = G.F.indexOf(t); if (i0 >= 0) G.F.splice(i0, 1); R.foes = R.foes.filter(x => x !== t);
       G.fx('burst', t.x, t.y, { col: '#b58a52', n: 22, life: 0.7 }); G.fx('ring', t.x, t.y, { r: 60, col: '#e7c98a', life: 0.4, w: 4 }); G.shake(3); snd('boom', 0.35); R.ents.push({ type: 'smoke', x: t.x, y: t.y, t: 0, life: 1.4 });
