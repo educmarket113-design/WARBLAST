@@ -238,9 +238,10 @@
     // boutons gauche
     const bx = Math.max(16, W / 2 - 430);
     button(bx, 80, 230, 76, { label: 'JOUER', sub: 'World Game', style: 'green', size: 32, fn: function () { U.playType = 'world'; U.go('play'); } });
-    button(bx, 170, 230, 58, { label: 'ENTRE AMIS', style: 'blue', size: 24, fn: function () { U.playType = 'friends'; if (!U.friend.code) U.friend.code = 'WB-' + Math.random().toString(36).slice(2, 6).toUpperCase(); U.go('play'); } });
-    button(bx, 314, 230, 58, { label: 'ROAD GAME', sub: 'Campagne', style: 'red', size: 22, fn: function () { U.go('road'); } });
-    button(bx, 242, 230, 58, { label: 'PERSONNAGE', style: 'gold', size: 24, fn: function () { U.go('char'); } });
+    button(bx, 152, 230, 58, { label: 'ENTRE AMIS', style: 'blue', size: 24, fn: function () { U.playType = 'friends'; if (!U.friend.code) U.friend.code = 'WB-' + Math.random().toString(36).slice(2, 6).toUpperCase(); U.go('play'); } });
+    button(bx, 224, 230, 58, { label: 'PERSONNAGES PRINCIPAUX', style: 'gold', size: 17, fn: function () { charTab = 'color'; U.go('char'); } });
+    button(bx, 296, 230, 58, { label: 'PARTICULIERS', style: 'blue', size: 21, fn: function () { U.go('special'); } });
+    button(bx, 368, 230, 58, { label: 'ROAD GAME', sub: 'Campagne', style: 'red', size: 22, fn: function () { U.go('road'); } });
     // boutons droite
     const rx = Math.min(W - 16 - 230, W / 2 + 200);
     button(rx, 80, 230, 58, { label: 'RÉGLAGES', style: 'gray', size: 22, fn: function () { U.go('settings'); } });
@@ -277,86 +278,150 @@
   }
   U.drawToast = drawToast;
 
-  // ----- personnage et boutique -----
-  let charTab = 'color', specPage = 0;
-  const TABS = [['color', 'Couleur'], ['cape', 'Cape'], ['armor', 'Armure'], ['hat', 'Chapeau'], ['scarf', 'Écharpe'], ['shoes', 'Chaussures'], ['spec', 'Particuliers']];
+  // ----- sélection séparée des personnages principaux et des Particuliers -----
+  let charTab = 'color';
+  const MAIN_TABS = [['color', 'Couleur'], ['cape', 'Cape'], ['armor', 'Armure'], ['hat', 'Chapeau'], ['scarf', 'Écharpe'], ['shoes', 'Souliers']];
   function owned(kind, it) { return it.price === 0 || U.save.owned[kind + ':' + it.id]; }
 
+  // Écran 1 : personnages principaux uniquement. Aucun Particulier n'est affiché ici.
   screens.char = function (time) {
-    const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf(); bg(time); topBar('Mon personnage', 'menu');
-    // grille des personnages
+    const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save;
+    const savedSpec = specOf(), sp = Object.assign({}, savedSpec, { special: null });
+    bg(time); topBar('Personnages principaux', 'menu');
+
+    // Sélection des 10 personnages principaux : grille fixe de 5 colonnes sur 2 rangées.
     for (let i = 0; i < 10; i++) {
-      const col = i % 5, row = (i / 5) | 0, x = X0 + 10 + col * 80, y = 64 + row * 70;
-      const b = button(x, y, 74, 64, { style: 'dark', sel: sp.char === i, fn: function () { s.spec.char = i; s.spec.special = null; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { WB.drawBlob(ctx, Object.assign({}, sp, { char: i, special: null }), cx, cy + 6, 1.15, { t: time + i, moving: false, fx: 0.4, fy: 0 }); } });
-    }
-    // onglets
-    const ty = 208; let tx = X0 + 10;
-    for (const t of TABS) { const w = t[0] === 'spec' ? 100 : t[0] === 'shoes' ? 80 : t[0] === 'color' ? 64 : 62; button(tx, ty, w - 2, 38, { label: t[1], size: 12, style: charTab === t[0] ? 'gold' : 'dark', fn: function () { charTab = t[0]; if (t[0] === 'spec') specPage = 0; WB.snd.play('click'); } }); tx += w + 2; }
-    // contenu
-    const cy0 = 250;
-    panel(X0 + 6, cy0 - 4, 410, H - cy0 - 8, { r: 10, fill: 'rgba(10,14,34,.7)' });
-    if (charTab === 'color') {
-      for (let i = 0; i < 15; i++) { const col = i % 5, row = (i / 5) | 0, x = X0 + 18 + col * 80, y = cy0 + 8 + row * 80; button(x, y, 70, 70, { style: 'dark', sel: sp.color === i, fn: function () { s.spec.color = i; U.commit(); WB.snd.play('click'); }, draw: function (cx, cy) { ctx.fillStyle = WB.COLORS[i]; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy - 4, 22, 0, PI2); ctx.fill(); ctx.stroke(); text(WB.COLOR_NAMES[i], cx, cy + 26, 11, '#fff', 'center', 3); } }); }
-    } else if (charTab === 'spec') {
-      const SPG = 4, npg = Math.ceil(WB.SPECIALS.length / SPG); specPage = Math.min(specPage, npg - 1);
-      if (npg > 1) { button(X0 + 330, cy0 - 40, 36, 32, { label: '<', size: 16, style: 'dark', fn: function () { specPage = (specPage + npg - 1) % npg; } }); button(X0 + 374, cy0 - 40, 36, 32, { label: '>', size: 16, style: 'dark', fn: function () { specPage = (specPage + 1) % npg; } }); }
-      WB.SPECIALS.slice(specPage * SPG, specPage * SPG + SPG).forEach(function (d, i) {
-        const col = i % 2, row = (i / 2) | 0, x = X0 + 14 + col * 200, y = cy0 + 6 + row * 124, have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
-        button(x, y, 194, 116, { style: on ? 'green' : 'dark', sel: on, fn: function () {
-          if (!have) { WB.snd.play('hit'); U.showToast(d.hint, '#ffb0b0'); return; }
-          s.spec.special = on ? null : d.id; U.commit(); WB.snd.play('click');
-        }, draw: function (cx, cy) {
-          ctx.save(); if (!have) ctx.globalAlpha = 0.45; const sp2 = Object.assign({}, sp, { special: d.id }), fs = specFit(sp2, 52, 76); if (fs) WB.drawBlob(ctx, sp2, cx - 56, cy + 38 - 20, fs, { t: time, moving: false, fx: 1, fy: 0 }); else WB.drawBlob(ctx, sp2, cx - 64, cy - 4, 1.3, { t: time, moving: false, fx: 1, fy: 0 }); ctx.restore();
-          text(d.name.replace(/^Le /, ''), cx - 22, cy - 38, 9, '#fff', 'left', 3); text(d.tier === 'boss' ? '5 capacités' : '3 capacités', cx - 22, cy - 25, 9, '#ffd24a', 'left', 3);
-          if (have) { WB.specCapNames(d).forEach(function (nm, k) { text(nm, cx - 22, cy - 13 + k * 11, 9, '#cfe0ff', 'left', 2); }); text(on ? 'Équipé' : 'Débloqué', cx - 56, cy + 50, 11, on ? '#fff' : '#9dffb0', 'center', 3); }
-          else text('Verrouillé', cx, cy + 46, 12, '#ff9a9a', 'center', 3);
-        } });
+      const col = i % 5, row = (i / 5) | 0, x = X0 + 12 + col * 82, y = 64 + row * 64;
+      button(x, y, 76, 58, {
+        style: sp.char === i ? 'green' : 'dark', sel: sp.char === i,
+        fn: function () { s.spec.char = i; s.spec.special = null; U.commit(); WB.snd.play('click'); },
+        draw: function (cx, cy) {
+          WB.drawBlob(ctx, Object.assign({}, sp, { char: i }), cx, cy - 7, 0.82, { t: time + i, moving: false, fx: 0.35, fy: 0 });
+          text((WB.CHARS[i] && WB.CHARS[i].name) || ('Personnage ' + (i + 1)), cx, cy + 20, 9.5, '#fff', 'center', 2.5);
+        }
       });
-      text('Capacités propres, aucun ramassage sur la carte.', X0 + 210, cy0 + 262, 11, '#9aa0b8', 'center', 2);
-    } else {
-      const list = WB.EQUIP[charTab];
-      for (let i = 0; i < list.length; i++) {
-        const it = list[i], col = i % 4, row = (i / 4) | 0, x = X0 + 14 + col * 100, y = cy0 + 6 + row * 124, have = owned(charTab, it), eq = sp[charTab] === it.id;
-        button(x, y, 94, 116, { style: eq ? 'green' : 'dark', sel: eq, fn: function () {
-          if (have) { s.spec[charTab] = it.id; U.commit(); WB.snd.play('click'); }
-          else if (s.coins >= it.price) { s.coins -= it.price; s.owned[charTab + ':' + it.id] = true; s.spec[charTab] = it.id; U.commit(); WB.snd.play('pickup'); U.showToast('Acheté : ' + it.name, '#9dffb0'); }
-          else { WB.snd.play('hit'); U.showToast('Il manque ' + (it.price - s.coins) + ' pièces', '#ffb0b0'); }
-        }, draw: function (cx, cy) {
-          WB.drawBlob(ctx, Object.assign({}, sp, { [charTab]: it.id }), cx, cy - 14, 1.2, { t: time, moving: false, fx: 0.3, fy: 0 });
-          text(it.name, cx, cy + 28, 11, '#fff', 'center', 3);
-          if (!have) { coinIcon(cx - 14, cy + 44, 16); text(String(it.price), cx - 3, cy + 45, 14, s.coins >= it.price ? '#ffe27a' : '#ff9a9a', 'left', 3); }
-          else text(eq ? 'Équipé' : 'Possédé', cx, cy + 45, 12, eq ? '#fff' : '#a8c0ff', 'center', 3);
-        } });
-      }
     }
-    // aperçu à droite
-    const px = X0 + 650, py = 190;
-    const gl = ctx.createRadialGradient(px, py, 10, px, py, 170); gl.addColorStop(0, 'rgba(120,160,255,.3)'); gl.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, 170, 0, PI2); ctx.fill();
+
+    // Catégories cosmétiques alignées sur une seule rangée.
+    const tabY = 198, tabW = 64, tabGap = 4;
+    MAIN_TABS.forEach(function (tab, i) {
+      button(X0 + 12 + i * (tabW + tabGap), tabY, tabW, 36, {
+        label: tab[1], size: 10.5, style: charTab === tab[0] ? 'gold' : 'dark',
+        fn: function () { charTab = tab[0]; WB.snd.play('click'); }
+      });
+    });
+
+    // Zone de personnalisation. Les éléments sont répartis sur une grille régulière de 5 colonnes.
+    const panelX = X0 + 8, panelY = 242, panelW = 420, panelH = H - panelY - 14;
+    panel(panelX, panelY, panelW, panelH, { r: 14, fill: 'rgba(10,14,34,.78)' });
+    text(MAIN_TABS.find(x => x[0] === charTab)[1] + ' disponibles', panelX + 14, panelY + 17, 13, '#cfe0ff', 'left', 2.5);
+
+    if (charTab === 'color') {
+      for (let i = 0; i < WB.COLORS.length; i++) {
+        const col = i % 5, row = (i / 5) | 0, x = X0 + 18 + col * 80, y = panelY + 30 + row * 80;
+        button(x, y, 72, 72, {
+          style: sp.color === i ? 'green' : 'dark', sel: sp.color === i,
+          fn: function () { s.spec.color = i; U.commit(); WB.snd.play('click'); },
+          draw: function (cx, cy) {
+            ctx.fillStyle = WB.COLORS[i]; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy - 5, 21, 0, PI2); ctx.fill(); ctx.stroke();
+            text(WB.COLOR_NAMES[i], cx, cy + 25, 10, '#fff', 'center', 2.5);
+          }
+        });
+      }
+    } else {
+      const list = WB.EQUIP[charTab] || [];
+      list.forEach(function (it, i) {
+        const col = i % 5, row = (i / 5) | 0, x = X0 + 18 + col * 80, y = panelY + 30 + row * 80;
+        const have = owned(charTab, it), eq = sp[charTab] === it.id;
+        button(x, y, 72, 72, {
+          style: eq ? 'green' : 'dark', sel: eq,
+          fn: function () {
+            if (have) { s.spec[charTab] = it.id; U.commit(); WB.snd.play('click'); }
+            else if (s.coins >= it.price) {
+              s.coins -= it.price; s.owned[charTab + ':' + it.id] = true; s.spec[charTab] = it.id;
+              U.commit(); WB.snd.play('pickup'); U.showToast('Acheté : ' + it.name, '#9dffb0');
+            } else { WB.snd.play('hit'); U.showToast('Il manque ' + (it.price - s.coins) + ' pièces', '#ffb0b0'); }
+          },
+          draw: function (cx, cy) {
+            WB.drawBlob(ctx, Object.assign({}, sp, { [charTab]: it.id }), cx, cy - 9, 0.78, { t: time, moving: false, fx: 0.3, fy: 0 });
+            text(it.name, cx, cy + 22, 8.7, '#fff', 'center', 2);
+            if (!have) { coinIcon(cx - 12, cy + 34, 13); text(String(it.price), cx + 2, cy + 34, 10, s.coins >= it.price ? '#ffe27a' : '#ff9a9a', 'left', 2); }
+            else text(eq ? 'Équipé' : 'Possédé', cx, cy + 34, 9, eq ? '#fff' : '#a8c0ff', 'center', 2);
+          }
+        });
+      });
+    }
+
+    // Aperçu principal, séparé de la liste et toujours sans personnage spécial.
+    const px = X0 + 650, py = 192;
+    const gl = ctx.createRadialGradient(px, py, 10, px, py, 170);
+    gl.addColorStop(0, 'rgba(120,160,255,.3)'); gl.addColorStop(1, 'rgba(120,160,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, 170, 0, PI2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(px, py + 82, 80, 17, 0, 0, PI2); ctx.fill();
-    const bigFit = specFit(sp, 118, 300);   // personnages spéciaux de grande taille : réduits pour tenir dans le cadre, hiérarchie conservée
-    if (bigFit) WB.drawBlob(ctx, sp, px, py + 82 - 20 + Math.sin(time * 2.4) * 3, bigFit, { t: time, moving: false, fx: 1, fy: 0.2 });
-    else WB.drawBlob(ctx, sp, px, py + Math.sin(time * 2.4) * 3, 3.3, { t: time, moving: false, fx: Math.sin(time * 0.9), fy: 0.2 });
-    const lv = charLv(sp.char), spd = sp.special ? WB.specialDef(sp.special) : null; text(spd ? spd.name : WB.CHARS[sp.char].name, px, py + 118, spd ? 17 : 24, '#fff', 'center', 5);
-    text(spd ? WB.TIER_NAME[spd.tier] : 'Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 144, spd ? 13 : 18, '#ffd24a', 'center', 4);
-    // cases de capacité du niveau
-    const n = spd ? WB.specCapCount(spd) : WB.slotCount(lv), sw = 38, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
-    for (let i = 0; i < 6; i++) { if (i >= n) break; ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx + i * (sw + gap) + sw / 2, py + 176, sw / 2 - 2, 0, PI2); ctx.stroke(); ctx.setLineDash([]); }
-    if (!spd && WB.chainMax(lv) > 1) text('Enchaîne ' + WB.chainMax(lv) + ' capacités', px, py + 204, 14, '#ffb0ff', 'center', 3);
-    // montée de niveau
-    if (spd) text('Capacités propres, aucun ramassage', px, py + 204, 14, '#ffb0ff', 'center', 3);
-    else if (lv < WB.MAXLV) {
-      const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bw = 300, bx = px - bw / 2, by = py + 224;
-      text('Éliminations du niveau ' + lv + ' au niveau ' + (lv + 1), px, by - 12, 14, '#dfe8ff', 'center', 3);
-      ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, by, bw, 22, 11); ctx.fill();
-      if (have > 0) { ctx.fillStyle = '#ffd24a'; U.rr(ctx, bx, by, Math.max(22, bw * have / need), 22, 11); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; U.rr(ctx, bx, by, bw, 22, 11); ctx.stroke();
-      text(have + ' / ' + need, px, by + 12, 14, '#fff', 'center', 3);
-    } else text('Niveau maximum', px, py + 242, 18, '#9dffb0', 'center', 4);
-    if (WB.sdk.rewardedSupported()) button(px - 130, py + 276, 260, 44, { label: '+40 pièces', sub: 'vidéo', icon: 'coin', style: 'dark', size: 16, fn: function () { U.rewardCoins(40, 'shop_coins'); } });
+    WB.drawBlob(ctx, sp, px, py + Math.sin(time * 2.4) * 3, 3.25, { t: time, moving: false, fx: Math.sin(time * 0.9), fy: 0.2 });
+    const baseChar = WB.CHARS[sp.char] || WB.CHARS[0], lv = charLv(sp.char);
+    text(baseChar.name, px, py + 120, 23, '#fff', 'center', 5);
+    text('Niveau ' + lv + ' sur ' + WB.MAXLV, px, py + 147, 16, '#ffd24a', 'center', 4);
+    const n = WB.slotCount(lv), sw = 36, gap = 6, sx = px - (n * (sw + gap) - gap) / 2;
+    for (let i = 0; i < n; i++) {
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sx + i * (sw + gap) + sw / 2, py + 180, sw / 2 - 2, 0, PI2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (WB.chainMax(lv) > 1) text('Enchaînement : ' + WB.chainMax(lv) + ' capacités', px, py + 210, 13, '#ffb0ff', 'center', 3);
+    if (lv < WB.MAXLV) {
+      const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bw = 270, bx = px - bw / 2, by = py + 235;
+      text('Progression vers le niveau ' + (lv + 1), px, by - 12, 13, '#dfe8ff', 'center', 3);
+      ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, by, bw, 18, 9); ctx.fill();
+      if (have > 0) { ctx.fillStyle = '#ffd24a'; U.rr(ctx, bx, by, Math.max(18, bw * have / need), 18, 9); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; U.rr(ctx, bx, by, bw, 18, 9); ctx.stroke();
+      text(have + ' / ' + need, px, by + 9, 11, '#fff', 'center', 2.5);
+    } else text('Niveau maximum', px, py + 238, 16, '#9dffb0', 'center', 4);
+    if (WB.sdk.rewardedSupported()) button(px - 116, py + 278, 232, 40, { label: '+40 pièces', sub: 'vidéo', icon: 'coin', style: 'dark', size: 15, fn: function () { U.rewardCoins(40, 'shop_coins'); } });
     drawToast();
   };
 
-  // ----- choix du mode et de la carte -----
+  // Écran 2 : catalogue autonome des Particuliers. Aucun personnage principal ni cosmétique ici.
+  screens.special = function (time) {
+    const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf();
+    bg(time); topBar('Particuliers', 'menu');
+    text('Personnages spéciaux', X0 + 16, 70, 18, '#fff', 'left', 3);
+    text('Choisis un personnage pour l’équiper. Chaque Particulier conserve ses capacités propres.', X0 + 16, 91, 11.5, '#cfe0ff', 'left', 2.5);
+    const cols = 3, cardW = 270, cardH = 124, gapX = 12, gapY = 10;
+    WB.SPECIALS.forEach(function (d, i) {
+      const col = i % cols, row = (i / cols) | 0, x = X0 + 12 + col * (cardW + gapX), y = 105 + row * (cardH + gapY);
+      const have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
+      button(x, y, cardW, cardH, {
+        style: on ? 'green' : 'dark', sel: on,
+        fn: function () {
+          if (!have) { WB.snd.play('hit'); U.showToast(d.hint || 'Personnage verrouillé', '#ffb0b0'); return; }
+          s.spec.special = on ? null : d.id; U.commit(); WB.snd.play('click');
+        },
+        draw: function (cx, cy) {
+          ctx.save(); if (!have) ctx.globalAlpha = 0.58;
+          const specialSpec = Object.assign({}, sp, { special: d.id });
+          const fs = specFit(specialSpec, 82, 70);
+          if (fs) WB.drawBlob(ctx, specialSpec, x + 43, cy + 14, fs, { t: time, moving: false, fx: 1, fy: 0 });
+          else WB.drawBlob(ctx, specialSpec, x + 43, cy + 8, 1.15, { t: time, moving: false, fx: 1, fy: 0 });
+          ctx.restore();
+          const tx = x + 86, maxName = d.name.length > 25 ? 10 : 11;
+          text(d.name, tx, cy - 47, maxName, '#fff', 'left', 2.5);
+          text(WB.TIER_NAME[d.tier] || 'Personnage spécial', tx, cy - 31, 9.2, '#ffd24a', 'left', 2);
+          const caps = WB.specCapNames(d) || [];
+          caps.forEach(function (nm, k) {
+            if (k < 5) text('• ' + nm, tx, cy - 15 + k * 11, 8.8, '#dce8ff', 'left', 1.8);
+          });
+          text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 48, 9.5, have ? '#9dffb0' : '#ff9a9a', 'left', 2);
+          if (!have && d.hint) text('Voir condition au toucher', tx + 92, cy + 48, 7.8, '#c3c9dc', 'left', 1.5);
+        }
+      });
+    });
+    panel(X0 + 12, 512, 834, 20, { r: 8, fill: 'rgba(10,14,34,.7)' });
+    text('Les Particuliers sont indépendants des 10 personnages principaux.', W / 2, 522, 10.5, '#cfe0ff', 'center', 2);
+    drawToast();
+  };
+
+    // ----- choix du mode et de la carte -----
   const prevCache = {};
   let arenaScroll = 0;
   function availableArenas() {
