@@ -116,11 +116,16 @@ window.WB = window.WB || {};
         if (R.atk === 'dash' && R.wt > 0.25) { const Ld = lead(tg, 0.3), dx = Ld.x - f.x, dy = Ld.y - f.y, l = Math.hypot(dx, dy) || 1; R.cdir = { x: dx / l, y: dy / l }; }
         if (R.wt > 0) return;
         const k = R.atk; G.shake(5);
-        if (k === 'dash') { setSt(f, 'dash', 0); R.ct = a.t; R.chit = new Set(); R.cdir = R.cdir || { x: f.face.x, y: f.face.y }; snd('el_shock', 0.5); return; }
-        if (k === 'spikes') {   // lances de glace : une rangée de pointes qui file vers la cible, avertissement avant chaque pointe
-          const base = Math.atan2(tg.y - f.y, tg.x - f.x), lines = ph2 ? [-0.32, 0, 0.32] : [0];
-          for (const off of lines) for (let i = 0; i < a.n; i++) { const q = G.world.nearFloor(f.x + Math.cos(base + off) * (80 + i * a.gap), f.y + Math.sin(base + off) * (80 + i * a.gap), 2); G.road.ents.push({ type: 'strike', x: q.x, y: q.y, t: -(i * 0.1), warn: 0.7, life: 1.05, r: a.r, dmg: a.dmg, owner: f, done: false }); }
-          done(2.2); return;
+        if (k === 'dash') { if (cfg.dashCombo) R.dashCount = 0; setSt(f, 'dash', 0); R.ct = a.t; R.chit = new Set(); R.cdir = R.cdir || { x: f.face.x, y: f.face.y }; snd('el_shock', 0.5); return; }
+        if (k === 'spikes') {   // rangées de pointes : visée anticipée, impact resserré et zone de frappe élargie
+          const Ld = lead(tg, 0.38), base = Math.atan2(Ld.y - f.y, Ld.x - f.x), lines = ph2 ? [-0.24, 0, 0.24] : [0];
+          for (const off of lines) for (let i = 0; i < a.n; i++) { const q = G.world.nearFloor(f.x + Math.cos(base + off) * (70 + i * a.gap), f.y + Math.sin(base + off) * (70 + i * a.gap), 2); G.road.ents.push({ type: 'strike', x: q.x, y: q.y, t: -(i * 0.065), warn: a.warn || 0.42, life: (a.warn || 0.42) + 0.5, r: a.r, dmg: a.dmg, owner: f, done: false }); }
+          done(1.8); return;
+        }
+        if (k === 'execution') { // exécution du roi-gelé : salve de lames géantes sur la trajectoire anticipée des joueurs
+          const targets = players(G), count = ph2 ? 5 : 3;
+          for (const p of targets) { const Lp = lead(p, 0.42); for (let i = 0; i < count; i++) { const spread = (i - (count - 1) / 2) * (ph2 ? 76 : 92), dx = Lp.x - f.x, dy = Lp.y - f.y, len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len, q = G.world.nearFloor(Lp.x + px * spread, Lp.y + py * spread, 3); G.road.ents.push({ type: 'strike', x: q.x, y: q.y, t: -(i * 0.07), warn: 0.58, life: 1.12, r: a.r, dmg: a.dmg, owner: f, done: false }); } }
+          G.shake(8); snd('el_reson', 0.85); done(2.6); return;
         }
         if (k === 'ring') {
           G.shake(10); snd('boom', 0.8); snd('el_shock', 0.8); R.hitT = 0.4;
@@ -147,7 +152,7 @@ window.WB = window.WB || {};
         let stopIt = false;
         for (const p of players(G)) if (!R.chit.has(p.id) && dist(f, p) < f.r + p.r + 6) { R.chit.add(p.id); hurt(G, p, a.dmg, f, { kb: { x: dir.x, y: dir.y, f: 560 }, stun: 0.3 }); G.shake(6); snd('el_shock', 0.6); }
         if (G.world.solidAt(f.x + dir.x * (f.r + 14), f.y + dir.y * (f.r + 14))) { stopIt = true; G.shake(7); G.fx('burst', f.x + dir.x * f.r, f.y + dir.y * f.r, { col: '#e9fff2', n: 16, life: 0.5 }); snd('boom', 0.5); }
-        if (stopIt || R.ct <= 0) { f.vx = f.vy = 0; stop(f); done(1.9); }
+        if (stopIt || R.ct <= 0) { f.vx = f.vy = 0; stop(f); if (cfg.dashCombo) { R.dashCount = (R.dashCount || 0) + 1; if (R.dashCount < 5) { R.cdir = { x: -dir.x, y: -dir.y }; R.ct = a.t; R.chit = new Set(); setSt(f, 'dash', 0); G.shake(3); snd('el_shock', 0.38); } else { R.dashCount = 0; done(2.8); } } else done(1.9); }
         return;
       }
       if (R.st === 'rec') { stop(f); R.rt -= dt; R.anim = 1; if (R.rt <= 0) setSt(f, 'idle'); return; }
@@ -309,8 +314,8 @@ window.WB = window.WB || {};
             const k = R.objs.find(o => o.type === 'key'); if (!k) return false;
             const h = R.hold.key || 0, ok = K.nearPt(G, k, 90); R.hold.key = ok ? Math.min(1.6, h + dt) : Math.max(0, h - dt); k.p = R.hold.key / 1.6;
             if (k.p >= 1 && !k.taken) {
-              k.taken = true; const r = sv(); r.keys = r.keys || {}; r.keys[cfg.keyId] = 1; r.guardians = r.guardians || {}; r.guardians[cfg.keyId] = 'freed'; r.unlocked = r.unlocked || {}; r.unlocked[cfg.specialId] = 1;
-              R.newUnlock.push(cfg.boss.name + ' (Particuliers)'); R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push(cfg.keyName); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, cfg.keyName + ' obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
+              k.taken = true; const r = sv(); r.keys = r.keys || {}; r.keys[cfg.keyId] = 1; r.guardians = r.guardians || {}; r.guardians[cfg.keyId] = 'freed';
+              R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push(cfg.keyName); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, cfg.keyName + ' obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
             }
             return false;
           } }

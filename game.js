@@ -834,6 +834,7 @@
         const total = p.speed * dt, steps = Math.max(1, Math.ceil(total / 12)), sl = total / steps; let dead = false;
         for (let s = 0; s < steps && !dead; s++) {
           p.x += p.dx * sl; p.y += p.dy * sl; p.life -= dt / steps;
+          if (WB.iceMirrorIntercept && WB.iceMirrorIntercept(p, G)) continue;
           if (p.pierce && W.solidAt(p.x, p.y)) { p.life -= (dt / steps) * 3; if (Math.random() < 0.3) G.fx('burst', p.x, p.y, { col: '#8affc8', n: 2, life: 0.25 }); }
           else if (W.solidAt(p.x, p.y)) { dead = true; G.fx('burst', p.x, p.y, { col: p.kind === 'fire' ? '#ff9a3c' : '#ddd', n: 6, life: 0.3 }); break; }
           for (const w of G.walls) if (Math.abs(p.x - w.x) < w.w / 2 + p.r && Math.abs(p.y - w.y) < w.h / 2 + p.r) { if (p.pierce) { p.life -= (dt / steps) * 3; continue; } hitWall(w, p.kind === 'bullet' ? 8 : 14 + 4 * (p.lvl || 1)); dead = true; G.fx('burst', p.x, p.y, { col: '#b8a48a', n: 6, life: 0.3 }); break; }

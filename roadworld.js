@@ -14,7 +14,7 @@ window.WB = window.WB || {};
   const REGION = {   // décor de chaque royaume
     1: { name: 'Royaume de la Foudre', c0: '#3b2a7a', c1: '#7b5be0', deco: 'storm' },
     2: { name: 'Royaume des Glaces', c0: '#1d4f86', c1: '#8fd2ff', deco: 'ice' },
-    3: { name: 'Royaume des Abysses', c0: '#04162e', c1: '#1c7a9a', deco: 'ice' }
+    3: { name: 'Royaume des Abysses', c0: '#07506b', c1: '#42c4b8', deco: 'water' }
   };
   const FOG = { name: 'Terres inconnues', c0: '#20243c', c1: '#3a4066', deco: 'fog' };
   let nodes = null, scroll = 0, target = 0, drag = null, lastScreenT = -1;
@@ -63,6 +63,7 @@ window.WB = window.WB || {};
       const terrain=c.createLinearGradient(0,y0,0,y0+h);
       if(rg.deco==='storm'){terrain.addColorStop(0,'#b6b18b');terrain.addColorStop(1,'#77734d');}
       else if(rg.deco==='ice'){terrain.addColorStop(0,'#d9e8df');terrain.addColorStop(1,'#8daeb0');}
+      else if(rg.deco==='water'){terrain.addColorStop(0,'#3c9ba4');terrain.addColorStop(1,'#0b405c');}
       else {terrain.addColorStop(0,'#c4b88f');terrain.addColorStop(1,'#8e896b');}
       c.fillStyle=terrain; c.globalAlpha=.9; c.fillRect(xa,y0+27,xb-xa,h-54); c.globalAlpha=1;
       // reliefs irréguliers
@@ -87,6 +88,7 @@ window.WB = window.WB || {};
       for(let j=0;j<4;j++){
         const bx=xa+28+j*67, by=y0+42+(j%2)*12;
         c.save(); if(rg.deco==='ice'){c.fillStyle='#829da5';c.beginPath();c.moveTo(bx-20,by+27);c.lineTo(bx,by-12);c.lineTo(bx+22,by+27);c.closePath();c.fill();c.fillStyle='#f5f4e9';c.beginPath();c.moveTo(bx-8,by+4);c.lineTo(bx,by-12);c.lineTo(bx+9,by+5);c.closePath();c.fill();}
+        else if(rg.deco==='water'){c.strokeStyle='rgba(115,225,210,.7)';c.lineWidth=5;c.beginPath();c.moveTo(bx,by+28);c.bezierCurveTo(bx-18,by+4,bx+18,by-8,bx,by-24);c.stroke();c.fillStyle='rgba(150,245,230,.55)';c.beginPath();c.arc(bx,by-22,7,0,PI2);c.fill();}
         else {c.fillStyle='rgba(99,91,58,.34)';c.beginPath();c.ellipse(bx,by+12,24,10,0,0,PI2);c.fill();} c.restore();
       }
       // titre sur cartouche
@@ -96,9 +98,9 @@ window.WB = window.WB || {};
       // forteresse emblématique à l'extrémité du territoire
       const cx=xa+(xb-xa)*.82, cy=y0+h*.72;
       c.save(); c.fillStyle='rgba(39,28,18,.28)'; c.beginPath(); c.ellipse(cx+5,cy+14,35,12,0,0,PI2); c.fill();
-      c.fillStyle=rg.deco==='ice'?'#aabfc1':'#8a6747'; c.strokeStyle='#493a2a'; c.lineWidth=2;
+      c.fillStyle=rg.deco==='ice'?'#aabfc1':rg.deco==='water'?'#3c8f91':'#8a6747'; c.strokeStyle='#493a2a'; c.lineWidth=2;
       c.fillRect(cx-26,cy-19,52,31); c.strokeRect(cx-26,cy-19,52,31);
-      c.fillStyle=rg.deco==='ice'?'#607f91':'#9a4933'; c.beginPath(); c.moveTo(cx-32,cy-19);c.lineTo(cx,cy-38);c.lineTo(cx+32,cy-19);c.closePath();c.fill();c.stroke();
+      c.fillStyle=rg.deco==='ice'?'#607f91':rg.deco==='water'?'#176078':'#9a4933'; c.beginPath(); c.moveTo(cx-32,cy-19);c.lineTo(cx,cy-38);c.lineTo(cx+32,cy-19);c.closePath();c.fill();c.stroke();
       for(const dx of [-22,0,22]){c.fillStyle='#6c5940';c.fillRect(cx+dx-5,cy-31,10,17);c.fillStyle='#493a2a';c.fillRect(cx+dx-7,cy-34,14,5);}
       c.fillStyle='#f0d49a';c.fillRect(cx-4,cy-5,8,17);c.restore();
     });

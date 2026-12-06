@@ -1,5 +1,5 @@
 'use strict';
-// Road Game : sagas, missions, coop, boss. Le niveau 1 (Royaume de la Foudre) est jouable, les autres sagas ont leur place dans l'architecture.
+// Road Game : campagne, missions, coopération et progression des royaumes. Les niveaux 1 à 3 sont jouables.
 window.WB = window.WB || {};
 (function (WB) {
   const TS = 64;
@@ -19,11 +19,10 @@ window.WB = window.WB || {};
   WB.ROAD_LEVELS = [{ n: 1, name: 'Le Royaume de la Foudre', boss: 'Le Seigneur de la Foudre', bossId: 'foudre', mini: 'Le Gardien des Tempêtes', ready: true,
     story: 'Des montagnes frappées par la foudre, des villages abandonnés, des tours de métal. Au sommet, un seigneur tire sa puissance d\'un cœur ancien.',
     acts: [{ id: 'a1', name: 'Acte 1', sub: 'Le village disparu', map: 'village' }, { id: 'a2', name: 'Acte 2', sub: 'Le prisonnier aux secrets', map: 'prison' }, { id: 'a3', name: 'Acte 3', sub: 'Le cœur électrique', map: 'palace' }] }];
-  const ROAD_BOSS_IDS = ["glace","feu","trou_noir","mur","bouclier","teleportation","vitesse","eau","vent","fourche","invisibilite","araignee","necromancien","tourelle","rebond","voleur","invocation","annulation","clonage_explosif"];
-  const ROAD_BOSS_LABELS = ["GLACE","FEU","TROU NOIR","MUR","BOUCLIER","TÉLÉPORTATION","VITESSE","EAU","VENT","FOURCHE","INVISIBILITÉ","ARAIGNÉE","NÉCROMANCIEN","TOURELLE","REBOND","VOLEUR","INVOCATION","ANNULATION","CLONAGE EXPLOSIF"];
-  for (let i = 2; i <= 20; i++) { const j=i-2; WB.ROAD_LEVELS.push({ n:i, name:'Niveau '+i, boss:ROAD_BOSS_LABELS[j], bossId:ROAD_BOSS_IDS[j], ready:false }); }
+  // Les niveaux 2 et 3 sont ajoutés par roadice.js et roadwater.js.
+  // Ne pas créer de faux niveaux verrouillés : la carte n'affiche que les royaumes réellement définis.
   WB.ROAD_PRICE = { seigneur: 800 };
-  WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; return r; };
+  WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; r.recruited = r.recruited || {}; r.purchasedBosses = r.purchasedBosses || {}; if (r.companion === undefined) r.companion = null; if (r.freeUsed && r.unlocked.seigneur && !r.freeBossChoice) r.freeBossChoice = 'seigneur'; if (r.done['1.a3']) { r.arenas.storm_hall = 1; if (!r.freeUsed && !r.freeBossChoice && !r.purchasedBosses.seigneur && !r.pending) r.pending = 'seigneur'; } if (r.done['2.z6']) { r.arenas.frozen_sanctum = 1; r.recruited.c_cmd = 1; r.recruited.c_sage = 1; r.recruited.c_heal = 1; } return r; };
   WB.roadUnlockedSaga = function (id) { const r = WB.roadSave(), lv = n => { let k = 0; for (let i = 1; i <= n; i++) if (r.done[i + '.a3']) k++; return k >= n; }; return id === 'main' ? true : id === 'sins' ? !!r.done['5.a3'] : id === 'monkey' ? !!r.done['10.a3'] : id === 'zodiac' ? !!r.done['15.a3'] : false; };
 
   // ---------- aides de mission ----------
@@ -165,7 +164,8 @@ window.WB = window.WB || {};
   function completeAct(G) {
     const R = G.road; if (R.done) return; const cfg = G.cfg;
     const last = R.step && R.step.last;
-    if (cfg.map === 'palace' && cfg.act === 'a3') { R.trans = { t: 0 }; R.step = null; G.sfx('el_tp', 0.9); return; }
+    if (cfg.map === 'palace' && cfg.act === 'a3') { R.trans = { t: 0, target: 'stormHall' }; R.step = null; G.sfx('el_tp', 0.9); return; }
+    if (cfg.map === 'citadelle' && cfg.act === 'z6' && cfg.level === 2 && R.trans && R.trans.targetLevel === 3) { R.step = null; return; }
     R.done = true; R.win = true; R.step = null; G.finish();
   }
   function roadFinish(G) {
@@ -197,14 +197,28 @@ window.WB = window.WB || {};
     // coffres secrets
     for (const o of R.objs) if (o.type === 'chest' && !o.open && nearPt(G, o, 55)) { o.open = true; R.stats.secrets++; G.sfx('chest'); G.fx('burst', o.x, o.y, { col: '#ffd24a', n: 22, life: 0.7 }); for (let i = 0; i < 6; i++) G.addPickup({ kind: 'coin', x: o.x + rnd(-30, 30), y: o.y + rnd(-30, 30), noPick: G.t + 0.3 }); G.addPickup({ kind: 'heart', x: o.x, y: o.y + 26, noPick: G.t + 0.4 }); banner(R, 'SECRET TROUVÉ', R.stats.secrets + ' secret(s)'); }
     // réanimation
-    const down = G.F.filter(f => f.team === 0 && !f.alive && (f.kind === 'player' || f.kind === 'bot')), up = party(G);
+    const down = G.F.filter(f => f.team === 0 && !f.alive && (f.kind === 'player' || f.kind === 'bot')), up = party(G).concat(R.comp && R.comp.alive && !R.comp.road.ko ? [R.comp] : []);
     for (const d of down) { const h = up.filter(p => dist(p, d) < 90).length; R.rev[d.id] = h ? Math.min(1, (R.rev[d.id] || 0) + dt / 2.6) : Math.max(0, (R.rev[d.id] || 0) - dt * 0.5); R.rings.push({ x: d.x, y: d.y, r: 56, p: R.rev[d.id], rev: true });
       if (R.rev[d.id] >= 1) { R.rev[d.id] = 0; d.alive = true; d.hp = d.maxhp * 0.5; d.st = { invuln: 2.5 }; d.dots = []; d.respawnT = 0; d.vx = d.vy = d.kx = d.ky = 0; G.fx('ring', d.x, d.y, { r: 90, col: '#7dff9a', life: 0.6, w: 6 }); G.fx('burst', d.x, d.y, { col: '#7dff9a', n: 18, life: 0.7 }); G.sfx('heal'); G.text(d.x, d.y - 40, 'Relevé !', '#7dff9a', 18); } }
     if (!R.done && !R.trans && !up.length) { R.fail = R.fail || 'Tout le groupe est à terre.'; R.win = false; R.done = true; G.finish(); return; }
     if (R.fail && !R.done) { R.done = true; R.win = false; G.finish(); return; }
     // cinématique de défaite du Seigneur
     if (R.cine) { const c = R.cine; c.t += dt; R.heart = Math.max(0, 1 - c.t / 4.5); R.stormTo = Math.max(0, 0.9 - c.t * 0.2); if (c.t < 0.1) { say(R, 'Seigneur de la Foudre', 'Le cœur... il s\'éteint... Impossible.', 3.4); G.shake(10); R.flash = 1; } if (c.t > 2.2 && !c.b) { c.b = 1; G.sfx('boom', 0.8); G.shake(8); R.ents.push({ type: 'flashRing', x: R.camT.x, y: R.camT.y, r: 400, t: 0, life: 1.4 }); } if (c.t > 3.6 && !c.n) { c.n = 1; say(R, 'Narrateur', 'L\'orage se calme sur le royaume de la Foudre.', 4); } if (c.t > 8) { R.camT = null; R.freeze = false; R.cine = null; R.done = true; R.win = true; G.finish(); } return; }
-    if (R.trans) { R.trans.t += dt; for (const p of party(G)) p.st.invuln = 3; R.freeze = true; if (R.trans.t > 1.4 && !R.trans.go) { R.trans.go = 1; WB.ui.roadTransition(G); } return; }
+    if (R.trans) {
+      R.trans.t += dt; for (const p of party(G)) p.st.invuln = 3; R.freeze = true;
+      if (R.trans.t > 1.4 && !R.trans.go) {
+        R.trans.go = 1;
+        if (R.trans.targetLevel === 3) {
+          const ps = G.F.filter(f => f.team === 0 && (f.kind === 'player' || f.kind === 'bot'));
+          const carry = { slots: ps.map(p => p.slots.map(s => s ? { id: s.id, lvl: s.lvl } : null)), hp: ps[0] ? ps[0].hp / ps[0].maxhp : 1, stats: R.stats, xp: R.xp, coins: G.coinsGot, unlock: R.newUnlock };
+          const save = WB.roadSave(); save.done['2.z6'] = 1; save.arenas = save.arenas || {}; save.arenas.frozen_sanctum = 1; save.recruited = save.recruited || {}; save.recruited.c_cmd = 1; save.recruited.c_sage = 1; save.recruited.c_heal = 1;
+          const z = save.z6 || (save.z6 = {}); z.stage = 'refuge'; z.godBeaten = true;
+          if (WB.ui && WB.ui.commit) WB.ui.commit();
+          WB.ui.roadLaunch({ map: 'abysses', act: 'a1', level: 3, party: R.party, carry: carry });
+        } else WB.ui.roadTransition(G);
+      }
+      return;
+    }
     // alliés : réponse du leader et mission
     const s = R.step; if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
     R.stormTo = R.stormTo == null ? 0.35 : R.stormTo;
