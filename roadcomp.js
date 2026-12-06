@@ -7,9 +7,9 @@ window.WB = window.WB || {};
   const PI2 = Math.PI * 2, H = WB.ROAD_H, FP = WB.FOE, AIt = WB.ROAD_AI, BD = WB.ROAD_BODY, D = WB.ROAD_DRAW;
   const { ball, mitt, foot, glow } = D;
   WB.COMPS = {
-    c_cmd: { id: 'c_cmd', name: 'Le Guerrier', role: 'Invocation de soldats de glace + poignard au corps à corps', cond: 'Réussir son épreuve à Iskarya : duel, vagues, protection de survivants' },
-    c_sage: { id: 'c_sage', name: 'Le Sage', role: 'Six rafales de trois projectiles de cristal', cond: 'Trouver les 7 archives des sept zones' },
-    c_heal: { id: 'c_heal', name: 'La Princesse', role: 'Soin + robe de protection', cond: 'Sauver au moins 3 survivants' }
+    c_cmd: { id: 'c_cmd', name: 'Le Guerrier', role: 'Invocation de soldats de glace + poignard au corps à corps', cond: 'Terminer le niveau 2 : Royaume des Glaces' },
+    c_sage: { id: 'c_sage', name: 'Le Sage', role: 'Six rafales de trois projectiles de cristal', cond: 'Terminer le niveau 2 : Royaume des Glaces' },
+    c_heal: { id: 'c_heal', name: 'La Princesse', role: 'Soin + robe de protection', cond: 'Terminer le niveau 2 : Royaume des Glaces' }
   };
   FP.c_cmd = { name: 'Le Guerrier', hp: 560, r: 21, speed: 236, dmg: 0 };
   FP.c_sage = { name: 'Le Sage', hp: 320, r: 18, speed: 214, dmg: 0 };
