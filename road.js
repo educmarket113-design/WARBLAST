@@ -19,9 +19,8 @@ window.WB = window.WB || {};
   WB.ROAD_LEVELS = [{ n: 1, name: 'Le Royaume de la Foudre', boss: 'Le Seigneur de la Foudre', bossId: 'foudre', mini: 'Le Gardien des Tempêtes', ready: true,
     story: 'Des montagnes frappées par la foudre, des villages abandonnés, des tours de métal. Au sommet, un seigneur tire sa puissance d\'un cœur ancien.',
     acts: [{ id: 'a1', name: 'Acte 1', sub: 'Le village disparu', map: 'village' }, { id: 'a2', name: 'Acte 2', sub: 'Le prisonnier aux secrets', map: 'prison' }, { id: 'a3', name: 'Acte 3', sub: 'Le cœur électrique', map: 'palace' }] }];
-  const ROAD_BOSS_IDS = ["glace","feu","trou_noir","mur","bouclier","teleportation","vitesse","eau","vent","fourche","invisibilite","araignee","necromancien","tourelle","rebond","voleur","invocation","annulation","clonage_explosif"];
-  const ROAD_BOSS_LABELS = ["GLACE","FEU","TROU NOIR","MUR","BOUCLIER","TÉLÉPORTATION","VITESSE","EAU","VENT","FOURCHE","INVISIBILITÉ","ARAIGNÉE","NÉCROMANCIEN","TOURELLE","REBOND","VOLEUR","INVOCATION","ANNULATION","CLONAGE EXPLOSIF"];
-  for (let i = 2; i <= 20; i++) { const j=i-2; WB.ROAD_LEVELS.push({ n:i, name:'Niveau '+i, boss:ROAD_BOSS_LABELS[j], bossId:ROAD_BOSS_IDS[j], ready:false }); }
+  // Les niveaux 2 et 3 sont ajoutés par roadice.js et roadwater.js.
+  // Ne pas créer de faux niveaux verrouillés : la carte n'affiche que les royaumes réellement définis.
   WB.ROAD_PRICE = { seigneur: 800 };
   WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; return r; };
   WB.roadUnlockedSaga = function (id) { const r = WB.roadSave(), lv = n => { let k = 0; for (let i = 1; i <= n; i++) if (r.done[i + '.a3']) k++; return k >= n; }; return id === 'main' ? true : id === 'sins' ? !!r.done['5.a3'] : id === 'monkey' ? !!r.done['10.a3'] : id === 'zodiac' ? !!r.done['15.a3'] : false; };
