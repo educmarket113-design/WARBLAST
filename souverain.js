@@ -56,19 +56,17 @@ window.WB = window.WB || {};
         e.cur = e.ang - SW.slashHalf + 2 * SW.slashHalf * u;
         e.trail.push(e.cur); if (e.trail.length > 24) e.trail.shift();
         if (!e.slashStarted) { e.slashStarted = true; G.shake(8); snd('gl_slash', 0.85); }
-        if (!e.slashHit) {
-          e.slashHit = true;
-          for (const t of H.foes(f)) {
-            const rx = t.x - f.x, ry = t.y - f.y, d = Math.hypot(rx, ry);
-            let da = Math.atan2(ry, rx) - e.ang;
-            while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2;
-            if (d <= SW.slashR + t.r && Math.abs(da) <= SW.slashHalf + 0.12) {
-              e.hitFinal[t.id] = 1;
-              H.hit(f, t, SW.slashDmg, e, 260, Math.cos(e.ang), Math.sin(e.ang));
-              WB.exSlow(t, 1.4, 0.48, 'ice');
-              WB.exShards(G, t.x, t.y, 13, 380, { s: 15, dir: e.ang, spread: 1.0, up: 125 });
-              G.fx('ring', t.x, t.y, { r: 76, col: '#cdf6ff', life: 0.38, w: 6 });
-            }
+        for (const t of H.foes(f)) {
+          if (e.hitFinal[t.id]) continue;
+          const rx = t.x - f.x, ry = t.y - f.y, d = Math.hypot(rx, ry);
+          let da = Math.atan2(ry, rx) - e.cur;
+          while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2;
+          if (d <= SW.slashR + t.r && Math.abs(da) <= 0.18 + t.r / Math.max(180, d) * 0.12) {
+            e.hitFinal[t.id] = 1;
+            H.hit(f, t, SW.slashDmg, e, 260, Math.cos(e.cur), Math.sin(e.cur));
+            WB.exSlow(t, 1.4, 0.48, 'ice');
+            WB.exShards(G, t.x, t.y, 13, 380, { s: 15, dir: e.cur, spread: 1.0, up: 125 });
+            G.fx('ring', t.x, t.y, { r: 76, col: '#cdf6ff', life: 0.38, w: 6 });
           }
         }
         if (u < 1) WB.exShards(G, f.x + Math.cos(e.cur) * SW.slashR * 0.88, f.y + Math.sin(e.cur) * SW.slashR * 0.88, 2, 260, { s: 12, dir: e.cur, spread: 0.35, up: 75 });
