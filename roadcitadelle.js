@@ -614,6 +614,7 @@ window.WB = window.WB || {};
           bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; R.guardianCombo = null; R.hbeam = null;
           const commandantRemains = R.corpses.find(x => x.cls === 'commandant'); if (commandantRemains) commandantRemains.life = 10;
           R.stats.mini = (R.stats.mini || 0) + 1;
+          { const save = WB.roadSave(); save.unlocked.souverain = 1; if (WB.ui && WB.ui.commit) WB.ui.commit(); }
           K.banner(R, 'LE COMMANDANT TOMBE', 'Le Dieu du Zéro approche'); G.sfx('levelup', 0.8);
           say('Narrateur', 'Le silence retombe. Une présence bien plus puissante s’éveille dans la citadelle.', 3.6);
         },
