@@ -34,7 +34,7 @@ window.WB = window.WB || {};
       // indicateur individuel de déblocage n'a pas été enregistré.
       const guardianAllies = ['blizzard', 'guerrierg', 'colosse'];
       const chapter2 = ['blizzard', 'guerrierg', 'colosse', 'souverain'];
-      const chapter2Done = !!(r && ((r.done && r.done['2.z6']) || r.godChoice));
+      const chapter2Done = !!(r && r.done && r.done['2.z6']);
       if (guardianAllies.includes(id) && chapter2Done) {
         let repaired = false;
         for (const ally of guardianAllies) if (!r.unlocked[ally]) { r.unlocked[ally] = 1; repaired = true; }
