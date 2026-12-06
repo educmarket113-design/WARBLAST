@@ -385,11 +385,13 @@
   // Tous les personnages du royaume sont visibles dès que le chapitre est accessible ; les cartes verrouillées restent consultables.
   screens.special = function (time) {
     const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf(), road = WB.roadSave();
+    const visibleSpecials = WB.SPECIALS.filter(d => !WB.roadLevelOpen || WB.roadLevelOpen(d.level || 1));
+    const level2Visible = !WB.roadLevelOpen || WB.roadLevelOpen(2);
     bg(time); topBar('Particuliers', 'menu');
     text('Personnages spéciaux', X0 + 16, 70, 18, '#fff', 'left', 3);
     text('Les personnages des royaumes apparaissent ici, même lorsqu’ils sont encore verrouillés.', X0 + 16, 91, 11.5, '#cfe0ff', 'left', 2.5);
     const cols = 4, cardW = 202, cardH = 112, gapX = 8, gapY = 8;
-    WB.SPECIALS.forEach(function (d, i) {
+    visibleSpecials.forEach(function (d, i) {
       const col = i % cols, row = (i / cols) | 0, x = X0 + 12 + col * (cardW + gapX), y = 108 + row * (cardH + gapY);
       const have = WB.specialOwned(d.id) && !d.later, on = sp.special === d.id;
       button(x, y, cardW, cardH, {
@@ -414,7 +416,8 @@
         }
       });
     });
-    const compY = 358;
+    const compY = visibleSpecials.length > 4 ? 358 : 252;
+    if (level2Visible) {
     text('Accompagnateurs du niveau 2 : Royaume des Glaces', X0 + 16, compY, 15, '#fff', 'left', 3);
     text('Termine le chapitre 2 pour les recruter, puis choisis celui qui t’accompagnera dans le Road Game.', X0 + 16, compY + 17, 9.8, '#cfe0ff', 'left', 2);
     const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]) : [];
@@ -442,6 +445,7 @@
         }
       });
     });
+    }
     text('Les Particuliers restent séparés des 10 personnages principaux.', W / 2, 526, 9.5, '#cfe0ff', 'center', 2);
     drawToast();
   };
