@@ -1,6 +1,6 @@
 'use strict';
 // Road Game niveau 2 : COMPAGNONS (un seul à la fois). Le Commandant masqué (lance), le Gardien du savoir (cristaux à distance),
-// la Représentante des survivants (soin). Un compagnon mis K.-O. se réanime en maintenant l'action 2 s à côté de lui (le joueur est immobilisé).
+// la Représentante des survivants (soin). Un compagnon K.-O. se réanime en restant près de lui sur mobile ou en maintenant E sur PC pendant 2 s.
 window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, H = WB.ROAD_H, FP = WB.FOE, AIt = WB.ROAD_AI, BD = WB.ROAD_BODY, D = WB.ROAD_DRAW;
