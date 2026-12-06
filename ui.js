@@ -429,7 +429,7 @@
         fn: function () {
           if (!have) { WB.snd.play('hit'); U.showToast('Accompagnateur verrouillé : termine le niveau 2.', '#ffb0b0'); return; }
           road.companion = on ? null : d.id; U.commit(); WB.snd.play('click');
-          U.showToast(on ? 'Aucun accompagnateur sélectionné' : d.name + ' te accompagnera dans le Road Game.', '#9dffb0');
+          U.showToast(on ? 'Aucun accompagnateur sélectionné' : d.name + ' t’accompagnera dans le Road Game.', '#9dffb0');
         },
         draw: function (cx, cy) {
           const body = WB.ROAD_BODY && WB.ROAD_BODY[d.id];
