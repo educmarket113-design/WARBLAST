@@ -418,6 +418,34 @@ window.WB = window.WB || {};
     if (R.executeBeam) { R.executeBeam.t += dt; if (R.executeBeam.t > R.executeBeam.life) R.executeBeam = null; }
   };
 
+  // Rendu d'identification des trois gardiens alliés : leur présence reste lisible au milieu du combat.
+  const drawRoadFoeBase = WB.roadDrawFoe;
+  WB.roadDrawFoe = function (ctx, f, G, time) {
+    if (drawRoadFoeBase) drawRoadFoeBase(ctx, f, G, time);
+    const r = f && f.road;
+    if (!r || !r.guardianAlly || !f.alive) return;
+    const info = {
+      blizzard: { label: 'GARDIEN DU BLIZZARD', color: '#8fe8ff' },
+      givre: { label: 'GARDIEN DU GIVRE', color: '#c5efff' },
+      froid: { label: 'GARDIEN DU FROID ABSOLU', color: '#e8f8ff' }
+    }[r.guardianRole] || { label: 'GARDIEN ALLIÉ', color: '#c5efff' };
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = info.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y + 20, 42, 13, 0, 0, PI2);
+    ctx.stroke();
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(4,12,28,.9)';
+    ctx.strokeText(info.label, f.x, f.y - 78);
+    ctx.fillStyle = info.color;
+    ctx.fillText(info.label, f.x, f.y - 78);
+    ctx.restore();
+  };
+
   // Les trois gardiens deviennent de vrais combattants alliés pendant le duel du Commandant.
   // Leurs attaques ici sont des comportements de combat provisoires : leurs pouvoirs définitifs seront réglés séparément.
   function guardianAllyAI(f, dt) {
