@@ -9,10 +9,10 @@ window.WB = window.WB || {};
 
   // Le niveau 3 s'ouvre après la porte du quartier libéré.
   WB.ROAD_LEVELS[2] = {
-    n: 3, name: 'Le Royaume englouti', boss: 'Les Créatures des Abysses',
-    bossId: 'eau', mini: 'Les gardiens de la marée', ready: true, last: 'a1', theme: 'Eau',
+    n: 3, name: 'Le Royaume englouti',
+    ready: true, last: 'a2', theme: 'Eau',
     story: 'Sous la ville gelée s’étend un royaume marin. Des créatures abyssales entretiennent le sceau qui emprisonne encore le quartier inférieur. Le Cœur de feu peut rompre cette prison.',
-    acts: [{ id: 'a1', name: 'Acte 1', sub: 'Le Sanctuaire des Profondeurs', map: 'abysses' }]
+    acts: [{ id: 'a1', name: 'Acte 1', sub: 'Le Sanctuaire des Profondeurs', map: 'abysses' }, { id: 'a2', name: 'Acte 2', sub: 'Contenu en préparation', playable: false }]
   };
   WB.ROAD_MAP_THEME.abysses = 'water';
 
