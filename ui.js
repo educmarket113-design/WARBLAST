@@ -392,7 +392,9 @@
     // Un seul catalogue Particuliers : les gardiens, mini-boss, boss et accompagnateurs.
     // Les accompagnateurs gardent leur fonction Road Game et ne deviennent pas des personnages principaux.
     const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]) : [];
-    const entries = WB.SPECIALS.map(d => ({ kind: 'special', data: d }))
+    const encounterOrder = { gardien: 0, seigneur: 1, blizzard: 0, guerrierg: 1, colosse: 2, souverain: 3, zero: 4 };
+    const orderedSpecials = WB.SPECIALS.slice().sort((a, b) => (a.level || 99) - (b.level || 99) || (encounterOrder[a.id] == null ? 99 : encounterOrder[a.id]) - (encounterOrder[b.id] == null ? 99 : encounterOrder[b.id]));
+    const entries = orderedSpecials.map(d => ({ kind: 'special', data: d }))
       .concat(companions.map(d => ({ kind: 'companion', data: d })));
     const cols = 4, cardW = 202, cardH = 112, gapX = 8, gapY = 8;
     entries.forEach(function (entry, i) {
@@ -438,7 +440,7 @@
             ctx.restore();
             const tx = x + 66, nameSize = d.name.length > 24 ? 8 : d.name.length > 18 ? 8.6 : 9.5;
             text(d.name, tx, cy - 43, nameSize, '#fff', 'left', 2);
-            text(WB.TIER_NAME[d.tier] || 'Personnage spécial', tx, cy - 29, 8.1, '#ffd24a', 'left', 1.8);
+            text('NIVEAU ' + (d.level || '?') + ' · ' + (WB.TIER_NAME[d.tier] || 'Particulier'), tx, cy - 29, 7.7, '#ffd24a', 'left', 1.8);
             const caps = WB.specCapNames(d) || [];
             caps.slice(0, 4).forEach(function (nm, k) { text(nm, tx, cy - 15 + k * 10, 7.8, '#dce8ff', 'left', 1.6); });
             text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 48, 8.6, have ? '#9dffb0' : '#ff9a9a', 'left', 1.8);
