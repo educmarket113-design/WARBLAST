@@ -67,7 +67,9 @@ window.WB = window.WB || {};
     }
     if (R.st === 'idle' && tg) {
       R.ultT -= dt;
-      if (R.ultT <= 0 && ((R.helpers || []).some(h => h && h.alive) || party().some(p => ['blizzard','guerrierg','colosse'].includes(p.special)))) {
+      const activeHelpers = (G.road.helpers || []).filter(h => h && h.alive && h.road && h.road.guardianAlly);
+      const activeGuardianPlayers = H.players(G).filter(p => ['blizzard', 'guerrierg', 'colosse'].includes(p.special || (p.road && p.road.cls)));
+      if (R.ultT <= 0 && (activeHelpers.length > 0 || activeGuardianPlayers.length > 0)) {
         setSt(f, 'ult', 0); R.ut = 0; R.ulted = false; stop(f); G.road.ents.push({ type: 'flashRing', x: f.x, y: f.y, t: 0, life: 1.8, r: 330 });
         WB.roadKit.banner(G.road, 'ATTAQUE DÉVASTATRICE', 'Les gardiens vont l\'arrêter : frappe-le'); snd('el_hcharge', 0.8); return;
       }
