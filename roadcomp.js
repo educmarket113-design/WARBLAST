@@ -129,7 +129,6 @@ window.WB = window.WB || {};
               const a = base + (shard - 1) * 0.11, speed = 660;
               G.road.ents.push({ type: 'cbolt', crystal: true, x: f.x + Math.cos(a) * 22, y: f.y + Math.sin(a) * 22, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: 0, delay: burst * 0.16 + shard * 0.025, life: 1.18, dmg: 8, owner: f, trail: [] });
             }
-            G.road.ents.push({ type: 'crystalPulse', x: f.x + Math.cos(base) * 25, y: f.y + Math.sin(base) * 25, t: burst * 0.16, life: 0.28 });
           }
           G.fx('burst', f.x + Math.cos(base) * 24, f.y + Math.sin(base) * 24, { col: '#b8edff', n: 18, life: 0.42 }); H.snd('el_zap', 0.48);
         }
