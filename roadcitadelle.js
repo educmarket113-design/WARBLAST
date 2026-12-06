@@ -580,6 +580,7 @@ window.WB = window.WB || {};
         h.road.guardianAlly = true; h.road.guardianRole = a.role; h.road.st = 'idle'; h.road.cd = {};
         h.road.spawnT = 0; h.st.invuln = 0;
         h.special = a.cls; h.specialElement = 'ice'; h.specialWeakness = 'fire'; h.specialAuraRange = 900;
+        const guardianDef = WB.specialDef && WB.specialDef(a.cls); h.dmgMul = guardianDef ? guardianDef.dmgMul * (WB.specLevelDmg ? WB.specLevelDmg(h.level) : 1) : 1;
         const powers = GUARDIAN_ABILITIES[a.role];
         if (powers && WB.exInit) WB.exInit(h, powers);
         return h;
