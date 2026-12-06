@@ -207,7 +207,7 @@
     const D = WB.SHEETS[dd.sprite], f = figSize(dd.sprite), unit = WB.PX * (D.adj || 1); let s = baseH * (SPEC_FIT_H[dd.tier] || 1) / (f.h * unit);
     if (f.w * unit * s > maxW) s = maxW / (f.w * unit); return s;
   }
-  function specOf() { const s = U.save; return Object.assign({}, s.spec); }
+  function specOf() { const s = U.save, sp = Object.assign({}, s.spec); if (sp.special && WB.specialOwned && !WB.specialOwned(sp.special)) { s.spec.special = null; sp.special = null; U.commit(); } return sp; }
   function charLv() { return U.save.level || 1; } // niveau du profil, identique pour tous les personnages
 
   function topBar(title, back) {
@@ -456,9 +456,8 @@
   function availableArenas() {
     const list = WB.ARENAS.slice();
     const road = U.save && U.save.road;
-    if (road && road.arenas && road.arenas.storm_hall && !list.some(a => a.id === 'storm_hall')) {
-      list.push({ id: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre', col: '#6686d8' });
-    }
+    if (road && road.arenas && road.arenas.storm_hall && !list.some(a => a.id === 'storm_hall')) list.push({ id: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre', col: '#6686d8' });
+    if (road && road.arenas && road.arenas.frozen_sanctum && !list.some(a => a.id === 'frozen_sanctum')) list.push({ id: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces', col: '#8fd2ff' });
     return list;
   }
   function arenaPreview(id) {
