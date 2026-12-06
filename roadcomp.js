@@ -22,16 +22,14 @@ window.WB = window.WB || {};
     foot(ctx, -9, 20 + (sw > 0 ? -2 : 0), 8, 5.5, fill, outline, '#fff'); foot(ctx, 9, 20 + (sw > 0 ? 0 : -2), 8, 5.5, fill, outline, '#fff');
     ball(ctx, 21, 20, fill, shade, outline, 2.6);
   }
-  BD.c_cmd = function (ctx, o) {   // chevalier masqué : grande cape, masque blanc fendu, lance de glace
+  BD.c_cmd = function (ctx, o) {   // Guerrier : grande cape, masque blanc fendu, poignard de glace
     const d = o.dir, t = o.t, sw = o.moving ? Math.sin(o.walk * 0.9) : 0, a = o.act > 0 ? 1 : 0;
     ctx.save(); ctx.fillStyle = '#243a78'; ctx.strokeStyle = '#0b1230'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-14, -6); ctx.quadraticCurveTo(-d * 36 - 6, 8 + Math.sin(t * 5) * 3, -d * 34 + 4, 30); ctx.lineTo(-d * 6, 24); ctx.lineTo(12, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     body(ctx, o, '#5d7fd6', '#2c4796', '#0b1230');
     ctx.fillStyle = '#f2f6ff'; ctx.strokeStyle = '#0b1230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(d * 2, -4, 13, 11, 0, 0, PI2); ctx.fill(); ctx.stroke();   // masque
     ctx.fillStyle = '#0b1230'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 2 + s * 8, -8); ctx.lineTo(d * 2 + s * 2, -4); ctx.lineTo(d * 2 + s * 8, -3); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle = '#8fa6e8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(d * 2, -15); ctx.lineTo(d * 2, 4); ctx.stroke();
-    ctx.save(); ctx.translate(d * (20 + a * 12), 2); ctx.strokeStyle = '#8fb3d4'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-d * 24, 0); ctx.lineTo(d * 36, 0); ctx.stroke();
-    ctx.fillStyle = '#eafaff'; ctx.strokeStyle = '#5f9cc4'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(d * 34, -6); ctx.lineTo(d * 56, 0); ctx.lineTo(d * 34, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    mitt(ctx, 0, 0, 7, '#dfe9ff', '#0b1230', d, '#fff'); ctx.restore(); mitt(ctx, -d * 22, 6 + sw, 7, '#dfe9ff', '#0b1230', -d, '#fff');
+    ctx.save(); ctx.translate(d * (18 + a * 6), 3); ctx.rotate(d * -0.18); ctx.fillStyle = '#eafaff'; ctx.strokeStyle = '#5f9cc4'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(d * 25, 0); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#8fb3d4'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(-d * 8, -7); ctx.lineTo(-d * 8, 7); ctx.stroke(); ctx.restore(); mitt(ctx, d * 16, 4, 7, '#dfe9ff', '#0b1230', d, '#fff'); mitt(ctx, -d * 22, 6 + sw, 7, '#dfe9ff', '#0b1230', -d, '#fff');
   };
   BD.c_sage = function (ctx, o) {   // petit mage : couronne de glace, runes, cristal qui flotte
     const d = o.dir, t = o.t, a = o.act > 0 ? 1 : 0;
