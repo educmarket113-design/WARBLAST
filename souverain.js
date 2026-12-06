@@ -19,7 +19,7 @@ window.WB = window.WB || {};
   WB.exRegister('epee0', { name: 'Épée du zéro absolu', col: '#9be8ff', rech: 7, tier: 'mini', dmg: SW.thrustDmg * SW.count + SW.slashDmg }, function (f, aim, c) {
     const a = Math.atan2(aim.y, aim.x);
     H.add({ k: 'epee0', owner: f, ab: 'epee0', keep: true, x: f.x, y: f.y, ang: a, life: SW_END + 1.45, mul: c.mul, nextPoke: 0, pokeFlash: 0, pokeT: -1, hitFinal: {}, trail: [] });
-    WB.gPose(f, [[SF.sword, 0.8], [SF.sword + 1, 1.35], [SF.sword + 2, 1.25]]);
+    WB.gPose(f, [[SF.sword, 0.8], [SF.sword + 1, 1.35], [SF.sword + 2, 1.8]]);
     f.excl.busy = SW_END + 0.28;
     snd('gl_summon', 0.8);
   });
