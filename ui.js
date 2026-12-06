@@ -238,10 +238,10 @@
     // boutons gauche
     const bx = Math.max(16, W / 2 - 430);
     button(bx, 80, 230, 76, { label: 'JOUER', sub: 'World Game', style: 'green', size: 32, fn: function () { U.playType = 'world'; U.go('play'); } });
-    button(bx, 152, 230, 58, { label: 'ENTRE AMIS', style: 'blue', size: 24, fn: function () { U.playType = 'friends'; if (!U.friend.code) U.friend.code = 'WB-' + Math.random().toString(36).slice(2, 6).toUpperCase(); U.go('play'); } });
-    button(bx, 224, 230, 58, { label: 'PERSONNAGES PRINCIPAUX', style: 'gold', size: 17, fn: function () { charTab = 'color'; U.go('char'); } });
-    button(bx, 296, 230, 58, { label: 'PARTICULIERS', style: 'blue', size: 21, fn: function () { U.go('special'); } });
-    button(bx, 368, 230, 58, { label: 'ROAD GAME', sub: 'Campagne', style: 'red', size: 22, fn: function () { U.go('road'); } });
+    button(bx, 166, 230, 58, { label: 'ENTRE AMIS', style: 'blue', size: 24, fn: function () { U.playType = 'friends'; if (!U.friend.code) U.friend.code = 'WB-' + Math.random().toString(36).slice(2, 6).toUpperCase(); U.go('play'); } });
+    button(bx, 234, 230, 58, { label: 'PERSONNAGES PRINCIPAUX', style: 'gold', size: 17, fn: function () { charTab = 'color'; U.go('char'); } });
+    button(bx, 302, 230, 58, { label: 'PARTICULIERS', style: 'blue', size: 21, fn: function () { U.go('special'); } });
+    button(bx, 370, 230, 58, { label: 'ROAD GAME', sub: 'Campagne', style: 'red', size: 22, fn: function () { U.go('road'); } });
     // boutons droite
     const rx = Math.min(W - 16 - 230, W / 2 + 200);
     button(rx, 80, 230, 58, { label: 'RÉGLAGES', style: 'gray', size: 22, fn: function () { U.go('settings'); } });
