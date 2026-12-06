@@ -6,13 +6,14 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2;
   WB.SPECIALS = [
+    // Les trois gardiens alliés du chapitre 2 sont regroupés sur la première page.
     // Statistiques exprimées sur une base de conception : 1 point de PV = 3 PV en jeu.
     // Les valeurs sont individuelles et progressent du niveau 1 au niveau 10.
+    { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Blizzard', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 280, resistance: 0.29, dmgMul: 2.35, size: 1.5, sprite: 'maitre', auraRange: 460 },
+    { id: 'guerrierg', name: 'Le Gardien du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Givre', excl: ['cryo', 'prison_glacier', 'miroirs_givre'], caps: [], hpBase: 275, resistance: 0.27, dmgMul: 2.30, size: 1.5, sprite: 'guerrier', auraRange: 440 },
+    { id: 'colosse', name: 'Le Gardien du Froid Absolu', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Froid Absolu', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 280, resistance: 0.28, dmgMul: 2.35, size: 1.5, sprite: 'colosse', auraRange: 440 },
     { id: 'gardien', name: 'Le Destructeur de Foudre', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 310, resistance: 0.32, dmgMul: 2.25, size: 1.75, auraRange: 420, sprite: 'gardien1', preview: true },
     { id: 'seigneur', name: "Le Souverain de l'Orage", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 450, resistance: 0.42, dmgMul: 2.8, size: 2.5, auraRange: 520, sprite: 'seigneur1', preview: true },
-    { id: 'colosse', name: 'Le Gardien du Froid Absolu', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Froid Absolu', excl: ['armure', 'eruption', 'avalanche'], caps: [], hpBase: 280, resistance: 0.28, dmgMul: 2.35, size: 1.5, sprite: 'colosse', auraRange: 440 },
-    { id: 'guerrierg', name: 'Le Gardien du Givre', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Givre', excl: ['cryo', 'prison_glacier', 'miroirs_givre'], caps: [], hpBase: 275, resistance: 0.27, dmgMul: 2.30, size: 1.5, sprite: 'guerrier', auraRange: 440 },
-    { id: 'blizzard', name: 'Le Gardien du Blizzard', tier: 'guardian', element: 'ice', weakness: 'fire', level: 2, hint: 'Terminer le niveau 2 pour débloquer le Gardien du Blizzard', excl: ['orbes_p', 'prison_c', 'tempete'], caps: [], hpBase: 280, resistance: 0.29, dmgMul: 2.35, size: 1.5, sprite: 'maitre', auraRange: 460 },
     { id: 'souverain', name: 'Le Souverain des Profondeurs Gelées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 6 : vaincre le Commandant des armées glacées', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 330, resistance: 0.34, dmgMul: 2.5, size: 1.75, sprite: 'souverain', auraRange: 480 },
     { id: 'zero', name: 'Le Maître Absolu du Royaume des Glaces', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Accepter le pouvoir du Dieu du Zéro après l’épreuve finale du chapitre 2', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 480, resistance: 0.44, dmgMul: 3.0, size: 2.5, sprite: 'boss', auraRange: 560 }
   ];
@@ -28,9 +29,19 @@ window.WB = window.WB || {};
     try {
       const r = WB.roadSave(), d = WB.SPECIALS.find(x => x.id === id);
       if (!d) return false;
-      // Les trois gardiens et le Commandant ne sont sélectionnables qu'après la fin du chapitre 2.
+      // Les trois gardiens alliés sont acquis à la fin du chapitre 2.
+      // Répare aussi les anciennes sauvegardes où le chapitre est terminé mais où un
+      // indicateur individuel de déblocage n'a pas été enregistré.
+      const guardianAllies = ['blizzard', 'guerrierg', 'colosse'];
       const chapter2 = ['blizzard', 'guerrierg', 'colosse', 'souverain'];
-      if (chapter2.includes(id)) return !!(r && (r.done && r.done['2.z6'] || r.godChoice) && r.unlocked && r.unlocked[id]);
+      const chapter2Done = !!(r && ((r.done && r.done['2.z6']) || r.godChoice));
+      if (guardianAllies.includes(id) && chapter2Done) {
+        let repaired = false;
+        for (const ally of guardianAllies) if (!r.unlocked[ally]) { r.unlocked[ally] = 1; repaired = true; }
+        if (repaired && WB.ui && WB.ui.commit) WB.ui.commit();
+        return true;
+      }
+      if (chapter2.includes(id)) return !!(chapter2Done && r.unlocked && r.unlocked[id]);
       // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
       if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero);
       return !!d.preview || !!(r && r.unlocked && r.unlocked[id]);
