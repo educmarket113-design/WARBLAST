@@ -416,7 +416,7 @@ window.WB = window.WB || {};
     if (R.glow > 0 || (cls === 'gardien' && (R.st === 'cwind' || R.st === 'charge'))) { const a = cls === 'gardien' ? (R.st === 'charge' ? 1 : R.anim) : R.glow; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(70,160,255,' + 0.25 * a + ')'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 22 * sc, 60 * sc * (1 + a * 0.3), 22 * sc, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     ctx.translate(f.x + (f.hurtT > 0.4 ? Math.sin(time * 60) * 2 : 0), py - 6 * sc * (cls === 'seigneur' ? 0 : 0)); ctx.scale(sc * (1 + (1 - sp) * 0.3), sc * (sp * 0.4 + 0.6)); ctx.globalAlpha = alpha;
     if (f.res && f.res.absorb > 0.02) { const ab = f.res.absorb; ctx.rotate(ab * Math.sin(time * 9) * 0.6); ctx.scale(1 - ab * 0.5, 1 - ab * 0.5); ctx.globalAlpha = alpha * (1 - ab * 0.35); }
-    const o = { hpr: f.hp / f.maxhp, elite: !!f.road.elite, dir: dir, walk: f.walk, anim: R.anim || 0, act: R.hitT || 0, hurt: f.hurtT > 0.38, flash: f.flash > 0, t: time + f.id, spark: R.spark || 0, st: R.st, glow: R.glow || 0, moving: f.moving, stunned: R.st === 'stun', charging: R.st === 'charge', cwind: R.st === 'cwind', swing: R.st === 'swing' };
+    const o = { R: R, hpr: f.hp / f.maxhp, elite: !!f.road.elite, dir: dir, walk: f.walk, anim: R.anim || 0, act: R.hitT || 0, hurt: f.hurtT > 0.38, flash: f.flash > 0, t: time + f.id, spark: R.spark || 0, st: R.st, glow: R.glow || 0, moving: f.moving, stunned: R.st === 'stun', charging: R.st === 'charge', cwind: R.st === 'cwind', swing: R.st === 'swing' };
     if (cls === 'seigneur' && R.st === 'a1') o.anim = R.anim;
     if (R.st === 'wind' && cls !== 'archer' && cls !== 'brute' && cls !== 'mage') o.anim = 1 - (R.wt || 0) / (FPw(cls) || 1);
     BODY[cls](ctx, o); if (ICE && !boss && cls !== 'crate' && cls !== 'gen') frost(ctx, cls, o);
@@ -434,7 +434,7 @@ window.WB = window.WB || {};
   function drawCorpse(ctx, c) {
     const u = c.t / c.life, big = WB.isBoss(c.cls), sc = (c.scale || 1) * (big ? 0.62 : 1);
     ctx.save(); ctx.translate(c.x, c.y - u * 14); ctx.scale(sc, sc * (1 - u * 0.25)); ctx.globalAlpha = 1 - u;
-    BODY[c.cls](ctx, { dir: c.face.x >= 0 ? 1 : -1, walk: 0, anim: 0, act: 0, t: c.t * 6, spark: 0, st: 'idle', glow: 0, dead: big ? 1 : 0 });
+    BODY[c.cls](ctx, { dir: c.face.x >= 0 ? 1 : -1, walk: 0, anim: 0, act: 0, t: c.t * 6, spark: 0, st: 'idle', glow: 0, dead: big ? 1 : 0, corpse: u });
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - u) * 0.6; glow(ctx, 0, -10, 40 + u * 30, GB, 0.6); ctx.restore();
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 8; i++) { const a = i * 0.8 + c.t * 2, r = u * 50; ctx.fillStyle = 'rgba(160,220,255,' + (1 - u) + ')'; ctx.fillRect(c.x + Math.cos(a) * r - 1.5, c.y - u * 50 - Math.sin(a * 1.3) * r * 0.5, 3, 3); } ctx.restore();
   }

@@ -214,7 +214,7 @@ window.WB = window.WB || {};
           const save = WB.roadSave(); save.done['2.z6'] = 1; save.arenas = save.arenas || {}; save.arenas.frozen_sanctum = 1; save.recruited = save.recruited || {}; save.recruited.c_cmd = 1; save.recruited.c_sage = 1; save.recruited.c_heal = 1;
           const z = save.z6 || (save.z6 = {}); z.stage = 'refuge'; z.godBeaten = true;
           if (WB.ui && WB.ui.commit) WB.ui.commit();
-          WB.ui.roadLaunch({ map: 'abysses', act: 'a1', level: 3, party: R.party, carry: carry });
+          WB.ui.roadLaunch({ map: 'abysse', act: 'a1', level: 3, party: R.party, carry: carry });
         } else WB.ui.roadTransition(G);
       }
       return;

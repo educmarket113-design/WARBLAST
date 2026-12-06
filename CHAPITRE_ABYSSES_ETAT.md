@@ -26,3 +26,26 @@ PV, dégâts, vitesses, portées et cadences des 5 classes (voir FP dans roadaby
 
 ## Non testé
 Équilibrage réel (coups pour tuer), mobile tactile, coop, relance après quitter/revenir en cours de partie, carte du monde (affichage du nœud niveau 3), reprise après défaite sur la cité, musique.
+
+## Mise à jour : cahier des charges complet (2026-12-06)
+Le texte « Prompt de correction intégrale » donne la structure finale : 9 actes, 5 monstres ordinaires, aucun mini-boss, trident en 3 fragments, Roi des Abysses (5 capacités, pieuvre géante = invocation du Roi), premier combat à 90 % de dégâts en moins puis défaite scénarisée, forgeron du Royaume de Glace, combat final avec chute et récupération du trident.
+
+Monstres et actes : 2 Serpent des Profondeurs (tête), 3 Dévoreur, 4 Crabe Colosse (partie centrale), 5 Raie Fantôme, 6 Crocodile des Fosses (partie inférieure), 7 Sanctuaire du Roi, 8 Forgeron, 9 Combat final. Les actes 3 à 9 sont listés, non jouables.
+Aucune capacité des monstres ou du Roi n'existait dans le dépôt : toutes sont des NOUVELLES PROPOSITIONS, à valider.
+
+## Monstre 1 : Serpent des Profondeurs (fait, Acte 2)
+Références : deux images fournies (serpent rouge cuirassé à gueule ouverte, serpent bleu à crête et corps lové), fusionnées.
+Sprites : img/serpent_sheet.png, 33 images de 240 px, générées par script (pas par l'éditeur SpriteForge). Repos 4, déplacement 6, apparition 4, coup de tête 3, trois capacités à 3 images, dégâts 1, coup puissant 1, mort 5.
+Code : roadabyssserpent.js (IA, capacités, carte, mission, fragment). Patchs : roaddraw.js (`o.R`, `corpse`), roadfoe.js (durée du cadavre), roadui.js, road.js (carte de transition niveau 2 vers 3 corrigée sur `abysse`).
+
+| Capacité (proposition) | Mécanique | Réglages provisoires |
+|---|---|---|
+| Coup de tête (normale) | Cône devant lui, armement 0,55 s | portée 200, dégâts x1, recharge 1,6 s |
+| Morsure plongeante | Ligne signalée, fonce de 360 px, poison | armement 0,9 s, dégâts x1,7, poison 3 x 3 s, recharge 7 s |
+| Étreinte des anneaux | Cercle signalé, attire puis serre : dégâts, étourdissement, ralentissement | rayon 250, serrage 150, dégâts x1,5, recharge 9 s |
+| Surgissement des profondeurs | Plonge (intouchable), ombre qui suit, fige, jaillit en zone, reste vulnérable 1,4 s | rayon 170, dégâts x1,9, étourdissement 0,5 s, recharge 12 s |
+
+Autres valeurs provisoires : 900 PV de base (x1,6 en solo = 1440), vitesse 150, seuil de phase 2 à 50 % (recharges x0,7, vitesse x1,15), 2 cœurs à la mort, 10 gardes sur l'île (4 guerriers, 2 lanceurs, 2 éclaireurs, 1 cuirassé, 1 chasseur).
+Récompense : tête du trident, sauvegardée dans `roadSave().abyss.trident.head`.
+
+Non testé : équilibre réel (coups pour tuer), coop, tactile, performance mobile, rejouer l'acte après victoire sur appareil réel, effet sonore dédié par capacité.

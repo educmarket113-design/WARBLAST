@@ -191,7 +191,7 @@ window.WB = window.WB || {};
   };
   sc.roadlvl = function (time) {
     const W = U.VW, H = U.VH, L = WB.ROAD_LEVELS[(U.roadLevel || 1) - 1], d = WB.roadSave(); U.bg(time); U.topBar('Niveau ' + L.n + ' : ' + L.name, 'road');
-    P(16, 74, W - 32, 74, { r: 12 }); T(L.story, W / 2, 96, 14, '#cfe0ff', 'center', 3); T('Mini-boss : ' + L.mini + '    Boss : ' + L.boss, W / 2, 124, 14, '#ffe9a8', 'center', 3);
+    P(16, 74, W - 32, 74, { r: 12 }); T(L.story, W / 2, 96, 14, '#cfe0ff', 'center', 3); T((L.mini ? 'Mini-boss : ' + L.mini + '    ' : '') + 'Boss : ' + L.boss, W / 2, 124, 14, '#ffe9a8', 'center', 3);
     if (L.bossId && WB.BOSS_BY_ID && WB.BOSS_BY_ID[L.bossId]) { const bossArt=WB.BOSS_BY_ID[L.bossId]; T('Arme signature : ' + bossArt.weapon, W / 2, 144, 12, '#9fe7ff', 'center', 3); }
     T('Groupe', 90, 190, 16, '#fff', 'center', 4);
     for (let n = 1; n <= 4; n++) B(150 + (n - 1) * 70, 170, 62, 40, { style: party === n ? 'green' : 'dark', sel: party === n, label: n === 1 ? 'Solo' : String(n), size: 16, fn: function () { party = n; WB.snd.play('click'); } });

@@ -390,7 +390,7 @@ window.WB = window.WB || {};
     if (killer && killer !== t) { killer.kills++; if (G.levelAbility) G.levelAbility(killer, ab); if (killer === G.player) G.text(killer.x, killer.y - 60, boss ? 'ENNEMI VAINCU !' : 'Ennemi éliminé', '#ffd24a', 18); }
     R.stats.kills += (killer && killer.team === 0) ? 1 : 0; R.foes = R.foes.filter(x => x !== t);
     const i = G.F.indexOf(t); if (i >= 0) G.F.splice(i, 1);
-    R.corpses.push({ x: t.x, y: t.y, cls: cls, face: { x: t.face.x, y: t.face.y }, t: 0, life: boss ? 2.4 : 1.0, scale: t.scale, big: t.road.big || 1 });
+    R.corpses.push({ x: t.x, y: t.y, cls: cls, face: { x: t.face.x, y: t.face.y }, t: 0, life: boss ? 2.4 : (FP[cls] && FP[cls].corpse) || 1.0, scale: t.scale, big: t.road.big || 1 });
     G.fx('burst', t.x, t.y, { col: '#7fd0ff', n: boss ? 30 : 14, life: 0.7 }); G.fx('ring', t.x, t.y, { r: boss ? 120 : 50, col: '#bfe9ff', life: 0.5, w: 5 }); snd(boss ? 'boom' : 'el_vanish', boss ? 0.8 : 0.5);
     const coins = boss ? 12 : cls === 'brute' || cls === 'guard' ? 3 : 1; for (let k = 0; k < coins; k++) G.addPickup({ kind: 'coin', x: t.x + rnd(-26, 26), y: t.y + rnd(-26, 26), noPick: G.t + 0.4 });
     if (!t.road.oneHeart && Math.random() < (boss ? 1 : 0.18)) G.addPickup({ kind: 'heart', x: t.x + 14, y: t.y + 8, noPick: G.t + 0.5 });

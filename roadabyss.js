@@ -12,11 +12,18 @@ window.WB = window.WB || {};
 
   // ================= niveau et actes =================
   WB.ROAD_LEVELS[2] = {
-    n: 3, name: 'Le Royaume des Abysses', boss: 'Le Roi des Abysses', bossId: null, mini: 'Les cinq monstres colossaux', ready: true, theme: 'Abysses',
-    story: 'Sous le Royaume de Glace s\'étend un monde ancien : cités englouties, coraux géants et créatures réveillées. Il faut éliminer la menace à sa source avant de dégeler quoi que ce soit.',
+    n: 3, name: 'Le Royaume des Abysses', boss: 'Le Roi des Abysses', bossId: null, mini: null, ready: true, theme: 'Abysses',
+    story: 'Sous la glace s\'étend un monde englouti : cités noyées, monstres réveillés et un roi à vaincre.',
     acts: [
       { id: 'a1', name: 'Acte 1', sub: 'La Cité engloutie', map: 'abysse' },
-      { id: 'a2', name: 'Acte 2', sub: 'La carte centrale et les cinq territoires', playable: false }
+      { id: 'a2', name: 'Acte 2', sub: 'Territoire du Serpent des Profondeurs', map: 'abysse_serpent' },
+      { id: 'a3', name: 'Acte 3', sub: 'Territoire du Dévoreur', playable: false },
+      { id: 'a4', name: 'Acte 4', sub: 'Territoire du Crabe Colosse', playable: false },
+      { id: 'a5', name: 'Acte 5', sub: 'Territoire de la Raie Fantôme', playable: false },
+      { id: 'a6', name: 'Acte 6', sub: 'Territoire du Crocodile des Fosses', playable: false },
+      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', playable: false },
+      { id: 'a8', name: 'Acte 8', sub: 'Le Forgeron et la reconstruction', playable: false },
+      { id: 'a9', name: 'Acte 9', sub: 'Le combat final', playable: false }
     ]
   };
   WB.ROAD_MAP_THEME.abysse = 'abyss';
