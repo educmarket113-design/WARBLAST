@@ -16,12 +16,12 @@ window.WB = window.WB || {};
     story: 'Sous la glace s\'étend un monde englouti : cités noyées, monstres réveillés et un roi à vaincre.',
     acts: [
       { id: 'a1', name: 'Acte 1', sub: 'La Cité engloutie', map: 'abysse' },
-      { id: 'a2', name: 'Acte 2', sub: 'Territoire du Serpent des Profondeurs', map: 'abysse_serpent' },
-      { id: 'a3', name: 'Acte 3', sub: 'Territoire du Dévoreur', playable: false },
-      { id: 'a4', name: 'Acte 4', sub: 'Territoire du Crabe Colosse', playable: false },
-      { id: 'a5', name: 'Acte 5', sub: 'Territoire de la Raie Fantôme', playable: false },
-      { id: 'a6', name: 'Acte 6', sub: 'Territoire du Crocodile des Fosses', playable: false },
-      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', playable: false },
+      { id: 'a2', name: 'Acte 2', sub: 'Territoire du Serpent des Profondeurs', needs: ['a1'], map: 'abysse_serpent' },
+      { id: 'a3', name: 'Acte 3', sub: 'Territoire du Dévoreur', needs: ['a1'], playable: false },
+      { id: 'a4', name: 'Acte 4', sub: 'Territoire du Crabe Colosse', needs: ['a1'], playable: false },
+      { id: 'a5', name: 'Acte 5', sub: 'Territoire de la Raie Fantôme', needs: ['a1'], playable: false },
+      { id: 'a6', name: 'Acte 6', sub: 'Territoire du Crocodile des Fosses', needs: ['a1'], playable: false },
+      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', needs: ['a2', 'a4', 'a6'], playable: false },
       { id: 'a8', name: 'Acte 8', sub: 'Le Forgeron et la reconstruction', playable: false },
       { id: 'a9', name: 'Acte 9', sub: 'Le combat final', playable: false }
     ]

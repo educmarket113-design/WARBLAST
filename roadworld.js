@@ -9,7 +9,7 @@ window.WB = window.WB || {};
   WB.roadLevelOpen = n => { const L = WB.ROAD_LEVELS[n - 1]; if (!L || !L.ready) return false; return n === 1 || WB.roadLevelDone(n - 1); };
   WB.roadActOpen = function (n, id) {
     const L = WB.ROAD_LEVELS[n - 1], d = WB.roadSave(); if (!WB.roadLevelOpen(n) || !L.acts) return false;
-    const i = L.acts.findIndex(a => a.id === id); if (i < 0 || L.acts[i].playable === false) return false; return i === 0 || !!d.done[n + '.' + L.acts[i - 1].id];
+    const i = L.acts.findIndex(a => a.id === id); if (i < 0 || L.acts[i].playable === false) return false; const A = L.acts[i]; if (A.needs) return A.needs.every(k => !!d.done[n + '.' + k]); return i === 0 || !!d.done[n + '.' + L.acts[i - 1].id];
   };
   const REGION = {   // décor de chaque royaume
     1: { name: 'Royaume de la Foudre', c0: '#3b2a7a', c1: '#7b5be0', deco: 'storm' },

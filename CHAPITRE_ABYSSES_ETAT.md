@@ -49,3 +49,6 @@ Autres valeurs provisoires : 900 PV de base (x1,6 en solo = 1440), vitesse 150, 
 Récompense : tête du trident, sauvegardée dans `roadSave().abyss.trident.head`.
 
 Non testé : équilibre réel (coups pour tuer), coop, tactile, performance mobile, rejouer l'acte après victoire sur appareil réel, effet sonore dédié par capacité.
+
+## Ordre libre des actes (précision du propriétaire, 2026-12-06)
+Le joueur choisit librement quel monstre affronter en premier. Les actes 2 à 6 s'ouvrent tous dès que l'Acte 1 est terminé (`needs: ['a1']` dans roadabyss.js, lu par roadworld.js). L'Acte 7 exige les trois fragments : actes 2, 4 et 6 terminés. Les actes 3 et 5 (Dévoreur, Raie Fantôme) restent libres mais n'ouvrent pas le Roi ; à confirmer si leur victoire doit aussi être obligatoire avant l'Acte 7.
