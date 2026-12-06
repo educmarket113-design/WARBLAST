@@ -82,7 +82,7 @@ window.WB = window.WB || {};
         },
         upd(G, R, dt) { protT += dt; if (protT >= 25) { for (const n of npcs) { if (!n.alive) continue; const i = G.F.indexOf(n); if (i >= 0) G.F.splice(i, 1); R.allies = R.allies.filter(x => x !== n); G.fx('burst', n.x, n.y, { col: '#9dffb0', n: 16, life: 0.6 }); } for (const f of K.foesOf(G, 'prot')) { f.hp = 0; G.kill(f, null, null); } return true; } return false; } },
       { txt: 'Le Guerrier te rejoint', marks: () => leaders().filter(o => o.id === 'c_cmd'),
-        init() { rec().c_cmd = 1; const r = sv(); if (!r.companion) r.companion = 'c_cmd'; R.newUnlock.push('Compagnon : Le Guerrier'); K.banner(R, 'RECRUTÉ', 'Le Guerrier'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); say('Guerrier', 'Épreuve réussie. Mon poignard est à toi quand tu me choisis comme compagnon.', 5); },
+        init() { const fresh = !rec().c_cmd; rec().c_cmd = 1; const r = sv(); if (!r.companion) r.companion = 'c_cmd'; if (fresh) { R.newUnlock.push('Compagnon : Le Guerrier'); K.banner(R, 'RECRUTÉ', 'Le Guerrier'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); } say('Guerrier', 'Épreuve réussie. Mon poignard est à toi quand tu me choisis comme compagnon.', 5); },
         upd(G, R, dt) { const o = leaders().find(x => x.id === 'c_cmd'); return holdObj(o, 'rc', 0.8, dt, 110); } },
       { txt: 'Explore les archives d\'Iskarya', marks: () => R.objs.filter(o => o.type === 'archive' && !o.done), sub: () => 'Archives d’Iskarya : ' + found + '/3',
         init() { say('Gardien du savoir', 'Les trois archives sont dispersées dans Iskarya. L’une est cachée dans un passage secret, vers l’atelier.', 5); },
@@ -96,7 +96,7 @@ window.WB = window.WB || {};
         upd(G, R, dt) {
           if (!K.hold(G, R, 'inf', P.infirm, 170, 0.9, dt)) return false;
           const r = sv(), n = r.survivors || 0;
-          if (n >= 3) { rec().c_heal = 1; R.newUnlock.push('Compagnon : La Princesse des survivants'); K.banner(R, 'RECRUTÉE', 'La Princesse des survivants'); G.sfx('levelup', 0.9); say('Princesse', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
+          if (n >= 3) { const fresh = !rec().c_heal; rec().c_heal = 1; if (fresh) { R.newUnlock.push('Compagnon : La Princesse'); K.banner(R, 'RECRUTÉE', 'La Princesse'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); } say('Princesse', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
           else say('Princesse', 'Il me faut au moins trois survivants sauvés. Retourne aux Marches du Givre.', 5);
           if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
         } },
