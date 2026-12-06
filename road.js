@@ -198,7 +198,7 @@ window.WB = window.WB || {};
     // coffres secrets
     for (const o of R.objs) if (o.type === 'chest' && !o.open && nearPt(G, o, 55)) { o.open = true; R.stats.secrets++; G.sfx('chest'); G.fx('burst', o.x, o.y, { col: '#ffd24a', n: 22, life: 0.7 }); for (let i = 0; i < 6; i++) G.addPickup({ kind: 'coin', x: o.x + rnd(-30, 30), y: o.y + rnd(-30, 30), noPick: G.t + 0.3 }); G.addPickup({ kind: 'heart', x: o.x, y: o.y + 26, noPick: G.t + 0.4 }); banner(R, 'SECRET TROUVÉ', R.stats.secrets + ' secret(s)'); }
     // réanimation
-    const down = G.F.filter(f => f.team === 0 && !f.alive && (f.kind === 'player' || f.kind === 'bot')), up = party(G);
+    const down = G.F.filter(f => f.team === 0 && !f.alive && (f.kind === 'player' || f.kind === 'bot')), up = party(G).concat(R.comp && R.comp.alive && !R.comp.road.ko ? [R.comp] : []);
     for (const d of down) { const h = up.filter(p => dist(p, d) < 90).length; R.rev[d.id] = h ? Math.min(1, (R.rev[d.id] || 0) + dt / 2.6) : Math.max(0, (R.rev[d.id] || 0) - dt * 0.5); R.rings.push({ x: d.x, y: d.y, r: 56, p: R.rev[d.id], rev: true });
       if (R.rev[d.id] >= 1) { R.rev[d.id] = 0; d.alive = true; d.hp = d.maxhp * 0.5; d.st = { invuln: 2.5 }; d.dots = []; d.respawnT = 0; d.vx = d.vy = d.kx = d.ky = 0; G.fx('ring', d.x, d.y, { r: 90, col: '#7dff9a', life: 0.6, w: 6 }); G.fx('burst', d.x, d.y, { col: '#7dff9a', n: 18, life: 0.7 }); G.sfx('heal'); G.text(d.x, d.y - 40, 'Relevé !', '#7dff9a', 18); } }
     if (!R.done && !R.trans && !up.length) { R.fail = R.fail || 'Tout le groupe est à terre.'; R.win = false; R.done = true; G.finish(); return; }
