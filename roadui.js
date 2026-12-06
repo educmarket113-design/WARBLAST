@@ -216,8 +216,8 @@ window.WB = window.WB || {};
     const cards = [];
     if (roadCollTab === 'personnages') {
       unlockedSpecials.forEach(x => cards.push({ title: x.name, subtitle: WB.TIER_NAME[x.tier] || 'Particulier', detail: x.hint || 'Personnage obtenu dans le Road Game', status: 'DÉBLOQUÉ' }));
-      if (d.done['1.a3'] && !WB.specialOwned('seigneur') && (d.freeUsed || (d.freeBossChoice && d.freeBossChoice !== 'seigneur'))) cards.push({ title: 'Le Souverain de l’Orage', subtitle: 'Boss suprême du niveau 1', detail: 'Non choisi comme boss gratuit. Déblocage payant disponible.', status: 'À ACHETER', buy: true });
-      else if (d.pending === 'seigneur' && !WB.specialOwned('seigneur')) cards.push({ title: 'Le Souverain de l’Orage', subtitle: 'Boss suprême du niveau 1', detail: 'Victoire acquise. Le choix gratuit est disponible, mais le boss reste verrouillé tant que tu ne l’acceptes pas.', status: 'CHOIX EN ATTENTE', pending: true });
+      if (d.done['1.a3'] && !WB.specialOwned('seigneur') && (d.freeUsed || (d.freeBossChoice && d.freeBossChoice !== 'seigneur'))) cards.push({ title: 'Le Seigneur de la Foudre', subtitle: 'Boss suprême du niveau 1', detail: 'Non choisi comme boss gratuit. Déblocage payant disponible.', status: 'À ACHETER', buy: true });
+      else if (d.pending === 'seigneur' && !WB.specialOwned('seigneur')) cards.push({ title: 'Le Seigneur de la Foudre', subtitle: 'Boss suprême du niveau 1', detail: 'Victoire acquise. Le choix gratuit est disponible, mais le boss reste verrouillé tant que tu ne l’acceptes pas.', status: 'CHOIX EN ATTENTE', pending: true });
     } else if (roadCollTab === 'accompagnateurs') {
       companions.forEach(x => cards.push({ title: x.name, subtitle: 'Accompagnateur du Road Game', detail: x.role || 'Allié recruté dans le royaume', status: 'RECRUTÉ' }));
     } else if (roadCollTab === 'arenes') {
@@ -234,7 +234,7 @@ window.WB = window.WB || {};
       const col = i % cols, row = (i / cols) | 0, x = x0 + col * (cw + gx), y = 150 + row * (ch + gy);
       P(x, y, cw, ch, { r: 12, stroke: q.pending ? '#e7b94a' : 'rgba(125,180,255,.35)' });
       T(q.title, x + 12, y + 22, q.title.length > 28 ? 11 : 13, '#fff', 'left', 3); T(q.subtitle, x + 12, y + 43, 10, '#ffd24a', 'left', 2); T(q.detail, x + 12, y + 61, 9, '#cfe0ff', 'left', 2); T(q.status, x + cw - 12, y + 88, 9, q.pending || q.buy ? '#ffd24a' : '#9dffb0', 'right', 2);
-      if (q.buy) B(x + cw - 116, y + 66, 104, 28, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'gold', size: 10, off: U.save.coins < WB.ROAD_PRICE.seigneur, fn: function () { if (U.save.coins < WB.ROAD_PRICE.seigneur) { U.showToast('Pièces insuffisantes', '#ffb0b0'); return; } d.purchasedBosses = d.purchasedBosses || {}; d.purchasedBosses.seigneur = 1; d.unlocked.seigneur = 1; U.save.coins -= WB.ROAD_PRICE.seigneur; U.commit(); WB.snd.play('coin'); U.showToast('Le Souverain de l’Orage est débloqué définitivement.', '#9dffb0'); } });
+      if (q.buy) B(x + cw - 116, y + 66, 104, 28, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'gold', size: 10, off: U.save.coins < WB.ROAD_PRICE.seigneur, fn: function () { if (U.save.coins < WB.ROAD_PRICE.seigneur) { U.showToast('Pièces insuffisantes', '#ffb0b0'); return; } d.purchasedBosses = d.purchasedBosses || {}; d.purchasedBosses.seigneur = 1; d.unlocked.seigneur = 1; U.save.coins -= WB.ROAD_PRICE.seigneur; U.commit(); WB.snd.play('coin'); U.showToast('Le Seigneur de la Foudre est débloqué définitivement.', '#9dffb0'); } });
     });
     if (roadCollTab === 'personnages' && d.pending === 'seigneur' && !WB.specialOwned('seigneur')) B(W / 2 - 130, H - 62, 260, 42, { label: 'Examiner mon choix gratuit', style: 'gold', size: 13, fn: function () { U.go('roadfree'); } });
     T('La Collection ne rend jamais un personnage jouable : seul un déblocage confirmé le permet.', W / 2, H - 24, 9, '#9aaacb', 'center', 2);
