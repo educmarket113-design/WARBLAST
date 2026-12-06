@@ -291,7 +291,7 @@
     }
     // onglets
     const ty = 208; let tx = X0 + 10;
-    for (const t of TABS) { const w = t[0] === 'spec' ? 100 : t[0] === 'shoes' ? 80 : t[0] === 'color' ? 64 : 62; button(tx, ty, w - 2, 38, { label: t[1], size: 12, style: charTab === t[0] ? 'gold' : 'dark', fn: function () { charTab = t[0]; WB.snd.play('click'); } }); tx += w + 2; }
+    for (const t of TABS) { const w = t[0] === 'spec' ? 100 : t[0] === 'shoes' ? 80 : t[0] === 'color' ? 64 : 62; button(tx, ty, w - 2, 38, { label: t[1], size: 12, style: charTab === t[0] ? 'gold' : 'dark', fn: function () { charTab = t[0]; if (t[0] === 'spec') specPage = 0; WB.snd.play('click'); } }); tx += w + 2; }
     // contenu
     const cy0 = 250;
     panel(X0 + 6, cy0 - 4, 410, H - cy0 - 8, { r: 10, fill: 'rgba(10,14,34,.7)' });
