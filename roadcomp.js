@@ -219,7 +219,10 @@ window.WB = window.WB || {};
     for (const p of G.F) if (p.alive && p.iceRobe && p.iceRobe.hp > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rr = (p.r || 20) * 1.8 + Math.sin(time * 5 + p.x * 0.01 + p.y * 0.01) * 3;
       ctx.strokeStyle = 'rgba(205,245,255,.88)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, rr, rr * 0.78, 0, 0, PI2); ctx.stroke();
-      ctx.fillStyle = 'rgba(180,230,255,.12)'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, rr * 0.92, rr * 0.72, 0, 0, PI2); ctx.fill();
+      // Silhouette évasée : la protection prend la forme d'une robe de givre autour du personnage.
+      ctx.fillStyle = 'rgba(180,230,255,.2)'; ctx.strokeStyle = 'rgba(225,250,255,.9)'; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.moveTo(p.x - rr * 0.42, p.y - rr * 0.72); ctx.quadraticCurveTo(p.x, p.y - rr * 1.12, p.x + rr * 0.42, p.y - rr * 0.72);
+      ctx.lineTo(p.x + rr * 1.08, p.y + rr * 1.02); ctx.quadraticCurveTo(p.x, p.y + rr * 1.34, p.x - rr * 1.08, p.y + rr * 1.02); ctx.closePath(); ctx.fill(); ctx.stroke();
       for (let k = 0; k < 4; k++) { const a = time * 1.5 + k * PI2 / 4; ctx.fillStyle = '#e9fbff'; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * 0.78 - 5); ctx.lineTo(p.x + Math.cos(a + 0.12) * (rr + 7), p.y + Math.sin(a + 0.12) * (rr + 7) * 0.78 - 5); ctx.lineTo(p.x + Math.cos(a - 0.12) * (rr + 7), p.y + Math.sin(a - 0.12) * (rr + 7) * 0.78 - 5); ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
