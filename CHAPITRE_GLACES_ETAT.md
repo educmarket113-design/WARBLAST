@@ -130,3 +130,13 @@ Cette section remplace l'ancienne fin de chapitre décrite plus haut. La séquen
 - Vérifications réalisées : syntaxe des modules modifiés, présence de tous les scripts référencés, ordre de chargement du correctif transversal, test de connexion des chemins de la Forêt, de la Citadelle et du refuge, simulation de création des trois gardiens alliés aux positions prévues, vérification des conditions de réanimation et de déblocage du niveau 3.
 
 **Limite de validation :** ces contrôles vérifient la logique et la structure du code. Ils ne remplacent pas une partie complète dans un navigateur sur téléphone, ni un test de combat réel avec collisions, IA, Firebase et performances.
+
+
+## Correctif accompagnateurs, capacités et résistance élémentaire (2026-12-06)
+
+- Après la fin du niveau 2, les trois gardiens (Blizzard, Givre et Froid Absolu) sont débloqués ensemble dans « Particuliers », que le joueur accepte ou refuse le pouvoir du Dieu du Zéro. Leur victoire individuelle dans leur zone ne les débloque pas prématurément.
+- Lors d'une rejouabilité de la Citadelle, un gardien déjà choisi comme personnage par un membre de l'équipe n'est pas recréé comme accompagnateur. Aucun substitut n'est généré. Seuls les gardiens non incarnés par l'équipe accompagnent le groupe.
+- Les accompagnateurs utilisent leurs trois capacités exclusives réelles : Blizzard (Orbes polaires, Prison de cristal, Tempête polaire), Givre (Frappe cryogénique, Prisonnier du glacier, Miroir des mille glaces), Froid Absolu (Armure glaciaire, Éruption glaciaire, Avalanche). L'IA fait tourner les capacités disponibles au lieu d'utiliser des attaques génériques.
+- La résistance élémentaire commune est appliquée aux classes ennemies du niveau 2 : gardiens de glace, Commandant des armées glacées et Dieu du Zéro. Une attaque de glace inflige 10 % de ses dégâts élémentaires normaux avant la réduction générale de résistance. Ce n'est pas une immunité. Le feu reste l'élément de faiblesse.
+- Vie de base du Commandant portée de 5 400 à 11 000 pour éviter sa défaite trop rapide. Le multiplicateur de difficulté Road Game continue de s'appliquer.
+- Contrôles réalisés : syntaxe JavaScript des fichiers modifiés, correspondance des classes ennemies avec leurs définitions élémentaires, chargement des modules et présence des trois listes de capacités. Le combat complet, l'équilibrage en coopération et le rendu des effets doivent encore être vérifiés dans le navigateur.
