@@ -22,7 +22,7 @@ window.WB = window.WB || {};
   // Les niveaux 2 et 3 sont ajoutés par roadice.js et roadwater.js.
   // Ne pas créer de faux niveaux verrouillés : la carte n'affiche que les royaumes réellement définis.
   WB.ROAD_PRICE = { seigneur: 800 };
-  WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; r.recruited = r.recruited || {}; if (r.companion === undefined) r.companion = null; if (r.done['2.z6']) { r.recruited.c_cmd = 1; r.recruited.c_sage = 1; r.recruited.c_heal = 1; } return r; };
+  WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; r.recruited = r.recruited || {}; r.purchasedBosses = r.purchasedBosses || {}; if (r.companion === undefined) r.companion = null; if (r.freeUsed && r.unlocked.seigneur && !r.freeBossChoice) r.freeBossChoice = 'seigneur'; if (r.done['1.a3']) { r.arenas.storm_hall = 1; if (!r.freeUsed && !r.freeBossChoice && !r.purchasedBosses.seigneur && !r.unlocked.seigneur && !r.pending) r.pending = 'seigneur'; } if (r.done['2.z6']) { r.arenas.frozen_sanctum = 1; r.recruited.c_cmd = 1; r.recruited.c_sage = 1; r.recruited.c_heal = 1; } return r; };
   WB.roadUnlockedSaga = function (id) { const r = WB.roadSave(), lv = n => { let k = 0; for (let i = 1; i <= n; i++) if (r.done[i + '.a3']) k++; return k >= n; }; return id === 'main' ? true : id === 'sins' ? !!r.done['5.a3'] : id === 'monkey' ? !!r.done['10.a3'] : id === 'zodiac' ? !!r.done['15.a3'] : false; };
 
   // ---------- aides de mission ----------
@@ -211,7 +211,7 @@ window.WB = window.WB || {};
         if (R.trans.targetLevel === 3) {
           const ps = G.F.filter(f => f.team === 0 && (f.kind === 'player' || f.kind === 'bot'));
           const carry = { slots: ps.map(p => p.slots.map(s => s ? { id: s.id, lvl: s.lvl } : null)), hp: ps[0] ? ps[0].hp / ps[0].maxhp : 1, stats: R.stats, xp: R.xp, coins: G.coinsGot, unlock: R.newUnlock };
-          const save = WB.roadSave(); save.done['2.z6'] = 1; save.recruited = save.recruited || {}; save.recruited.c_cmd = 1; save.recruited.c_sage = 1; save.recruited.c_heal = 1;
+          const save = WB.roadSave(); save.done['2.z6'] = 1; save.arenas = save.arenas || {}; save.arenas.frozen_sanctum = 1; save.recruited = save.recruited || {}; save.recruited.c_cmd = 1; save.recruited.c_sage = 1; save.recruited.c_heal = 1;
           const z = save.z6 || (save.z6 = {}); z.stage = 'refuge'; z.godBeaten = true;
           if (WB.ui && WB.ui.commit) WB.ui.commit();
           WB.ui.roadLaunch({ map: 'abysses', act: 'a1', level: 3, party: R.party, carry: carry });
