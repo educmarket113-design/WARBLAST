@@ -406,7 +406,7 @@ window.WB = window.WB || {};
         const acc = o.id === 'accept', col = acc ? '157,255,176' : '255,160,150';
         ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 62); g.addColorStop(0, 'rgba(' + col + ',.8)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 62, 0, PI2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = 'rgba(' + col + ',.95)'; ctx.strokeStyle = '#13243a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 22, 0, PI2); ctx.fill(); ctx.stroke();
-        ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeText(acc ? 'Accepter son pouvoir' : 'Refuser', 0, -48); ctx.fillText(acc ? 'Accepter son pouvoir' : 'Refuser', 0, -48);
+        ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeText(acc ? 'Accepter son pouvoir' : 'Plus tard', 0, -48); ctx.fillText(acc ? 'Accepter son pouvoir' : 'Refuser', 0, -48);
       }
       if (o.p > 0 && !o.done) { ctx.strokeStyle = '#9dffb0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -4, 44, -Math.PI / 2, -Math.PI / 2 + PI2 * o.p); ctx.stroke(); }
       ctx.restore(); return true;
@@ -677,12 +677,12 @@ window.WB = window.WB || {};
           return count === 3 && R.dlg.length === 0;
         }
       },
-      r2: { txt: 'Décide du sort du pouvoir du Dieu', marks: () => R.objs.filter(o => o.type === 'choice'), sub: () => sv().godChoice ? 'Choix déjà enregistré' : 'Ce choix est définitif',
+      r2: { txt: 'Décide du sort du pouvoir du Dieu', marks: () => R.objs.filter(o => o.type === 'choice'), sub: () => sv().godChoice === 'accepted' ? 'Pouvoir accepté définitivement' : sv().godChoice === 'pending' ? 'Choix conservé pour plus tard' : 'Tu peux décider maintenant ou plus tard',
         init() {
           const r = sv();
-          if (r.godChoice) { R.skipChoice = true; return; }
+          if (r.godChoice === 'accepted') { R.skipChoice = true; return; }
           for (const [i, id] of ['accept', 'refuse'].entries()) { const q = P.choice[i]; R.objs.push({ type: 'choice', id: id, x: q.x, y: q.y, p: 0 }); }
-          say('Narrateur', 'Le dernier pouvoir du Dieu subsiste. Tu peux l’accepter pour le débloquer comme personnage, ou le refuser. Ce choix est définitif.', 7);
+          say('Narrateur', 'Le dernier pouvoir du Dieu subsiste. Tu peux l’accepter pour le débloquer comme personnage, ou le conserver pour une prochaine visite. Tu ne perds pas ce choix en attendant.', 7);
         },
         upd(G, R, dt) {
           if (R.skipChoice) return true;
@@ -690,7 +690,7 @@ window.WB = window.WB || {};
           for (const o of R.objs) {
             if (o.type !== 'choice') continue;
             if (holdObj(o, 'ch' + o.id, 1.6, dt, 90)) {
-              r.godChoice = o.id === 'accept' ? 'accepted' : 'refused'; r.unlocked = r.unlocked || {};
+              r.godChoice = o.id === 'accept' ? 'accepted' : 'pending'; r.unlocked = r.unlocked || {};
               const chapterCharacters = [
                 ['blizzard', 'Le Gardien du Blizzard'],
                 ['guerrierg', 'Le Gardien du Givre'],
@@ -699,7 +699,7 @@ window.WB = window.WB || {};
               ];
               for (const entry of chapterCharacters) if (!r.unlocked[entry[0]]) { r.unlocked[entry[0]] = 1; R.newUnlock.push(entry[1] + ' (Particuliers)'); }
               if (o.id === 'accept') { r.unlocked.zero = 1; R.newUnlock.push('Le Dieu du Zéro Éternel (Particuliers)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Le Dieu du Zéro Éternel rejoint les Particuliers'); }
-              else K.banner(R, 'POUVOIR REFUSÉ', 'Le choix est définitif');
+              else K.banner(R, 'CHOIX CONSERVÉ', 'Tu pourras accepter ce pouvoir plus tard');
               G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit();
               R.objs = R.objs.filter(x => x.type !== 'choice'); return true;
             }
