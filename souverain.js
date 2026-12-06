@@ -12,33 +12,105 @@ window.WB = window.WB || {};
   function jag(x0, y0, x1, y1, n, amp) { const p = [[x0, y0]]; for (let i = 1; i < n; i++) { const u = i / n; p.push([x0 + (x1 - x0) * u + rnd(-amp, amp), y0 + (y1 - y0) * u + rnd(-amp, amp)]); } p.push([x1, y1]); return p; }
 
   // ======================= SOUVERAIN DES PROFONDEURS GELÉES =======================
-  // 1. Épée du zéro absolu : une épée géante se matérialise, grand coup frontal en arc, trajectoire glacée et éclats
-  const SW = { wind: 0.95, swing: 0.24, R: 280, half: 0.9, dmg: 44 };
-  WB.exRegister('epee0', { name: 'Épée du zéro absolu', col: '#9be8ff', rech: 7, tier: 'mini', dmg: SW.dmg }, function (f, aim, c) {
+  // 1. Épée du zéro absolu : cinq perforations successives, puis une entaille finale en croissant.
+  const SW = { wind: 0.95, gap: 0.43, count: 5, thrustR: 275, thrustW: 58, thrustDmg: 4.5, slashR: 300, slashHalf: 1.08, slashDur: 0.78, slashDmg: 18 };
+  const SW_SLASH_AT = SW.wind + (SW.count - 1) * SW.gap + 0.48;
+  const SW_END = SW_SLASH_AT + SW.slashDur;
+  WB.exRegister('epee0', { name: 'Épée du zéro absolu', col: '#9be8ff', rech: 7, tier: 'mini', dmg: SW.thrustDmg * SW.count + SW.slashDmg }, function (f, aim, c) {
     const a = Math.atan2(aim.y, aim.x);
-    H.add({ k: 'epee0', owner: f, ab: 'epee0', keep: true, x: f.x, y: f.y, ang: a, life: SW.wind + SW.swing + 1.6, mul: c.mul, sw: false, trail: [] });
-    WB.gPose(f, [[SF.sword, 0.4], [SF.sword + 1, SW.wind - 0.4], [SF.sword + 2, 0.7]]); f.excl.busy = SW.wind + SW.swing + 0.3; snd('gl_summon', 0.8);
+    H.add({ k: 'epee0', owner: f, ab: 'epee0', keep: true, x: f.x, y: f.y, ang: a, life: SW_END + 1.45, mul: c.mul, nextPoke: 0, pokeFlash: 0, pokeT: -1, hitFinal: {}, trail: [] });
+    WB.gPose(f, [[SF.sword, 0.8], [SF.sword + 1, 1.35], [SF.sword + 2, 1.25]]);
+    f.excl.busy = SW_END + 0.28;
+    snd('gl_summon', 0.8);
   });
   WB.EXK.epee0 = {
     upd: function (e, dt, f, G) {
-      e.life -= dt; if (!f.alive) return true;
-      if (e.t < SW.wind) { e.x = f.x; e.y = f.y; const T = H.nearestFoe(f, 700); if (T && e.t < SW.wind - 0.3) e.ang = Math.atan2(T.y - f.y, T.x - f.x); converge(G, f.x, f.y - 40, 2, 80); }
-      else {
-        const u = clamp((e.t - SW.wind) / SW.swing, 0, 1);
-        if (!e.sw) { e.sw = true; e.hit = {}; G.shake(10); snd('gl_slash', 0.9); }
-        e.cur = e.ang - SW.half + 2 * SW.half * u; e.trail.push(e.cur); if (e.trail.length > 30) e.trail.shift();
-        for (const t of H.foes(f)) { const d = Math.hypot(t.x - f.x, t.y - f.y); let da = Math.atan2(t.y - f.y, t.x - f.x) - e.cur; while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2; if (!e.hit[t.id] && d < SW.R + t.r * 0.4 && Math.abs(da) < 0.2 + 0.1 * (SW.R / (d + 40))) { e.hit[t.id] = 1; H.hit(f, t, SW.dmg, e, 520, Math.cos(e.cur), Math.sin(e.cur)); WB.exSlow(t, 1.2, 0.4, 'ice'); WB.exShards(G, t.x, t.y, 12, 420, { s: 15, up: 140 }); G.fx('ring', t.x, t.y, { r: 70, col: '#cdf6ff', life: 0.35, w: 6 }); snd('gl_orbhit', 0.7); } }
-        if (u < 1) WB.exShards(G, f.x + Math.cos(e.cur) * SW.R * 0.85, f.y + Math.sin(e.cur) * SW.R * 0.85, 2, 300, { s: 12, dir: e.cur, spread: 0.4, up: 60 });
+      e.life -= dt;
+      if (!f.alive) return true;
+      e.x = f.x; e.y = f.y;
+      if (e.t < SW.wind) {
+        const T = H.nearestFoe(f, 700);
+        if (T && e.t < SW.wind - 0.18) e.ang = Math.atan2(T.y - f.y, T.x - f.x);
+        converge(G, f.x, f.y - 40, 1, 52);
+      }
+      // Les cinq pointes sont espacées : chaque passage peut toucher à nouveau la même cible.
+      while (e.nextPoke < SW.count && e.t >= SW.wind + e.nextPoke * SW.gap) {
+        const index = e.nextPoke++, a = e.ang, dx = Math.cos(a), dy = Math.sin(a), hitSet = {};
+        e.pokeT = e.t; e.pokeFlash = 0.22; e.pokeIndex = index;
+        for (const t of H.foes(f)) {
+          const rx = t.x - f.x, ry = t.y - f.y, along = rx * dx + ry * dy, side = Math.abs(rx * -dy + ry * dx);
+          if (along >= -12 && along <= SW.thrustR + t.r && side <= SW.thrustW + t.r * 0.45 && !hitSet[t.id]) {
+            hitSet[t.id] = 1;
+            H.hit(f, t, SW.thrustDmg, e, 35, dx, dy);
+            WB.exShards(G, t.x, t.y, 5, 210, { s: 11, dir: a, spread: 0.55, up: 65 });
+            G.fx('ring', t.x, t.y, { r: 36, col: '#d8f8ff', life: 0.24, w: 3 });
+          }
+        }
+        G.shake(2.2); snd('gl_orbhit', 0.38);
+      }
+      e.pokeFlash = Math.max(0, e.pokeFlash - dt);
+      // Après la cinquième perforation, l'épée balaie lentement un large arc de cercle.
+      if (e.t >= SW_SLASH_AT) {
+        const u = clamp((e.t - SW_SLASH_AT) / SW.slashDur, 0, 1);
+        e.slashU = u;
+        e.cur = e.ang - SW.slashHalf + 2 * SW.slashHalf * u;
+        e.trail.push(e.cur); if (e.trail.length > 24) e.trail.shift();
+        if (!e.slashStarted) { e.slashStarted = true; G.shake(8); snd('gl_slash', 0.85); }
+        if (!e.slashHit) {
+          e.slashHit = true;
+          for (const t of H.foes(f)) {
+            const rx = t.x - f.x, ry = t.y - f.y, d = Math.hypot(rx, ry);
+            let da = Math.atan2(ry, rx) - e.ang;
+            while (da > Math.PI) da -= PI2; while (da < -Math.PI) da += PI2;
+            if (d <= SW.slashR + t.r && Math.abs(da) <= SW.slashHalf + 0.12) {
+              e.hitFinal[t.id] = 1;
+              H.hit(f, t, SW.slashDmg, e, 260, Math.cos(e.ang), Math.sin(e.ang));
+              WB.exSlow(t, 1.4, 0.48, 'ice');
+              WB.exShards(G, t.x, t.y, 13, 380, { s: 15, dir: e.ang, spread: 1.0, up: 125 });
+              G.fx('ring', t.x, t.y, { r: 76, col: '#cdf6ff', life: 0.38, w: 6 });
+            }
+          }
+        }
+        if (u < 1) WB.exShards(G, f.x + Math.cos(e.cur) * SW.slashR * 0.88, f.y + Math.sin(e.cur) * SW.slashR * 0.88, 2, 260, { s: 12, dir: e.cur, spread: 0.35, up: 75 });
       }
       return e.life <= 0;
     },
     ground: function (c, e, time) {
-      const f = e.owner; if (e.t < SW.wind) { const u = clamp(e.t / SW.wind, 0, 1); c.save(); c.translate(f.x, f.y); c.fillStyle = 'rgba(120,225,255,' + (0.1 + 0.2 * u) + ')'; c.strokeStyle = 'rgba(190,245,255,' + (0.4 + 0.4 * Math.sin(time * 18) * u) + ')'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, SW.R, e.ang - SW.half, e.ang + SW.half); c.closePath(); c.fill(); c.stroke(); c.restore(); }
-      else { const a = clamp(1 - (e.t - SW.wind - SW.swing) / 1.2, 0, 1); if (a > 0 && e.trail.length > 1) { c.save(); c.translate(f.x, f.y); c.globalAlpha = a * 0.6; for (let i = 1; i < e.trail.length; i++) { c.strokeStyle = i % 2 ? '#e6faff' : '#5cc8ff'; c.lineWidth = 3 + i * 0.7; c.beginPath(); c.arc(0, 0, SW.R * (0.5 + i / e.trail.length * 0.45), e.trail[i - 1], e.trail[i]); c.stroke(); } c.restore(); } }
+      const f = e.owner;
+      c.save(); c.translate(f.x, f.y);
+      if (e.t < SW.wind) {
+        const u = clamp(e.t / SW.wind, 0, 1), dx = Math.cos(e.ang), dy = Math.sin(e.ang);
+        c.globalAlpha = 0.18 + 0.34 * u; c.strokeStyle = '#a8edff'; c.lineWidth = 4; c.setLineDash([13, 10]);
+        c.beginPath(); c.moveTo(dx * 28, dy * 28); c.lineTo(dx * SW.thrustR, dy * SW.thrustR); c.stroke(); c.setLineDash([]);
+        c.globalAlpha = 0.55 * u; c.fillStyle = '#dffaff'; c.beginPath(); c.arc(0, 0, 38 + 18 * u, 0, PI2); c.fill();
+      }
+      if (e.pokeFlash > 0) {
+        const dx = Math.cos(e.ang), dy = Math.sin(e.ang), u = e.pokeFlash / 0.22;
+        c.globalAlpha = 0.9 * u; c.strokeStyle = '#e9fbff'; c.lineWidth = 13 * u + 3; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(dx * 22, dy * 22); c.lineTo(dx * (SW.thrustR - 10), dy * (SW.thrustR - 10)); c.stroke();
+        c.strokeStyle = '#62cfff'; c.lineWidth = 4 * u; c.beginPath(); c.moveTo(dx * 25, dy * 25); c.lineTo(dx * SW.thrustR, dy * SW.thrustR); c.stroke();
+      }
+      if (e.t >= SW_SLASH_AT) {
+        const u = clamp((e.t - SW_SLASH_AT) / SW.slashDur, 0, 1), a0 = e.ang - SW.slashHalf, a1 = a0 + 2 * SW.slashHalf * u;
+        c.globalAlpha = 0.22 + 0.58 * (1 - Math.abs(0.5 - u) * 1.2); c.fillStyle = 'rgba(132,224,255,.28)';
+        c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, SW.slashR, a0, a1); c.closePath(); c.fill();
+        c.globalAlpha = 0.95; c.strokeStyle = '#effcff'; c.lineWidth = 8; c.lineCap = 'round';
+        c.beginPath(); c.arc(0, 0, SW.slashR * 0.92, a0, a1); c.stroke();
+        c.strokeStyle = '#5bcaff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, SW.slashR * 0.78, a0, a1); c.stroke();
+      }
+      c.restore();
     },
     top: function (c, e, time) {
-      const f = e.owner; if (!f.alive) return; let ang, sc, al; if (e.t < SW.wind) { const u = clamp(e.t / SW.wind, 0, 1); ang = e.ang - Math.PI / 2 - SW.half * 0.4 + (u > 0.7 ? -(u - 0.7) * 1.2 : 0); sc = 0.2 + 0.8 * u; al = 0.3 + 0.7 * u; } else { ang = e.cur != null ? e.cur : e.ang; sc = 1; al = clamp(1 - (e.t - SW.wind - SW.swing) / 0.5, 0, 1); if (al <= 0) return; }
-      c.save(); c.translate(f.x, f.y - (e.t < SW.wind ? 30 : 6)); c.rotate(ang); c.globalAlpha = al;
+      const f = e.owner; if (!f.alive) return;
+      let ang = e.ang, sc = 1, al = 1, reach = 0;
+      if (e.t < SW.wind) {
+        const u = clamp(e.t / SW.wind, 0, 1); ang += -Math.PI / 2 - 0.35 * u; sc = 0.45 + 0.55 * u; al = 0.45 + 0.55 * u;
+      } else if (e.t < SW_SLASH_AT) {
+        const u = e.pokeFlash > 0 ? 1 - e.pokeFlash / 0.22 : 0; reach = 34 + 58 * u; ang += (e.pokeIndex % 2 ? -0.08 : 0.08);
+      } else {
+        const u = clamp((e.t - SW_SLASH_AT) / SW.slashDur, 0, 1); ang += -1.0 + 2.0 * u;
+      }
+      c.save(); c.translate(f.x + Math.cos(e.ang) * reach, f.y + Math.sin(e.ang) * reach - 8); c.rotate(ang); c.globalAlpha = al;
       const L = 230 * sc, W0 = 34 * sc, g = c.createLinearGradient(0, -W0, 0, W0); g.addColorStop(0, '#e6faff'); g.addColorStop(0.5, '#6fd0ff'); g.addColorStop(1, '#1f78c8');
       c.fillStyle = g; c.beginPath(); c.moveTo(30, -W0 * 0.45); c.lineTo(30 + L * 0.8, -W0 * 0.7); c.lineTo(30 + L, 0); c.lineTo(30 + L * 0.8, W0 * 0.7); c.lineTo(30, W0 * 0.45); c.closePath(); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(40, 0); c.lineTo(30 + L * 0.95, 0); c.stroke();
