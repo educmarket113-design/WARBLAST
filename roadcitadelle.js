@@ -499,7 +499,7 @@ window.WB = window.WB || {};
 
   // ================= carte =================
   WB.ROAD_MAPS.citadelle = function (W, B) {
-    const stage = z6().stage;
+    const savedRoad = WB.roadSave(), stage = z6().stage, replayCitadel = !!savedRoad.done['2.z6'] && stage === 'refuge';
     B.rect(1, 1, GW - 2, GH - 2, 1);
     B.rect(2, 16, 9, 12, 0); B.rect(11, 21, 4, 2, 0);            // cour
     B.rect(15, 10, 14, 24, 0); B.rect(29, 21, 4, 2, 0);          // hall des chevaliers
@@ -511,7 +511,8 @@ window.WB = window.WB || {};
     const pts = W.pts = { start: px(5, 22), hall1: px(21, 22), hall2: px(39, 22), gateAt: px(50, 21), arenaIn: px(52, 22), arena: px(60, 22), exit: px(60, 22), refuge: px(7, 5), hints: [px(4, 4), px(11, 4), px(7, 8)], portalR: px(12, 8), portalA: px(60, 16), choice: [px(4, 9), px(10, 9)], caches: [px(22, 12), px(44, 30)], crates: [], ambush: [], elite: [] };
     W.thin = []; W.gate = []; for (let y = 21; y <= 22; y++) { B.set(50, y, 6); W.gate.push([50, y]); }
     W.gateR = []; for (let x = 7; x <= 8; x++) { B.set(x, 11, 6); W.gateR.push([x, 11]); }
-    W.spawns = stage === 'refuge' ? [px(6, 5), px(8, 5), px(6, 7), px(8, 7)] : [pts.start, px(4, 19), px(4, 25), px(7, 22)];
+    W.spawns = stage === 'refuge' && !replayCitadel ? [px(6, 5), px(8, 5), px(6, 7), px(8, 7)] : [pts.start, px(4, 19), px(4, 25), px(7, 22)];
+    if (stage === 'refuge' && !replayCitadel) for (const [x, y] of W.gateR) W.g[y * GW + x] = 0;
   };
 
   // ================= pénalité de la trahison =================
@@ -533,13 +534,14 @@ window.WB = window.WB || {};
     let cmdF = null, bt = 0, godF = null, ph2said = false, waveN = 0, trialT = 0;
     const arenaC = P.arena;
     const helpers = () => {
+      if (R.helpers && R.helpers.some(h => h && h.alive)) return;
       const roster = [
         { cls: 'blizzard', role: 'blizzard', x: arenaC.x - 210, y: arenaC.y - 170 },
         { cls: 'givre', role: 'givre', x: arenaC.x - 220, y: arenaC.y + 170 },
         { cls: 'froid', role: 'froid', x: arenaC.x + 260, y: arenaC.y - 20 }
       ];
       R.helpers = roster.map(a => {
-        const p = W.nearFloor(a.x, a.y, 3);
+        const p = W.nearFloor(a.x, a.y, 0);
         const h = WB.roadSpawn(G, a.cls, p.x, p.y, { ally: true, noSpawn: true, alert: true, group: 'guardian-allies' });
         h.road.guardianAlly = true; h.road.guardianRole = a.role; h.road.st = 'idle'; h.road.cd = {};
         h.road.spawnT = 0; h.st.invuln = 0;
@@ -557,7 +559,7 @@ window.WB = window.WB || {};
         init() { sp([['bourreau', 38, 16], ['bourreau', 38, 28], ['golem', 42, 22], ['chevalier', 36, 21], ['chevalier', 44, 18], ['chevalier', 44, 26], ['garde', 40, 14]], 'h2', true); sp([['chevalier', 41, 30]], 'h2', true, { elite: true }); G.sfx('el_hcharge2', 0.7); K.banner(R, 'HALL DES BOURREAUX', 'Une élite garde le passage'); },
         upd() { return K.foesOf(G, 'h2').length === 0; } },
       s3: { txt: 'Franchis la porte de l\'arène', marks: () => [P.arenaIn],
-        init() { for (const [x, y] of W.gate) W.g[y * GW + x] = 0; G.sfx('el_tp', 0.7); G.shake(5); G.fx('ring', P.gateAt.x, P.gateAt.y, { r: 150, col: '#bfe9ff', life: 0.7, w: 8 }); say('Narrateur', 'La porte s\'ouvre sur une salle immense. Au centre, le Commandant des armées glacées attend, la lance plantée dans le sol.', 5.5); },
+        init() { for (const [x, y] of W.gate) W.g[y * GW + x] = 0; helpers(); G.sfx('el_tp', 0.7); G.shake(5); G.fx('ring', P.gateAt.x, P.gateAt.y, { r: 150, col: '#bfe9ff', life: 0.7, w: 8 }); K.banner(R, 'LES TROIS GARDIENS REJOIGNENT LE COMBAT', 'Ils se préparent à affronter le Commandant avec toi'); say('Narrateur', 'La porte s\'ouvre sur une salle immense. Les trois gardiens que tu as libérés sont déjà là. Au centre, le Commandant des armées glacées attend, la lance plantée dans le sol.', 6.5); },
         upd(G, R, dt) { return K.hold(G, R, 'c3', P.arenaIn, 150, 0.8, dt); } },
       s4: { txt: 'Terrasse le Commandant des armées glacées', marks: () => cmdF && cmdF.alive ? [cmdF] : [], sub: () => cmdF && cmdF.alive ? 'Commandant : ' + Math.max(0, Math.round(cmdF.hp / cmdF.maxhp * 100)) + ' %' : '',
         init() {
@@ -595,7 +597,7 @@ window.WB = window.WB || {};
           if (at(10.6)) { R.drain = true; G.sfx('el_absorb', 1); G.shake(12); }
           if (at(12.4)) { R.drain = false; applyPenalty(G, R); R.flash = 1; G.sfx('boom', 0.9); }
           if (at(13.4)) {
-            G.sfx('el_tp', 0.8); z.stage = 'refuge'; if (godF) { godF.alive = false; const i = G.F.indexOf(godF); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== godF); } R.godF = null; R.freeze = false; R.stormTo = 0.15;
+            G.sfx('el_tp', 0.8); z.stage = 'refuge'; for (const [x, y] of W.gateR || []) W.g[y * GW + x] = 0; if (godF) { godF.alive = false; const i = G.F.indexOf(godF); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== godF); } R.godF = null; R.freeze = false; R.stormTo = 0.15;
             for (const f of G.F) if (f.team === 0 && (f.kind === 'player' || f.kind === 'bot')) { f.alive = true; f.hp = Math.max(1, f.hp); const k = G.F.indexOf(f) % 4, q = W.nearFloor(P.refuge.x + (k % 2 ? 40 : -40), P.refuge.y + (k > 1 ? 40 : 0), 3); f.x = q.x; f.y = q.y; f.vx = f.vy = 0; f.st.invuln = 3; }
             G.cam.x = G.player.x; G.cam.y = G.player.y; R.hold = {}; R.objs = R.objs.filter(o => o.type !== 'key'); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
           }
