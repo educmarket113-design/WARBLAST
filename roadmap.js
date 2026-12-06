@@ -66,9 +66,9 @@ window.WB = window.WB || {};
 
   // ---------- cartes ----------
   const MAPS = {};
-  WB.ROAD_MAPS = MAPS; WB.ROAD_MAP_THEME = {}; WB.ROAD_THEMES = {};   // roadice.js y ajoute ses cartes et son thème
+  WB.ROAD_MAPS = MAPS; WB.ROAD_MAP_THEME = {}; WB.ROAD_THEMES = {}; WB.ROAD_MAP_DIMS = {};   // ROAD_MAP_DIMS[carte] = {w, h} : carte plus grande que 72x44   // roadice.js y ajoute ses cartes et son thème
   function builder(W, seed) {
-    const g = W.g, room = W.room, R = rng(seed);
+    const GW = W.gw, GH = W.gh, g = W.g, room = W.room, R = rng(seed);
     const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < GW && y < GH) g[y * GW + x] = v; };
     const get = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? 1 : g[y * GW + x];
     const rect = (x, y, w, h, v) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (x + i > 0 && y + j > 0 && x + i < GW - 1 && y + j < GH - 1) set(x + i, y + j, v); };
@@ -95,8 +95,9 @@ window.WB = window.WB || {};
   }
   function finish(W, B, keep) {
     // connectivité depuis le départ : tout sol inatteignable devient mur (les cases listées dans keep sont des points qui doivent rester atteignables)
-    const g = W.g, s = W.pts.start, sx = Math.floor(s.x / TS), sy = Math.floor(s.y / TS);
+    const GW = W.gw, GH = W.gh, g = W.g, s = W.pts.start, sx = Math.floor(s.x / TS), sy = Math.floor(s.y / TS);
     const seen = new Uint8Array(GW * GH), q = [sy * GW + sx]; seen[q[0]] = 1;
+    for (const e of (W.pts.keepSeeds || [])) { const i0 = e[1] * GW + e[0]; if (!seen[i0] && g[i0] === 0) { seen[i0] = 1; q.push(i0); } }   // zones scellées à conserver (ex. salle d'une cinématique)
     for (let h = 0; h < q.length; h++) { const c = q[h], x = c % GW, y = (c / GW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if ((B.get(nx, ny) === 0 || B.get(nx, ny) === 6) && !seen[ny * GW + nx]) { seen[ny * GW + nx] = 1; q.push(ny * GW + nx); } } }
     for (let i = 0; i < g.length; i++) if (g[i] === 0 && !seen[i]) { g[i] = 1; W.room[i] = 0; }
     W.reach = seen;
@@ -155,7 +156,7 @@ window.WB = window.WB || {};
   };
 
   WB.makeRoadWorld = function (mapId, seed) {
-    const W = WB.makeWorld('donjon', 5);   // on réutilise toute la mécanique de monde puis on remplace la grille
+    const W = WB.makeWorld('donjon', 5, WB.ROAD_MAP_DIMS[mapId]);   // on réutilise toute la mécanique de monde puis on remplace la grille
     W.g.fill(1); W.room.fill(0); W.grass.fill(0); W.houses.length = 0; W.vents.length = 0; W.torches.length = 0; W.spiderHomes.length = 0;
     const th = WB.ROAD_MAP_THEME[mapId];
     W.arena = th || 'storm'; W.mapId = mapId; W.storm = !th; W.theme = th || 'storm';

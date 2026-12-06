@@ -56,7 +56,7 @@ window.WB = window.WB || {};
     const W = G.world, R = f.road, d = Math.hypot(tx - f.x, ty - f.y);
     if (d <= (stop || 8)) { f.want.x = f.want.y = 0; return d; }
     let gx = tx, gy = ty;
-    if (!W.los(f.x, f.y, tx, ty) && d > 90) {
+    if (!(W.walkLos || W.los).call(W, f.x, f.y, tx, ty) && d > 90) {
       R.pathT -= dt; if (!R.path || R.pathT <= 0) { R.path = W.path(f.x, f.y, tx, ty); R.pi = 0; R.pathT = 0.6; }
       while (R.path && R.pi < R.path.length - 1 && Math.hypot(R.path[R.pi].x - f.x, R.path[R.pi].y - f.y) < 40) R.pi++;
       if (R.path && R.path[R.pi]) { gx = R.path[R.pi].x; gy = R.path[R.pi].y; }
@@ -391,7 +391,7 @@ window.WB = window.WB || {};
     R.corpses.push({ x: t.x, y: t.y, cls: cls, face: { x: t.face.x, y: t.face.y }, t: 0, life: boss ? 2.4 : 1.0, scale: t.scale, big: t.road.big || 1 });
     G.fx('burst', t.x, t.y, { col: '#7fd0ff', n: boss ? 30 : 14, life: 0.7 }); G.fx('ring', t.x, t.y, { r: boss ? 120 : 50, col: '#bfe9ff', life: 0.5, w: 5 }); snd(boss ? 'boom' : 'el_vanish', boss ? 0.8 : 0.5);
     const coins = boss ? 12 : cls === 'brute' || cls === 'guard' ? 3 : 1; for (let k = 0; k < coins; k++) G.addPickup({ kind: 'coin', x: t.x + rnd(-26, 26), y: t.y + rnd(-26, 26), noPick: G.t + 0.4 });
-    if (Math.random() < (boss ? 1 : 0.18)) G.addPickup({ kind: 'heart', x: t.x + 14, y: t.y + 8, noPick: G.t + 0.5 });
+    if (!t.road.oneHeart && Math.random() < (boss ? 1 : 0.18)) G.addPickup({ kind: 'heart', x: t.x + 14, y: t.y + 8, noPick: G.t + 0.5 });
     if (!boss && Math.random() < 0.12) G.addPickup({ kind: 'bloc', id: WB.randomAbility(), lvl: 1, x: t.x, y: t.y, noPick: G.t + 0.6 });
     if (R.onFoeDeath) R.onFoeDeath(t, killer);
     return true;

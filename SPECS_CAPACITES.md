@@ -657,3 +657,6 @@ Détail dans CHAPITRE_GLACES_ETAT.md, section Lot C. Dieu du Zéro Éternel : 5 
 
 ## Écran Mon personnage : personnages spéciaux de grande taille (2026-12-05)
 Les aperçus des personnages spéciaux sortaient du cadre (échelle fixe 3,3 pour le grand aperçu, 1,3 pour les cartes). La taille est maintenant calculée d'après la hauteur visible réelle de l'image au repos (`specFit` dans ui.js) : grand aperçu 118 px pour un gardien, 1,35 fois pour un mini-boss, 1,75 fois pour un boss (hiérarchie conservée), cartes 52 px de base avec une largeur limitée. Les textes des cartes ont été décalés pour ne plus se chevaucher.
+
+## Niveau 3, Acte 1 (2026-12-06)
+Décisions : carte 176x112 tuiles par monde (les modes classiques restent 72x44) ; abysse = tuile 2 avec `W.abyss`, mort après 0,55 s ; 70 hostiles avec ids stables, un cœur par mort ; civils non combattants hors de G.F ; cinématique via `R.cin` (R.cine est réservé au Seigneur de la Foudre). Valeurs provisoires, détail dans CHAPITRE_ABYSSES_ETAT.md.

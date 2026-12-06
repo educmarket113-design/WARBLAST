@@ -13,7 +13,8 @@ window.WB = window.WB || {};
   };
   const REGION = {   // décor de chaque royaume
     1: { name: 'Royaume de la Foudre', c0: '#3b2a7a', c1: '#7b5be0', deco: 'storm' },
-    2: { name: 'Royaume des Glaces', c0: '#1d4f86', c1: '#8fd2ff', deco: 'ice' }
+    2: { name: 'Royaume des Glaces', c0: '#1d4f86', c1: '#8fd2ff', deco: 'ice' },
+    3: { name: 'Royaume des Abysses', c0: '#04162e', c1: '#1c7a9a', deco: 'ice' }
   };
   const FOG = { name: 'Terres inconnues', c0: '#20243c', c1: '#3a4066', deco: 'fog' };
   let nodes = null, scroll = 0, target = 0, drag = null, lastScreenT = -1;
@@ -128,7 +129,7 @@ window.WB = window.WB || {};
       else if(st==='done'){c.save();c.strokeStyle='#34452c';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(X-7,Y);c.lineTo(X-2,Y+6);c.lineTo(X+8,Y-6);c.stroke();c.restore();}
       else T(n.act?n.act.toUpperCase():String(n.lvl),X,Y+1,n.big?16:12,'#49351f','center',0);
       T(''+n.lvl,X,Y+r+12,10,'#4a3827','center',1);
-      if(n.lvl<=2&&n.name) T(n.name.length>20?n.name.slice(0,19)+'…':n.name,X,Y+r+24,9,'#49351f','center',1);
+      if(n.lvl<=3&&n.name) T(n.name.length>20?n.name.slice(0,19)+'…':n.name,X,Y+r+24,9,'#49351f','center',1);
       U.button(X-r,Y-r,r*2,r*2,{hidden:true,fn:function(){
         if(!n.L.ready){U.showToast('Niveau '+n.lvl+' : pas encore disponible','#8b342b');return;}
         if(!WB.roadLevelOpen(n.lvl)){U.showToast('Termine d\'abord le niveau '+(n.lvl-1),'#8b342b');return;}

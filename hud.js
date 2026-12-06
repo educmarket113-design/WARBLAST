@@ -29,10 +29,12 @@
   U.buildMini = function () {
     const G = WB.G, W = G.world, w = 150, h = Math.round(150 * WB.GH / WB.GW), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     const sx = w / WB.GW, sy = h / WB.GH, base = { donjon: '#3b4058', urban: '#8d887c', nature: '#4f8a38' }[G.cfg.arena];
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    g.fillStyle = W.abyss ? '#02040a' : base; g.fillRect(0, 0, w, h);
+    const ZC = ['#2c4a5a', '#58e0d0', '#4fae6a', '#b89a62', '#8c78c4', '#5f94c8', '#303a66'];
     for (let y = 0; y < WB.GH; y++) for (let x = 0; x < WB.GW; x++) {
       const k = W.code(x, y); let col = null;
-      if (k === 1 || k === 6) col = '#14161f'; else if (k === 2) col = '#3a7ad8'; else if (k === 3) col = '#2c5a22'; else if (k === 5) col = '#6a6a70';
+      if (W.abyss && W.zone && (k === 0 || k === 3 || k === 5)) col = ZC[W.zone[y * WB.GW + x]] || ZC[0];   // la cité engloutie : chaque zone a sa couleur
+      else if (k === 1 || k === 6) col = '#14161f'; else if (k === 2) col = W.abyss ? null : '#3a7ad8'; else if (k === 3) col = '#2c5a22'; else if (k === 5) col = '#6a6a70';
       if (col) { g.fillStyle = col; g.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy)); }
     }
     for (const hs of W.houses) { g.fillStyle = '#a0522d'; g.fillRect(hs.tx * sx, hs.ty * sy, hs.w * sx, hs.h * sy); }

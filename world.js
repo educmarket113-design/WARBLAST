@@ -1,7 +1,7 @@
 'use strict';
 (function (WB) {
-  const TS = 64, GW = 72, GH = 44;
-  WB.TS = TS; WB.GW = GW; WB.GH = GH; WB.WW = TS * GW; WB.WH = TS * GH;
+  const TS = 64, GW0 = 72, GH0 = 44;
+  WB.TS = TS; WB.GW = GW0; WB.GH = GH0; WB.WW = TS * GW0; WB.WH = TS * GH0;   // dimensions courantes : une carte du Road Game peut en demander d'autres (voir makeWorld)
   // codes : 0 sol, 1 mur, 2 eau, 3 arbre, 4 maison, 5 rocher, 6 barrière
   const SOLID = [0, 1, 0, 1, 1, 1, 1];
   const INSET = [0, 0, 0, 16, 0, 10, 0];
@@ -20,7 +20,10 @@
     return true;
   }
 
-  WB.makeWorld = function (arenaId, seed) {
+  WB.makeWorld = function (arenaId, seed, dims) {
+    // dims {w, h} (en cases) : carte plus grande, utilisée par les royaumes du Road Game ; sans dims, la taille classique 72x44 est restaurée
+    const GW = dims && dims.w ? dims.w : GW0, GH = dims && dims.h ? dims.h : GH0;
+    WB.GW = GW; WB.GH = GH; WB.WW = TS * GW; WB.WH = TS * GH;
     // La Salle du Cœur électrique utilise la géométrie et les collisions du donjon classique.
     if (arenaId === 'storm_hall') arenaId = 'donjon';
     const R = rng(seed), g = new Uint8Array(GW * GH);
@@ -115,7 +118,7 @@
     for (let i = 0; i < g.length; i++) if (g[i] === 0 && !seen[i]) g[i] = 1;
 
     const W = {
-      arena: arenaId, g: g, houses: houses, room: room, grass: grass, vents: [], torches: [], spiderHomes: [], spawns: [], time: 0,
+      gw: GW, gh: GH, arena: arenaId, g: g, houses: houses, room: room, grass: grass, vents: [], torches: [], spiderHomes: [], spawns: [], time: 0,
       code: function (tx, ty) { return (tx < 0 || ty < 0 || tx >= GW || ty >= GH) ? 1 : g[ty * GW + tx]; },
       codeAt: function (x, y) { return W.code(Math.floor(x / TS), Math.floor(y / TS)); },
       isWaterAt: function (x, y) { return W.codeAt(x, y) === 2; },

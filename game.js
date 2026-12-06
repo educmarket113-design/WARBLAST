@@ -1,6 +1,6 @@
 'use strict';
 (function (WB) {
-  const TS = WB.TS, A = WB.ABIL, WW = WB.WW, WH = WB.WH, TAU = Math.PI * 2;
+  const TS = WB.TS, A = WB.ABIL, TAU = Math.PI * 2;   // WB.WW / WB.WH sont lus à chaque usage : la taille de la carte varie selon le royaume
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const MATCH_TIME = 240;
@@ -763,7 +763,7 @@
       const canMove = !(st.frozen > 0 || st.stun > 0 || st.root > 0 || st.jump || f.dash || f.seqLock) && G.started;
       let sp = f.speed; if (st.slowT > 0) sp *= 1 - (st.slowAmt || 0.4) * (st.slowT / (st.slowMax || 1));
       if (f.cn && WB.cnSlow) sp *= 1 - WB.cnSlow(f);
-      const inWater = W.isWaterAt(f.x, f.y) && !st.jump; if (inWater) sp *= 0.4;
+      const inWater = W.isWaterAt(f.x, f.y) && !st.jump; if (inWater && !W.abyss) sp *= 0.4;
       const mvx = canMove ? f.want.x * sp : 0, mvy = canMove ? f.want.y * sp : 0;
       const a = Math.min(1, dt * 14); f.vx += (mvx - f.vx) * a; f.vy += (mvy - f.vy) * a;
       f.moving = Math.hypot(f.vx, f.vy) > 25; if (f.moving) f.walk += dt * 11;
@@ -782,12 +782,13 @@
         if (W.collide(f, G.walls)) { f.kx *= 0.3; f.ky *= 0.3; }
       }
       const fr = Math.exp(-3.5 * dt); f.kx *= fr; f.ky *= fr;
-      f.x = clamp(f.x, TS + f.r, WW - TS - f.r); f.y = clamp(f.y, TS + f.r, WH - TS - f.r);
+      f.x = clamp(f.x, TS + f.r, WB.WW - TS - f.r); f.y = clamp(f.y, TS + f.r, WB.WH - TS - f.r);
       // dangers
       if (!st.jump) {
         if (inWater) {
           f.drown += dt; f.hp -= 24 * dt; if (Math.random() < dt * 8) G.fx('ring', f.x, f.y, { r: 22, col: '#bfe4ff', life: 0.4, w: 2 });
-          if (f.hp <= 0 || f.drown > 1.6) { G.sfx('drown'); G.fx('burst', f.x, f.y, { col: '#7fc4ff', n: 16, life: 0.7 }); G.kill(f, null, 'eau'); return; }
+          if (W.abyss) { if (f.drown > 0.55) { G.sfx('drown'); G.fx('burst', f.x, f.y, { col: '#0a1030', n: 18, life: 0.8 }); G.kill(f, null, 'abysse'); return; } }   // abysse : chute mortelle
+          else if (f.hp <= 0 || f.drown > 1.6) { G.sfx('drown'); G.fx('burst', f.x, f.y, { col: '#7fc4ff', n: 16, life: 0.7 }); G.kill(f, null, 'eau'); return; }
         } else f.drown = Math.max(0, f.drown - dt * 2);
         f.ventT -= dt;
         if (f.ventT <= 0) for (const v of W.vents) if (Math.abs(v.x - f.x) < 40 && Math.abs(v.y - f.y) < 40 && W.ventState(v, G.t) === 2) { f.ventT = 0.4; G.damage(f, 6, null, 'flamme'); G.burn(f, 12, 2, null, 'flamme'); G.fx('burst', f.x, f.y, { col: '#ff9a3c', n: 4, life: 0.3 }); break; }
@@ -952,7 +953,7 @@
   }
   WB.renderWorld = function (ctx, cw, ch, G, time) {
     const W = G.world, S = W.sprites, z = ch / 560 * ((G.road && G.road.zoom) || 1);
-    const vw = cw / z, vh = ch / z;
+    const vw = cw / z, vh = ch / z, WW = WB.WW, WH = WB.WH;
     let cx = clamp(G.cam.x, vw / 2 - 40, WW - vw / 2 + 40), cy = clamp(G.cam.y, vh / 2 - 40, WH - vh / 2 + 40);
     if (vw > WW) cx = WW / 2; if (vh > WH) cy = WH / 2;
     const sx = (Math.random() - 0.5) * G.shakeV, sy = (Math.random() - 0.5) * G.shakeV;
@@ -965,19 +966,20 @@
       const c = W.code(tx, ty), X = tx * TS, Y = ty * TS;
       const gone = G.br && WB.brOut(G, X + TS / 2, Y + TS / 2);
       if (gone && c !== 1 && c !== 4) { WB.brVoidTile(ctx, G, tx, ty, time); if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y }); else if (c === 5) ctx.drawImage(S.rock, X, Y); else if (c === 6) ctx.drawImage(S.wall2, X, Y); continue; }
+      if (c === 2 && S.abyss) { WB.roadAbyssTile(ctx, X, Y, time, tx, ty, W); continue; }
       if (c === 2 && S.storm) { WB.roadChasm(ctx, X, Y, time, tx, ty); continue; }
       if (c === 2) { ctx.drawImage(S.water, X, Y); const ph = time * 1.4 + tx * 1.3 + ty * 0.7; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X + 32 + Math.sin(ph) * 8, Y + 32, 10 + Math.sin(ph * 1.3) * 3, 3.4, 5.9); ctx.stroke(); continue; }
       if (c === 1) { ctx.drawImage(S.wall, X, Y); continue; }
       if (c === 4) { ctx.drawImage(S.hwall, X, Y); continue; }
       if (W.room[ty * WB.GW + tx]) ctx.drawImage(S.hfloor[(tx + ty) & 1], X, Y);
-      else ctx.drawImage(S.floors[floorVar(S.arena, tx, ty)], X, Y);
+      else { const fm = W.fvar && W.fvar[ty * WB.GW + tx]; ctx.drawImage(fm ? S.floors[fm - 1] : S.floors[floorVar(S.arena, tx, ty)], X, Y); }
       if (W.grass[ty * WB.GW + tx]) list.push({ y: Y + TS - 8, grass: (tx * 5 + ty * 3) % 3, x: X, yy: Y });
       if (c === 6) ctx.drawImage(S.wall2, X, Y);
       else if (c === 5) ctx.drawImage(S.rock, X, Y);
       else if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y });
     }
     const pl0 = G.player, inRoom = (pl0 && pl0.alive) ? W.roomAt(pl0.x, pl0.y) : 0;
-    for (const h of W.houses) if (h.tx + h.w >= tx0 && h.tx <= tx1 && h.ty + h.h >= ty0 && h.ty <= ty1 && !(G.br && WB.brOut(G, (h.tx + h.w / 2) * TS, (h.ty + h.h / 2) * TS))) ctx.drawImage(S.hdoor, (h.tx + 2) * TS, (h.ty + 4) * TS);
+    for (const h of W.houses) if (h.tx + h.w >= tx0 && h.tx <= tx1 && h.ty + h.h >= ty0 && h.ty <= ty1 && !(G.br && WB.brOut(G, (h.tx + h.w / 2) * TS, (h.ty + h.h / 2) * TS))) ctx.drawImage(S.hdoor, (h.tx + (h.dx == null ? 2 : h.dx)) * TS, (h.ty + h.h - 1) * TS);
     // fontaines de flammes
     for (const v of W.vents) {
       if (v.x < vx0 - 60 || v.x > vx0 + vw + 60 || v.y < vy0 - 60 || v.y > vy0 + vh + 60) continue;
@@ -1029,7 +1031,7 @@
       if (h.tx + h.w < tx0 || h.tx > tx1 || h.ty + h.h < ty0 || h.ty > ty1) continue;
       if (G.br && WB.brOut(G, (h.tx + h.w / 2) * TS, (h.ty + h.h / 2) * TS)) continue;
       h.fade = h.fade == null ? 1 : h.fade; const tgt = inRoom === h.id ? 0 : 1; h.fade += (tgt - h.fade) * 0.25;
-      if (h.fade > 0.02) { ctx.globalAlpha = h.fade; ctx.drawImage(S.houses[h.style], h.tx * TS - 12, h.ty * TS - 8); ctx.globalAlpha = 1; }
+      if (h.fade > 0.02) { ctx.globalAlpha = h.fade; ctx.drawImage(h.spr || S.houses[h.style], h.tx * TS - 12, h.ty * TS - 8); ctx.globalAlpha = 1; }
     }
     // dans une maison : tout l'extérieur devient noir
     if (inRoom) {

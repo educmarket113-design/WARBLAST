@@ -137,7 +137,7 @@ window.WB = window.WB || {};
     const R = G.results, s = U.save, r = WB.roadSave(), cfg = G.cfg; if (U.rewardDone) return; U.rewardDone = true;
     G.rewSnap = { coins: s.coins, matches: s.stats.matches, kills: s.stats.kills, wins: s.stats.wins, lvKills: s.lvKills, level: s.level };   // permet de reprendre la partie sans garder la récompense de la défaite
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
-    if (R.win && cfg.level === 2) r.done['2.' + cfg.act] = 1;
+    if (R.win && cfg.level >= 2) r.done[cfg.level + '.' + cfg.act] = 1;
     if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && R.boss) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.unlocked.seigneur && !r.freeUsed) r.pending = 'seigneur'; } }
     s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
