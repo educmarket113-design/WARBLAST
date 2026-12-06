@@ -13,13 +13,13 @@ window.WB = window.WB || {};
 
   // ======================= SOUVERAIN DES PROFONDEURS GELÉES =======================
   // 1. Épée du zéro absolu : cinq perforations successives, puis une entaille finale en croissant.
-  const SW = { wind: 0.95, gap: 0.43, count: 5, thrustR: 275, thrustW: 58, thrustDmg: 4.5, slashR: 300, slashHalf: 1.08, slashDur: 0.78, slashDmg: 18 };
+  const SW = { wind: 0.28, gap: 0.16, count: 5, thrustR: 320, thrustW: 88, thrustDmg: 5.5, slashR: 320, slashHalf: 1.18, slashDur: 0.30, slashDmg: 22 };
   const SW_SLASH_AT = SW.wind + (SW.count - 1) * SW.gap + 0.48;
   const SW_END = SW_SLASH_AT + SW.slashDur;
   WB.exRegister('epee0', { name: 'Épée du zéro absolu', col: '#9be8ff', rech: 7, tier: 'mini', dmg: SW.thrustDmg * SW.count + SW.slashDmg }, function (f, aim, c) {
     const a = Math.atan2(aim.y, aim.x);
     H.add({ k: 'epee0', owner: f, ab: 'epee0', keep: true, x: f.x, y: f.y, ang: a, life: SW_END + 1.45, mul: c.mul, nextPoke: 0, pokeFlash: 0, pokeT: -1, hitFinal: {}, trail: [] });
-    WB.gPose(f, [[SF.sword, 0.8], [SF.sword + 1, 1.35], [SF.sword + 2, 1.8]]);
+    WB.gPose(f, [[SF.sword, 0.22], [SF.sword + 1, 0.42], [SF.sword + 2, 0.48]]);
     f.excl.busy = SW_END + 0.28;
     snd('gl_summon', 0.8);
   });
@@ -30,12 +30,12 @@ window.WB = window.WB || {};
       e.x = f.x; e.y = f.y;
       if (e.t < SW.wind) {
         const T = H.nearestFoe(f, 700);
-        if (T && e.t < SW.wind - 0.18) e.ang = Math.atan2(T.y - f.y, T.x - f.x);
+        if (T && e.t < SW.wind - 0.04) { const L = H.lead(T, 0.18); e.ang = Math.atan2(L.y - f.y, L.x - f.x); }
         converge(G, f.x, f.y - 40, 1, 52);
       }
       // Les cinq pointes sont espacées : chaque passage peut toucher à nouveau la même cible.
       while (e.nextPoke < SW.count && e.t >= SW.wind + e.nextPoke * SW.gap) {
-        const index = e.nextPoke++, a = e.ang, dx = Math.cos(a), dy = Math.sin(a), hitSet = {};
+        const index = e.nextPoke++, T = H.nearestFoe(f, 760), L = T ? H.lead(T, 0.12) : null; if (L) e.ang = Math.atan2(L.y - f.y, L.x - f.x); const a = e.ang, dx = Math.cos(a), dy = Math.sin(a), hitSet = {};
         e.pokeT = e.t; e.pokeFlash = 0.22; e.pokeIndex = index;
         for (const t of H.foes(f)) {
           const rx = t.x - f.x, ry = t.y - f.y, along = rx * dx + ry * dy, side = Math.abs(rx * -dy + ry * dx);
@@ -49,9 +49,10 @@ window.WB = window.WB || {};
         G.shake(2.2); snd('gl_orbhit', 0.38);
       }
       e.pokeFlash = Math.max(0, e.pokeFlash - dt);
-      // Après la cinquième perforation, l'épée balaie lentement un large arc de cercle.
+      // Après les cinq perforations rapides, l'épée balaie immédiatement un large arc de cercle.
       if (e.t >= SW_SLASH_AT) {
         const u = clamp((e.t - SW_SLASH_AT) / SW.slashDur, 0, 1);
+        if (!e.slashStarted) { const T = H.nearestFoe(f, 760); if (T) { const L = H.lead(T, 0.16); e.ang = Math.atan2(L.y - f.y, L.x - f.x); } }
         e.slashU = u;
         e.cur = e.ang - SW.slashHalf + 2 * SW.slashHalf * u;
         e.trail.push(e.cur); if (e.trail.length > 24) e.trail.shift();
@@ -104,16 +105,16 @@ window.WB = window.WB || {};
       if (e.t < SW.wind) {
         const u = clamp(e.t / SW.wind, 0, 1); ang += -Math.PI / 2 - 0.35 * u; sc = 0.45 + 0.55 * u; al = 0.45 + 0.55 * u;
       } else if (e.t < SW_SLASH_AT) {
-        const u = e.pokeFlash > 0 ? 1 - e.pokeFlash / 0.22 : 0; reach = 34 + 58 * u; ang += (e.pokeIndex % 2 ? -0.08 : 0.08);
+        const u = e.pokeFlash > 0 ? 1 - e.pokeFlash / 0.22 : 0; reach = 10 + 18 * u; ang += (e.pokeIndex % 2 ? -0.08 : 0.08);
       } else {
         const u = clamp((e.t - SW_SLASH_AT) / SW.slashDur, 0, 1); ang += -1.0 + 2.0 * u;
       }
-      c.save(); c.translate(f.x + Math.cos(e.ang) * reach, f.y + Math.sin(e.ang) * reach - 8); c.rotate(ang); c.globalAlpha = al;
-      const L = 230 * sc, W0 = 34 * sc, g = c.createLinearGradient(0, -W0, 0, W0); g.addColorStop(0, '#e6faff'); g.addColorStop(0.5, '#6fd0ff'); g.addColorStop(1, '#1f78c8');
-      c.fillStyle = g; c.beginPath(); c.moveTo(30, -W0 * 0.45); c.lineTo(30 + L * 0.8, -W0 * 0.7); c.lineTo(30 + L, 0); c.lineTo(30 + L * 0.8, W0 * 0.7); c.lineTo(30, W0 * 0.45); c.closePath(); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(40, 0); c.lineTo(30 + L * 0.95, 0); c.stroke();
-      for (let k = 1; k <= 4; k++) { const x = 30 + L * k * 0.2; for (const sd of [-1, 1]) { c.fillStyle = '#aef0ff'; c.beginPath(); c.moveTo(x, sd * W0 * 0.65); c.lineTo(x + 14 * sc, sd * (W0 * 0.65 + 20 * sc)); c.lineTo(x + 26 * sc, sd * W0 * 0.6); c.closePath(); c.fill(); c.stroke(); } }
-      c.fillStyle = '#eed27a'; c.fillRect(22, -W0 * 0.9, 12, W0 * 1.8); c.restore();
+      c.save(); const dx = Math.cos(e.ang), dy = Math.sin(e.ang); c.translate(f.x + dx * 12 - dy * 5, f.y - 18 + dy * 12 + dx * 5); c.rotate(ang); c.globalAlpha = al;
+      const L = 210 * sc, W0 = 28 * sc, g = c.createLinearGradient(0, -W0, 0, W0); g.addColorStop(0, '#e6faff'); g.addColorStop(0.5, '#6fd0ff'); g.addColorStop(1, '#1f78c8');
+      c.fillStyle = g; c.beginPath(); c.moveTo(10, -W0 * 0.45); c.lineTo(10 + L * 0.8, -W0 * 0.7); c.lineTo(10 + L, 0); c.lineTo(10 + L * 0.8, W0 * 0.7); c.lineTo(10, W0 * 0.45); c.closePath(); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, 0); c.lineTo(10 + L * 0.95, 0); c.stroke();
+      for (let k = 1; k <= 4; k++) { const x = 10 + L * k * 0.2; for (const sd of [-1, 1]) { c.fillStyle = '#aef0ff'; c.beginPath(); c.moveTo(x, sd * W0 * 0.65); c.lineTo(x + 14 * sc, sd * (W0 * 0.65 + 20 * sc)); c.lineTo(x + 26 * sc, sd * W0 * 0.6); c.closePath(); c.fill(); c.stroke(); } }
+      c.fillStyle = '#eed27a'; c.fillRect(2, -W0 * 0.9, 12, W0 * 1.8); c.restore();
     }
   };
   // 2. Cercle de congélation : cercle lumineux, fissures circulaires qui se propagent, ralentissement puis immobilisation
