@@ -44,6 +44,7 @@ window.WB = window.WB || {};
       if (chapter2.includes(id)) return !!(chapter2Done && r.unlocked && r.unlocked[id]);
       // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
       if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero);
+      if (id === 'seigneur') return !!(r && r.unlocked && r.unlocked.seigneur && ((r.freeBossChoice === 'seigneur' && r.freeUsed) || (r.purchasedBosses && r.purchasedBosses.seigneur)));
       return !!(r && r.unlocked && r.unlocked[id]);
     } catch (e) { return false; }
   };
