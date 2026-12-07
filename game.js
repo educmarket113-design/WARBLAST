@@ -783,8 +783,8 @@
       }
       const fr = Math.exp(-3.5 * dt); f.kx *= fr; f.ky *= fr;
       f.x = clamp(f.x, TS + f.r, WB.WW - TS - f.r); f.y = clamp(f.y, TS + f.r, WB.WH - TS - f.r);
-      // dangers
-      if (!st.jump) {
+      // dangers (les créatures qui flottent, f.hover, ne tombent pas dans l'eau ni dans l'abysse)
+      if (!st.jump && !f.hover) {
         if (inWater) {
           f.drown += dt; f.hp -= 24 * dt; if (Math.random() < dt * 8) G.fx('ring', f.x, f.y, { r: 22, col: '#bfe4ff', life: 0.4, w: 2 });
           if (W.abyss) { if (f.drown > 0.55) { G.sfx('drown'); G.fx('burst', f.x, f.y, { col: '#0a1030', n: 18, life: 0.8 }); G.kill(f, null, 'abysse'); return; } }   // abysse : chute mortelle

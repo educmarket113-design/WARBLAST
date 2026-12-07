@@ -54,3 +54,11 @@ Non testé : équilibre réel (coups pour tuer), coop, tactile, performance mobi
 Le joueur choisit librement quel monstre affronter en premier. Les actes 2 à 6 s'ouvrent tous dès que l'Acte 1 est terminé (`needs: ['a1']` dans roadabyss.js, lu par roadworld.js). L'Acte 7 exige les trois fragments : actes 2, 4 et 6 terminés. Les actes 3 et 5 (Dévoreur, Raie Fantôme) restent libres mais n'ouvrent pas le Roi ; à confirmer si leur victoire doit aussi être obligatoire avant l'Acte 7.
 
 Confirmé par le propriétaire : les cinq monstres doivent tous être vaincus. L'Acte 7 exige donc les actes 2 à 6 (`needs` mis à jour). Au premier combat, le joueur n'a pas le trident assemblé : dégâts du joueur réduits de 90 %, défaite scénarisée, transport au Royaume de Glace (Acte 8, forgeron), puis combat final (Acte 9).
+
+## Acte 3 : Dévoreur (monstre 2, sans fragment)
+- Planche `img/devoreur_sheet.png` : 5 angles (face, trois quarts avant, profil, trois quarts arrière, dos) x 29 images de 192 px. Le profil gauche est le miroir du droit. Générée par script d'après l'image fournie.
+- Taille : environ 190 px d'affichage (échelle 1.2), rayon de collision 58, PV 1300 (x1.6 en solo). Le Roi devra être plus grand. Il vole (`hover`) : ignore l'eau et le vide.
+- Particules animées en continu, même à l'arrêt : lucioles orbitales (derrière et devant), halo, spores de la gueule. Elles changent pendant les capacités.
+- Capacités (PROVISOIRES) : Rayon du Grand Œil (visée verrouillée puis balayage), Dévoration (aspiration, dégâts au centre, soin du monstre), Fission des yeux (3 yeux explosifs, 4 en phase 2, 6 maximum). Morsure en attaque normale. Phase 2 sous 50 % : recharges x0.75.
+- Territoire `abysse_devoreur` (96x64) : 9 gardes sur îlots, puis grande place. Mission : tuer les gardes, tuer le Dévoreur (dernière étape, aucun fragment). Ses yeux disparaissent à sa mort.
+- Test Playwright : 9 gardes, boss, 13 états observés, 3 yeux max simultanés, mort et fin de mission sans erreur console. Non testé : coop, tactile, équilibrage réel, performance mobile (planche 1920x2880).

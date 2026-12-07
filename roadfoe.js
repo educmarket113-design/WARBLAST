@@ -56,7 +56,7 @@ window.WB = window.WB || {};
     const W = G.world, R = f.road, d = Math.hypot(tx - f.x, ty - f.y);
     if (d <= (stop || 8)) { f.want.x = f.want.y = 0; return d; }
     let gx = tx, gy = ty;
-    if (!(W.walkLos || W.los).call(W, f.x, f.y, tx, ty) && d > 90) {
+    if (!(f.hover ? W.los : (W.walkLos || W.los)).call(W, f.x, f.y, tx, ty) && d > 90) {
       R.pathT -= dt; if (!R.path || R.pathT <= 0) { R.path = W.path(f.x, f.y, tx, ty); R.pi = 0; R.pathT = 0.6; }
       while (R.path && R.pi < R.path.length - 1 && Math.hypot(R.path[R.pi].x - f.x, R.path[R.pi].y - f.y) < 40) R.pi++;
       if (R.path && R.path[R.pi]) { gx = R.path[R.pi].x; gy = R.path[R.pi].y; }
