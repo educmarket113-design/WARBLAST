@@ -79,3 +79,13 @@ Confirmé par le propriétaire : les cinq monstres doivent tous être vaincus. L
 - Territoire `abysse_raie` : 9 gardes, puis arène en anneau autour d'un gouffre central. Dernière étape : tuer la Raie (pas de fragment).
 - Test Playwright : tous les états joués, mort, fin de mission, sans erreur console. Non testé : coop, tactile, équilibrage, performance mobile.
 - Acte 6 (Crocodile des Fosses, bas du trident) : en attente de son image, non jouable.
+
+
+## Mise à jour : capacités du Serpent des Profondeurs (2026-12-07)
+Les trois capacités validées et implémentées dans roadabyssserpent.js remplacent les quatre anciennes propositions provisoires :
+- Étreinte mortelle : queue ciblant la position verrouillée, avertissement au sol, surgissement, capture, compression/immobilisation, puis projection au sol avec dégâts d'impact.
+- Les Crocs du Néant : quatre mâchoires matérialisées successivement, chacune avec marque d'avertissement, apparition et morsure. Les cibles alternent entre les joueurs vivants en coop quand plusieurs cibles sont disponibles.
+- La Queue tombante : cible verrouillée et signalée, cinq frappes rapides (intervalle 0,135 s), puis sixième frappe plus puissante avec fort recul.
+Les attaques ont des animations/effets dessinés, des télégraphes, des secousses, des dégâts distincts et des sons dédiés existants (charge, eau, fouet, claquement, impact lourd). Les recharges sont réduites en phase 2 selon le multiplicateur déjà prévu.
+Valeurs initiales à équilibrer en jeu : Étreinte 1,9x à la capture + 3,1x à l'écrasement ; Crocs 4 morsures à 2,15x ; Queue 5 coups à 0,52x puis 1 coup à 2,8x. Les valeurs de dégâts sont multipliées par les règles de dégâts des boss du moteur.
+Non vérifié ici : rendu réel sur téléphone, fluidité des sprites, équilibrage en partie et comportement réseau coop. La vérification statique et syntaxique sera faite après publication.
