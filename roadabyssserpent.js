@@ -7,7 +7,7 @@ window.WB = window.WB || {};
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, idle, players, rnd } = H, snd = H.snd;
   const FW = 240, KS = 0.72;   // taille d'une image de la planche, échelle d'affichage (monstre d'environ 125 px de haut)
-  // numéros d'images : repos 0-3, déplacement 4-9, apparition 10-13, coup de tête 14-16, morsure 17-19, étreinte 20-22, surgissement 23-25, dégâts 26, coup puissant 27, mort 28-32
+  // numéros d'images : repos 0-3, déplacement 4-9, apparition 10-13, coup de tête 14-16, étreinte 17-19, mâchoires 20-22, queue tombante 23-25, dégâts 26, coup puissant 27, mort 28-32
   const F = { idle: 0, move: 4, spawn: 10, atk: 14, c1: 17, c2: 20, c3: 23, hurt: 26, big: 27, death: 28 };
 
   FP.ab_serpent = { name: 'Serpent des Profondeurs', hp: 900, r: 40, speed: 150, aggro: 1500, dmg: 10, scale: 1, corpse: 1.7,
@@ -39,91 +39,265 @@ window.WB = window.WB || {};
     ctx.restore();
   };
 
-  // ---------- IA et capacités ----------
+  // ---------- IA et trois capacités du Serpent ----------
   const go = (f, st, dur) => { setSt(f, st, dur); f.road.tm = dur; f.road.sd = dur; };
   const cm = f => f.road.ph2 ? FP.ab_serpent.phase2Cd : 1;
-  function addDot(G, p, owner, P) {
-    const R = G.road; R.dots = R.dots || []; const d = R.dots.find(x => x.t === p);
-    if (d) { d.left = P.poison; return; }
-    R.dots.push({ t: p, left: P.poison, tick: P.poisonTick, owner: owner, P: P });
+  const alivePlayers = G => players(G).filter(p => p.alive);
+  function lockTarget(tg, lead) {
+    return { x: tg.x + (tg.vx || 0) * (lead || 0), y: tg.y + (tg.vy || 0) * (lead || 0), id: tg.id };
   }
+  function findLocked(G, lock) {
+    return alivePlayers(G).find(p => p.id === lock.id) || null;
+  }
+  function hitAt(G, f, x, y, radius, amount, opts, sound) {
+    let hit = false;
+    for (const p of alivePlayers(G)) {
+      if (Math.hypot(p.x - x, p.y - y) <= radius + p.r) {
+        hurt(G, p, amount, f, opts || {});
+        hit = true;
+      }
+    }
+    if (hit && sound) snd(sound, 0.65);
+    return hit;
+  }
+  function lockJaws(G, f, R) {
+    const ps = alivePlayers(G);
+    if (!ps.length) return null;
+    let pick = ps.reduce((best, p) => !best || dist(f, p) < dist(f, best) ? p : best, null);
+    if (ps.length > 1 && R.lastJawId != null) {
+      const alt = ps.find(p => p.id !== R.lastJawId);
+      if (alt && dist(f, alt) < dist(f, pick) * 1.35) pick = alt;
+    }
+    R.lastJawId = pick.id;
+    return lockTarget(pick, 0.18);
+  }
+
+  FP.ab_serpent = Object.assign(FP.ab_serpent, {
+    c1Warn: 0.72, c1Rise: 0.22, c1Hold: 0.78, c1Rec: 0.85, c1Cd: 8.5, c1R: 66,
+    c1GrabMul: 1.9, c1SlamMul: 3.1,
+    c2Warn: 0.52, c2WaveWarn: 0.32, c2Bite: 0.19, c2Gap: 0.17, c2Count: 4, c2R: 76, c2Cd: 10.5, c2Mul: 2.15,
+    c3Warn: 0.62, c3Interval: 0.135, c3FinalGap: 0.18, c3R: 94, c3Cd: 11.5, c3TapMul: 0.52, c3FinalMul: 2.8
+  });
+
   AI.ab_serpent = function (G, f, tg, dt, P) {
     const R = f.road, W = G.world;
-    R.bigT = Math.max(0, (R.bigT || 0) - dt); if (R.lastHp != null && R.lastHp - f.hp > f.maxhp * 0.06) R.bigT = 0.4; R.lastHp = f.hp;
-    if (!R.ph2 && f.hp < f.maxhp * P.phase2) { R.ph2 = true; G.fx('ring', f.x, f.y, { r: 120, col: '#ff6a8a', life: 0.5, w: 6 }); snd('el_reson', 0.5); }
-    if (R.st === 'spawn') { if (!R.tm && R.tm !== 0) go(f, 'spawn', 1.3); stop(f); f.st.invuln = 0.3; R.tm -= dt; R.pf = null; if (R.tm <= 0) { setSt(f, 'idle'); R.pf = null; R.cd.c1 = 2; R.cd.c2 = 4; R.cd.c3 = 6; R.cd.atk = 1; } return; }
-    const hid = R.st === 'c3s' || R.st === 'c3f'; if (hid) f.st.invuln = Math.max(f.st.invuln || 0, 0.25);
-    R.tel = null;
-    if (!tg) { stop(f); R.pf = null; return; }
-    face(f, tg); const d = dist(f, tg), ux = (tg.x - f.x) / (d || 1), uy = (tg.y - f.y) / (d || 1);
-    if (R.st === 'idle') {
-      R.pf = null; f.speed = P.speed * (R.ph2 ? 1.15 : 1);
-      if (d > 230) steer(G, f, tg.x, tg.y, dt, 200); else if (d < 140) { f.want.x = -ux; f.want.y = -uy; } else stop(f);
-      if (cdReady(f, 'c2') && d < P.c2R - 10) { go(f, 'c2w', P.c2Wind); snd('el_hcharge', 0.4); }
-      else if (cdReady(f, 'c1') && d > P.c1Min && d < P.c1Max && (W.walkLos || W.los).call(W, f.x, f.y, tg.x, tg.y)) { go(f, 'c1w', P.c1Wind); R.dir = { x: ux, y: uy }; snd('el_hcharge', 0.4); }
-      else if (cdReady(f, 'c3') && d > 130) { go(f, 'c3d', P.c3Dive); snd('wtr', 0.5); }
-      else if (cdReady(f, 'atk') && d < P.atkReach - 20) { go(f, 'atkw', P.atkWind); snd('el_hcharge', 0.3); }
+    R.bigT = Math.max(0, (R.bigT || 0) - dt);
+    if (R.lastHp != null && R.lastHp - f.hp > f.maxhp * 0.06) R.bigT = 0.4;
+    R.lastHp = f.hp;
+    if (!R.ph2 && f.hp < f.maxhp * P.phase2) {
+      R.ph2 = true;
+      G.fx('ring', f.x, f.y, { r: 120, col: '#ff6a8a', life: 0.5, w: 6 });
+      snd('el_reson', 0.65);
+    }
+    if (R.st === 'spawn') {
+      if (R.tm == null) go(f, 'spawn', 1.3);
+      stop(f); f.st.invuln = 0.3; R.tm -= dt; R.pf = null;
+      if (R.tm <= 0) {
+        setSt(f, 'idle'); R.pf = null;
+        R.cd.c1 = 2; R.cd.c2 = 3; R.cd.c3 = 4; R.cd.atk = 1;
+      }
       return;
     }
-    R.tm -= dt;
-    // coup de tête
-    if (R.st === 'atkw') { stop(f); R.pf = F.atk; if (R.tm <= 0) { go(f, 'atk', 0.22); R.hit = false; } }
-    else if (R.st === 'atk') {
-      stop(f); R.pf = F.atk + 1; if (!R.hit) { R.hit = true; snd('hit', 0.5); G.shake(3); for (const p of players(G)) { const q = dist(f, p); if (q < P.atkReach + p.r && Math.cos(Math.atan2(p.y - f.y, p.x - f.x) - Math.atan2(f.face.y, f.face.x)) > 0.45) hurt(G, p, P.dmg, f, { kb: { x: (p.x - f.x) / (q || 1), y: (p.y - f.y) / (q || 1), f: 260 } }); } G.fx('ring', f.x + f.face.x * 110, f.y + f.face.y * 110 - 10, { r: 70, col: '#ffd0d8', life: 0.25, w: 4 }); }
-      if (R.tm <= 0) { go(f, 'atkr', 0.5); R.cd.atk = P.atkCd * cm(f); }
-    } else if (R.st === 'atkr') { stop(f); R.pf = F.atk + 2; if (R.tm <= 0) setSt(f, 'idle'); }
-    // C1 : Morsure plongeante
-    else if (R.st === 'c1w') {
-      stop(f); R.pf = F.c1; if (R.tm > 0.3) R.dir = { x: ux, y: uy };
-      R.tel = { kind: 'line', x: f.x, y: f.y, dx: R.dir.x, dy: R.dir.y, len: P.c1Dash * P.c1T + 130, w: 74, a: 1 - R.tm / R.sd, lock: R.tm <= 0.3 };
-      if (R.tm <= 0) { go(f, 'c1', P.c1T); R.hit = false; snd('wtr', 0.6); }
-    } else if (R.st === 'c1') {
-      R.pf = F.c1 + 1; const dr = R.dir; f.vx = dr.x * P.c1Dash; f.vy = dr.y * P.c1Dash; f.want.x = dr.x; f.want.y = dr.y; f.face.x = dr.x; f.face.y = dr.y; R.hitT = 0.1;
-      if (!R.hit) for (const p of players(G)) if (dist(f, p) < f.r + p.r + 85) { R.hit = true; hurt(G, p, P.dmg * P.c1Mul, f, { kb: { x: dr.x, y: dr.y, f: 300 } }); addDot(G, p, f, P); G.fx('burst', p.x, p.y, { col: '#9dff6a', n: 10, life: 0.4 }); }
-      if (R.tm <= 0 || W.solidAt(f.x + dr.x * (f.r + 14), f.y + dr.y * (f.r + 14)) || W.codeAt(f.x + dr.x * 70, f.y + dr.y * 70) === 2) { f.vx = f.vy = 0; go(f, 'c1r', P.c1Rec); R.cd.c1 = P.c1Cd * cm(f); }
-    } else if (R.st === 'c1r') { stop(f); R.pf = F.c1 + 2; if (R.tm <= 0) setSt(f, 'idle'); }
-    // C2 : Étreinte des anneaux
-    else if (R.st === 'c2w') {
-      stop(f); R.pf = F.c2; R.tel = { kind: 'ring', x: f.x, y: f.y, r: P.c2R, a: 1 - R.tm / R.sd, col: '255,110,150' };
-      if (R.tm <= 0) { go(f, 'c2', P.c2Pull); R.pt = 0; snd('el_shock', 0.5); }
-    } else if (R.st === 'c2') {
-      stop(f); R.pf = F.c2 + 1; R.tel = { kind: 'ring', x: f.x, y: f.y, r: P.c2R * (R.tm / R.sd * 0.4 + 0.6), a: 1, col: '255,110,150' }; R.pt -= dt;
-      if (R.pt <= 0) { R.pt = 0.07; for (const p of players(G)) { const q = dist(f, p); if (q < P.c2R && q > 70) G.knock(p, (f.x - p.x) / q, (f.y - p.y) / q, 300); } }
-      if (R.tm <= 0) {
-        for (const p of players(G)) if (dist(f, p) < P.c2Squeeze + p.r) { hurt(G, p, P.dmg * P.c2Mul, f, { stun: 0.3 }); G.status(p, 'slow', P.c2Slow); }
-        G.shake(6); snd('el_shock', 0.7); G.fx('ring', f.x, f.y, { r: P.c2Squeeze, col: '#ff6a8a', life: 0.35, w: 7 }); go(f, 'c2r', P.c2Rec); R.cd.c2 = P.c2Cd * cm(f);
-      }
-    } else if (R.st === 'c2r') { stop(f); R.pf = F.c2 + 2; if (R.tm <= 0) setSt(f, 'idle'); }
-    // C3 : Surgissement des profondeurs
-    else if (R.st === 'c3d') { stop(f); R.pf = F.c3; if (R.tm <= 0) { go(f, 'c3s', P.c3Sub); G.fx('ring', f.x, f.y, { r: 90, col: '#9fe8ff', life: 0.4, w: 5 }); snd('wtr', 0.5); } }
-    else if (R.st === 'c3s') {
-      R.pf = F.c3 + 1; f.speed = P.c3Speed; steer(G, f, tg.x, tg.y, dt, 20); R.bub = (R.bub || 0) - dt; if (R.bub <= 0) { R.bub = 0.12; G.fx('burst', f.x, f.y, { col: '#cfeeff', n: 3, life: 0.4 }); }
-      R.tel = { kind: 'ring', x: f.x, y: f.y, r: P.c3R, a: 0.25, col: '255,200,120' };
-      if (R.tm <= 0) go(f, 'c3f', P.c3Freeze);
-    } else if (R.st === 'c3f') { stop(f); R.pf = F.c3 + 1; R.tel = { kind: 'ring', x: f.x, y: f.y, r: P.c3R, a: 1 - R.tm / R.sd * 0.5, col: '255,90,90' }; if (R.tm <= 0) { go(f, 'c3e', P.c3Erupt); R.hit = false; } }
-    else if (R.st === 'c3e') {
-      stop(f); R.pf = F.c3 + 2; f.st.invuln = 0;
-      if (!R.hit) { R.hit = true; G.shake(9); snd('boom', 0.7); G.fx('ring', f.x, f.y, { r: P.c3R, col: '#9fe8ff', life: 0.45, w: 8 }); G.fx('burst', f.x, f.y, { col: '#cfeeff', n: 22, life: 0.6 });
-        for (const p of players(G)) { const q = dist(f, p); if (q < P.c3R + p.r) hurt(G, p, P.dmg * P.c3Mul, f, { kb: { x: (p.x - f.x) / (q || 1), y: (p.y - f.y) / (q || 1), f: 520 }, stun: 0.5 }); } }
-      if (R.tm <= 0) { go(f, 'c3r', P.c3Rec); R.cd.c3 = P.c3Cd * cm(f); }
-    } else if (R.st === 'c3r') { stop(f); R.pf = F.c2 + 2; if (R.tm <= 0) setSt(f, 'idle'); }
-  };
+    R.tel = null;
+    if (!tg && R.st === 'idle') { stop(f); R.pf = null; return; }
+    if (tg) face(f, tg);
+    const d = tg ? dist(f, tg) : 9999;
+    const ux = tg ? (tg.x - f.x) / (d || 1) : 0, uy = tg ? (tg.y - f.y) / (d || 1) : 0;
 
-  // poison : dégâts répétés, ils ne s'empilent pas (la durée est simplement relancée)
-  const prevEnts = WB.roadEntsUpdate;
-  WB.roadEntsUpdate = function (G, dt) {
-    prevEnts(G, dt); const R = G.road, L = R.dots; if (!L) return;
-    for (let i = L.length - 1; i >= 0; i--) {
-      const d = L[i]; if (!d.t.alive) { L.splice(i, 1); continue; }
-      d.left -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick = d.P.poisonTick; hurt(G, d.t, d.P.poisonDmg, d.owner); G.fx('burst', d.t.x, d.t.y, { col: '#9dff6a', n: 3, life: 0.3 }); }
-      if (d.left <= 0) L.splice(i, 1);
+    if (R.st === 'idle') {
+      R.pf = null; f.speed = P.speed * (R.ph2 ? 1.15 : 1);
+      if (d > 250) steer(G, f, tg.x, tg.y, dt, 210);
+      else if (d < 145) { f.want.x = -ux; f.want.y = -uy; }
+      else stop(f);
+
+      // Priorité aux attaques signatures, puis au coup de tête normal.
+      if (cdReady(f, 'c1') && d > 130 && d < 690) {
+        R.lock = lockTarget(tg, 0.12); go(f, 'c1w', P.c1Warn); snd('el_hcharge', 0.55);
+      } else if (cdReady(f, 'c2') && d < 760) {
+        R.wave = 0; R.jawLock = lockJaws(G, f, R);
+        go(f, 'c2w', P.c2Warn); snd('el_hcharge2', 0.55);
+      } else if (cdReady(f, 'c3') && d < 780) {
+        R.tailLock = lockTarget(tg, 0.28);
+        go(f, 'c3w', P.c3Warn); snd('el_hcharge', 0.5);
+      } else if (cdReady(f, 'atk') && d < P.atkReach - 20) {
+        go(f, 'atkw', P.atkWind); snd('el_hcharge', 0.3);
+      }
+      return;
+    }
+
+    R.tm -= dt;
+    // Attaque normale : coup de tête frontal.
+    if (R.st === 'atkw') {
+      stop(f); R.pf = F.atk;
+      if (R.tm <= 0) { go(f, 'atk', 0.22); R.hit = false; }
+    } else if (R.st === 'atk') {
+      stop(f); R.pf = F.atk + 1;
+      if (!R.hit) {
+        R.hit = true; snd('el_hit', 0.5); G.shake(3);
+        for (const p of alivePlayers(G)) {
+          const q = dist(f, p);
+          if (q < P.atkReach + p.r && Math.cos(Math.atan2(p.y - f.y, p.x - f.x) - Math.atan2(f.face.y, f.face.x)) > 0.45)
+            hurt(G, p, P.dmg, f, { kb: { x: (p.x - f.x) / (q || 1), y: (p.y - f.y) / (q || 1), f: 260 } });
+        }
+        G.fx('ring', f.x + f.face.x * 110, f.y + f.face.y * 110 - 10, { r: 70, col: '#ffd0d8', life: 0.25, w: 4 });
+      }
+      if (R.tm <= 0) { go(f, 'atkr', 0.5); R.cd.atk = P.atkCd * cm(f); }
+    } else if (R.st === 'atkr') {
+      stop(f); R.pf = F.atk + 2; if (R.tm <= 0) setSt(f, 'idle');
+    }
+
+    // 1. ÉTREINTE MORTELLE : la queue surgit sous la position verrouillée,
+    // capture, comprime puis projette le joueur au sol.
+    else if (R.st === 'c1w') {
+      stop(f); R.pf = F.c1;
+      R.tel = { kind: 'grabMark', x: R.lock.x, y: R.lock.y, r: P.c1R, a: 1 - R.tm / R.sd };
+      if (R.tm <= 0) {
+        go(f, 'c1rise', P.c1Rise); R.tel = { kind: 'grab', x: R.lock.x, y: R.lock.y, r: P.c1R, phase: 0 };
+        snd('wtr', 0.65); G.shake(3);
+      }
+    } else if (R.st === 'c1rise') {
+      stop(f); R.pf = F.c1 + 1;
+      R.tel = { kind: 'grab', x: R.lock.x, y: R.lock.y, r: P.c1R, phase: 0.55 + (1 - R.tm / R.sd) * 0.45 };
+      if (R.tm <= 0) {
+        const p = findLocked(G, R.lock);
+        if (p && dist(p, R.lock) < P.c1R + p.r) {
+          R.grabbed = p; R.grabX = R.lock.x; R.grabY = R.lock.y;
+          p.x = R.grabX; p.y = R.grabY; p.vx = p.vy = p.kx = p.ky = 0;
+          G.status(p, 'root', P.c1Hold + 0.3);
+          hurt(G, p, P.dmg * P.c1GrabMul, f, { stun: 0.18 });
+          G.fx('ring', p.x, p.y, { r: 62, col: '#63d8d0', life: 0.35, w: 6 });
+          snd('el_whip', 0.75);
+          go(f, 'c1hold', P.c1Hold);
+        } else {
+          snd('el_hit', 0.25); go(f, 'c1rec', P.c1Rec); R.cd.c1 = P.c1Cd * cm(f);
+        }
+      }
+    } else if (R.st === 'c1hold') {
+      stop(f); R.pf = F.c1 + 1;
+      R.tel = { kind: 'grab', x: R.grabX, y: R.grabY, r: P.c1R, phase: 1 };
+      if (R.grabbed && R.grabbed.alive) {
+        const p = R.grabbed; p.x = R.grabX; p.y = R.grabY; p.vx = p.vy = p.kx = p.ky = 0;
+      }
+      if (R.tm <= 0) {
+        const p = R.grabbed; 
+        if (p && p.alive) {
+          const dx = p.x - f.x, dy = p.y - f.y, l = Math.hypot(dx, dy) || 1;
+          hurt(G, p, P.dmg * P.c1SlamMul, f, { kb: { x: dx / l, y: dy / l, f: 620 }, stun: 0.42 });
+          G.fx('burst', p.x, p.y, { col: '#9fe8ff', n: 24, life: 0.65 });
+          G.fx('ring', p.x, p.y, { r: 118, col: '#e9fbff', life: 0.45, w: 8 });
+          G.shake(10); snd('el_boom', 0.8);
+        }
+        R.grabbed = null; go(f, 'c1rec', P.c1Rec); R.cd.c1 = P.c1Cd * cm(f);
+      }
+    } else if (R.st === 'c1rec') {
+      stop(f); R.pf = F.c1 + 2; if (R.tm <= 0) setSt(f, 'idle');
+    }
+
+    // 2. LES CROCS DU NÉANT : quatre mâchoires surgissent et mordent
+    // successivement des positions ciblées, en alternant les joueurs en coop.
+    else if (R.st === 'c2w') {
+      stop(f); R.pf = F.c2;
+      if (!R.jawLock) R.jawLock = lockJaws(G, f, R);
+      if (R.jawLock) R.tel = { kind: 'jaw', x: R.jawLock.x, y: R.jawLock.y, r: P.c2R, active: false, a: 1 - R.tm / R.sd };
+      if (R.tm <= 0) {
+        R.wave = 0; R.jawStage = 'warn'; go(f, 'c2seq', P.c2WaveWarn);
+        snd('wtr', 0.55);
+      }
+    } else if (R.st === 'c2seq') {
+      stop(f); R.pf = R.jawStage === 'bite' ? F.c2 + 1 : F.c2;
+      if (R.jawLock) R.tel = { kind: 'jaw', x: R.jawLock.x, y: R.jawLock.y, r: P.c2R, active: R.jawStage === 'bite', a: R.jawStage === 'warn' ? 1 - R.tm / R.sd : 1 };
+      if (R.tm <= 0) {
+        if (R.jawStage === 'warn') {
+          hitAt(G, f, R.jawLock.x, R.jawLock.y, P.c2R, P.dmg * P.c2Mul, { stun: 0.22, kb: { x: (R.jawLock.x - f.x) / (dist(f, R.jawLock) || 1), y: (R.jawLock.y - f.y) / (dist(f, R.jawLock) || 1), f: 180 } });
+          R.jawStage = 'bite'; go(f, 'c2seq', P.c2Bite); snd('el_crack', 0.72); G.shake(4);
+          G.fx('burst', R.jawLock.x, R.jawLock.y, { col: '#a7f4ff', n: 16, life: 0.45 });
+        } else if (R.jawStage === 'bite') {
+          R.wave++;
+          if (R.wave >= P.c2Count) {
+            go(f, 'c2rec', 0.9); R.cd.c2 = P.c2Cd * cm(f);
+          } else {
+            R.jawLock = lockJaws(G, f, R); R.jawStage = 'gap'; go(f, 'c2seq', P.c2Gap);
+          }
+        } else {
+          R.jawStage = 'warn'; go(f, 'c2seq', P.c2WaveWarn);
+        }
+      }
+    } else if (R.st === 'c2rec') {
+      stop(f); R.pf = F.c2 + 2; if (R.tm <= 0) { R.jawLock = null; setSt(f, 'idle'); }
+    }
+
+    // 3. LA QUEUE TOMBANTE : cinq coups rapides, puis un sixième coup
+    // nettement plus lourd qui repousse violemment les joueurs touchés.
+    else if (R.st === 'c3w') {
+      stop(f); R.pf = F.c3;
+      R.tel = { kind: 'tailMark', x: R.tailLock.x, y: R.tailLock.y, r: P.c3R, a: 1 - R.tm / R.sd };
+      if (R.tm <= 0) {
+        R.hitNo = 0; go(f, 'c3seq', P.c3Interval); snd('wtr', 0.65); G.shake(3);
+      }
+    } else if (R.st === 'c3seq') {
+      stop(f); R.pf = F.c3 + 1;
+      R.tel = { kind: 'tail', x: R.tailLock.x, y: R.tailLock.y, r: P.c3R, hit: R.hitNo || 0 };
+      if (R.tm <= 0) {
+        if (R.hitNo < 5) {
+          R.hitNo++;
+          hitAt(G, f, R.tailLock.x, R.tailLock.y, P.c3R, P.dmg * P.c3TapMul, { kb: { x: (R.tailLock.x - f.x) / (dist(f, R.tailLock) || 1), y: (R.tailLock.y - f.y) / (dist(f, R.tailLock) || 1), f: 65 } });
+          snd('el_whip', 0.46); G.shake(2);
+          G.fx('burst', R.tailLock.x, R.tailLock.y, { col: '#78dce8', n: 7, life: 0.28 });
+          go(f, 'c3seq', R.hitNo === 5 ? P.c3FinalGap : P.c3Interval);
+        } else {
+          hitAt(G, f, R.tailLock.x, R.tailLock.y, P.c3R + 12, P.dmg * P.c3FinalMul, { kb: { x: (R.tailLock.x - f.x) / (dist(f, R.tailLock) || 1), y: (R.tailLock.y - f.y) / (dist(f, R.tailLock) || 1), f: 760 }, stun: 0.38 });
+          snd('el_boom', 0.85); G.shake(11);
+          G.fx('ring', R.tailLock.x, R.tailLock.y, { r: P.c3R + 42, col: '#b8faff', life: 0.5, w: 9 });
+          G.fx('burst', R.tailLock.x, R.tailLock.y, { col: '#78dce8', n: 28, life: 0.6 });
+          go(f, 'c3rec', 0.95); R.cd.c3 = P.c3Cd * cm(f);
+        }
+      }
+    } else if (R.st === 'c3rec') {
+      stop(f); R.pf = F.c3 + 2; if (R.tm <= 0) setSt(f, 'idle');
     }
   };
 
-  // ---------- rendu des télégraphes, du fragment ----------
+  // ---------- rendu des télégraphes et des attaques physiques ----------
   function drawTel(ctx, f, time) {
     const T = f.road.tel; if (!T) return; ctx.save();
-    if (T.kind === 'line') {
+    if (T.kind === 'grabMark' || T.kind === 'tailMark') {
+      const pulse = 0.88 + 0.12 * Math.sin(time * 24), col = T.kind === 'grabMark' ? '255,65,95' : '95,235,245';
+      ctx.fillStyle = 'rgba(' + col + ',' + (0.16 + T.a * 0.16) + ')';
+      ctx.strokeStyle = 'rgba(' + col + ',0.95)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(T.x, T.y + 12, T.r * pulse, T.r * 0.62 * pulse, 0, 0, PI2); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 4; i++) { const a = time * 1.8 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(T.x + Math.cos(a) * (T.r + 12), T.y + Math.sin(a) * (T.r * 0.62 + 12)); ctx.lineTo(T.x + Math.cos(a) * (T.r + 28), T.y + Math.sin(a) * (T.r * 0.62 + 28)); ctx.stroke(); }
+    } else if (T.kind === 'grab') {
+      const p = Math.max(0, Math.min(1, T.phase || 0)), x = T.x, y = T.y;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#103d50'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(x - 72, y + 92); ctx.bezierCurveTo(x - 118, y + 24, x - 54, y - 82, x + 8, y - 56); ctx.bezierCurveTo(x + 76, y - 30, x + 94, y + 56, x + 30, y + 74); ctx.stroke();
+      ctx.strokeStyle = '#42bfc0'; ctx.lineWidth = 25; ctx.beginPath(); ctx.moveTo(x - 72, y + 92); ctx.bezierCurveTo(x - 118, y + 24, x - 54, y - 82, x + 8, y - 56); ctx.bezierCurveTo(x + 76, y - 30, x + 94, y + 56, x + 30, y + 74); ctx.stroke();
+      ctx.strokeStyle = 'rgba(190,255,250,' + (0.25 + p * 0.55) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, y + 8, 54 - p * 10, 35 - p * 7, 0, 0, PI2); ctx.stroke();
+      ctx.fillStyle = 'rgba(120,240,245,.35)'; ctx.beginPath(); ctx.arc(x, y, 20 + p * 12, 0, PI2); ctx.fill();
+    } else if (T.kind === 'jaw') {
+      const x = T.x, y = T.y, r = T.r, pulse = 0.9 + 0.1 * Math.sin(time * 28);
+      if (!T.active) {
+        ctx.fillStyle = 'rgba(255,65,85,.18)'; ctx.strokeStyle = 'rgba(255,95,110,.95)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(x, y + 12, r * pulse, r * 0.62 * pulse, 0, 0, PI2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 12, y - r * 0.55); ctx.lineTo(x, y - r * 0.9); ctx.lineTo(x + 12, y - r * 0.55); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#123c4b'; ctx.strokeStyle = '#061b29'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(x, y + 8, r * 0.92, r * 0.56, 0, 0, PI2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#45cbd0'; ctx.strokeStyle = '#123b48'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x - r, y - 10); ctx.quadraticCurveTo(x, y - r * 1.05, x + r, y - 10); ctx.quadraticCurveTo(x, y + 4, x - r, y - 10); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - r, y + 12); ctx.quadraticCurveTo(x, y + r * 0.95, x + r, y + 12); ctx.quadraticCurveTo(x, y - 2, x - r, y + 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f4ffff';
+        for (let i = -3; i <= 3; i++) { const tx = x + i * r * 0.22; ctx.beginPath(); ctx.moveTo(tx - 5, y - 12); ctx.lineTo(tx, y + 3); ctx.lineTo(tx + 5, y - 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(tx - 5, y + 14); ctx.lineTo(tx, y + 1); ctx.lineTo(tx + 5, y + 14); ctx.fill(); }
+      }
+    } else if (T.kind === 'tail') {
+      const x = T.x, y = T.y, h = T.hit || 0, sway = Math.sin(time * 22) * 9;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0b3445'; ctx.lineWidth = 58; ctx.beginPath(); ctx.moveTo(x - 22, y - 128); ctx.bezierCurveTo(x - 80 + sway, y - 72, x + 70, y - 40, x + 8, y + 8); ctx.stroke();
+      ctx.strokeStyle = '#35aeb9'; ctx.lineWidth = 46; ctx.beginPath(); ctx.moveTo(x - 22, y - 128); ctx.bezierCurveTo(x - 80 + sway, y - 72, x + 70, y - 40, x + 8, y + 8); ctx.stroke();
+      ctx.strokeStyle = 'rgba(185,255,255,.65)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 22, y - 128); ctx.bezierCurveTo(x - 80 + sway, y - 72, x + 70, y - 40, x + 8, y + 8); ctx.stroke();
+      ctx.fillStyle = '#68dce1'; ctx.strokeStyle = '#0b3445'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(x + 8, y + 8, 54 + h * 2, 36 + h, -0.2, 0, PI2); ctx.fill(); ctx.stroke();
+      if (h > 0) { ctx.fillStyle = 'rgba(220,255,255,.25)'; ctx.beginPath(); ctx.arc(x + 8, y + 8, 28 + h * 3, 0, PI2); ctx.fill(); }
+    } else if (T.kind === 'line') {
       const a = Math.min(1, 0.55 + T.a * 0.45) * (T.lock ? (0.7 + 0.3 * Math.sin(time * 40)) : 0.8), nx = -T.dy, ny = T.dx, w = T.w / 2;
       ctx.fillStyle = 'rgba(' + (T.lock ? '255,70,70' : '255,150,90') + ',' + 0.4 * a + ')'; ctx.strokeStyle = 'rgba(255,230,200,' + 0.8 * a + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(T.x + nx * w, T.y + ny * w); ctx.lineTo(T.x + nx * w + T.dx * T.len, T.y + ny * w + T.dy * T.len); ctx.lineTo(T.x - nx * w + T.dx * T.len, T.y - ny * w + T.dy * T.len); ctx.lineTo(T.x - nx * w, T.y - ny * w); ctx.closePath(); ctx.fill(); ctx.stroke();
