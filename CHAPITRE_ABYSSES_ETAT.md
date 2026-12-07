@@ -62,3 +62,11 @@ Confirmé par le propriétaire : les cinq monstres doivent tous être vaincus. L
 - Capacités (PROVISOIRES) : Rayon du Grand Œil (visée verrouillée puis balayage), Dévoration (aspiration, dégâts au centre, soin du monstre), Fission des yeux (3 yeux explosifs, 4 en phase 2, 6 maximum). Morsure en attaque normale. Phase 2 sous 50 % : recharges x0.75.
 - Territoire `abysse_devoreur` (96x64) : 9 gardes sur îlots, puis grande place. Mission : tuer les gardes, tuer le Dévoreur (dernière étape, aucun fragment). Ses yeux disparaissent à sa mort.
 - Test Playwright : 9 gardes, boss, 13 états observés, 3 yeux max simultanés, mort et fin de mission sans erreur console. Non testé : coop, tactile, équilibrage réel, performance mobile (planche 1920x2880).
+
+## Acte 4 : Crabe Colosse (monstre 3, milieu du trident)
+- Planche `img/crabe_sheet.png` : 5 angles x 28 images de 224 px (face d'après l'image de forme, dos avec crâne, flèches et abdomen d'après l'image de dos). Générée par script, affichée à l'échelle 1.45 (environ 300 px de large). Planche de 2240x3360, environ 30 Mo décodée : à surveiller sur mobile.
+- PV 1700 (x1.6 en solo), vitesse 245 (rapide), rayon 68. Valeurs PROVISOIRES.
+- Capacités (NOUVELLES PROPOSITIONS) : Charge des Tenailles (ligne verrouillée, ruée à 900 px/s, étourdi s'il percute un mur), Écrasement (saut vers la position verrouillée, onde de choc de 215 px), Cri du Crâne (il tourne le dos, le crâne s'allume, éventail de 9 flèches d'os, 13 en phase 2). Attaque normale : coup de pince avec élan.
+- Territoire `abysse_crabe` : 9 gardes, puis cimetière d'épaves circulaire ouvert à l'ouest. Mission : gardes, Crabe, puis ramassage du milieu du trident (`abyss.trident.mid`).
+- Test Playwright : tous les états joués (atk, c1, c2, c3), mort, fragment ramassé, sans erreur console. Bug trouvé et corrigé : route qui n'atteignait pas l'arène (arène murée par le BFS).
+- Limites : vue de profil moins lisible (pinces vues de bout), équilibrage non mesuré, coop et tactile non testés.
