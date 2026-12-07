@@ -11,7 +11,7 @@ window.WB = window.WB || {};
   FP.ab_guerrier = { name: 'Guerrier des profondeurs', hp: 360, r: 25, scale: 1.28, speed: 204, aggro: 600, dmg: 16, wind: 0.36, reach: 62, rec: 0.5, cd: 0.35 };
   FP.ab_lanceur = { name: 'Lanceur des marées', hp: 280, r: 23, scale: 1.28, speed: 164, aggro: 680, dmg: 15, charge: 0.7, cd: 1.5, keepMin: 250, keepMax: 420, orb: 520 };
   FP.ab_eclaireur = { name: 'Éclaireur abyssal', hp: 260, r: 22, scale: 1.28, speed: 262, aggro: 760, dmg: 14, wind: 0.3, dash: 700, dashT: 0.26, rec: 0.55, cd: 2.2, orbit: 200, dodgeCd: 2.6 };
-  FP.ab_cuirasse = { name: 'Gardien cuirassé', hp: 1050, r: 34, scale: 1.32, speed: 110, aggro: 600, dmg: 24, wind: 0.55, reach: 108, cd: 2.4, frontCut: 0.7, shareCut: 0.25, shareR: 190, scale: 1.15 };
+  FP.ab_cuirasse = { name: 'Gardien cuirassé', hp: 1050, r: 38, scale: 1.55, speed: 110, aggro: 600, dmg: 24, wind: 0.55, reach: 108, cd: 2.4, frontCut: 0.7, shareCut: 0.25, shareR: 190 };
   FP.ab_chasseur = { name: 'Chasseur des abysses', hp: 330, r: 24, scale: 1.28, speed: 176, aggro: 720, dmg: 17, charge: 0.85, cd: 2.8, keepMin: 270, keepMax: 470, harp: 700, slow: 1.6 };
   WB.ABYSS_CLS = ['ab_guerrier', 'ab_lanceur', 'ab_eclaireur', 'ab_cuirasse', 'ab_chasseur'];
 
