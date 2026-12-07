@@ -119,12 +119,33 @@ window.WB = window.WB || {};
     }
     if (R.cin) { ctx.fillStyle = '#000'; const k = Math.min(1, R.cin.t * 2, Math.max(0, (R.cin.end || 99) - R.cin.t) * 2) * H2 * 0.1; ctx.fillRect(0, 0, W, k); ctx.fillRect(0, H2 - k, W, k); }
     if (R.zoneLbl && R.zoneLbl.t < 3 && !R.cin) { const q = R.zoneLbl, a = Math.min(1, q.t * 2, (3 - q.t) * 2); ctx.globalAlpha = Math.max(0, a); T(q.txt, W / 2, H2 * 0.4, 22, q.col, 'center', 6); ctx.globalAlpha = 1; }
+    const A = R.ab;
+    if (A && A.choiceOpen && !R.cin) {
+      const zone = A.choiceZone, Z = WB.ABYSS_ZONES[zone], U = WB.ui;
+      const classes = WB.ABYSS_CLS.filter(cls => A.recs.some(r => r.zone === zone && r.cls === cls && !r.dead));
+      const names = { ab_guerrier: 'Guerrier des profondeurs', ab_lanceur: 'Lanceur des marées', ab_eclaireur: 'Éclaireur abyssal', ab_cuirasse: 'Gardien cuirassé', ab_chasseur: 'Chasseur des abysses' };
+      const pw = Math.min(560, W - 24), ph = 184, px = (W - pw) / 2, py = Math.max(78, (H2 - ph) / 2);
+      U.panel(px, py, pw, ph, { r: 18, fill: 'rgba(5,15,30,.96)', stroke: 'rgba(110,225,235,.9)' });
+      T('CHOISIS TON ADVERSAIRE', W / 2, py + 27, 19, '#e8ffff', 'center', 4);
+      T('Zone ' + zone + ' : ' + (Z ? Z.name : 'Abysses') + ' • Aucun choix imposé', W / 2, py + 51, 12, '#b9e9ef', 'center', 3);
+      const bw = Math.min(164, (pw - 44) / 3), bh = 54, gap = 8;
+      classes.forEach((cls, i) => {
+        const row = Math.floor(i / 3), col = i % 3, rowCount = Math.min(3, classes.length - row * 3);
+        const rowW = rowCount * bw + (rowCount - 1) * gap;
+        const x = (W - rowW) / 2 + col * (bw + gap), y = py + 68 + row * (bh + 8);
+        const count = A.recs.filter(r => r.zone === zone && r.cls === cls && !r.dead).length;
+        U.button(x, y, bw, bh, { label: names[cls], sub: count + ' à affronter', style: 'blue', size: 12, fn: function () {
+          A.selected[zone] = cls; A.choiceOpen = false; A.choiceZone = zone;
+          if (U.showToast) U.showToast('Adversaire choisi : ' + names[cls], '#b9f4ff');
+        } });
+      });
+    }
   };
 
   // ---------- mission ----------
   WB.ROAD_ACTS.abysse = function (G, R, W) {
     const S = ab(), done = !!WB.roadSave().done['3.a1']; if (done) S.dead = {};   // rejouer : la cité est à nouveau peuplée ; la cinématique ne se rejoue pas
-    const A = R.ab = { recs: WB.abyssRoster(W), civs: buildCivs(G, W, R), zk: [0, 0, 0, 0, 0, 0], dead: 0, total: 0 };
+    const A = R.ab = { recs: WB.abyssRoster(W), civs: buildCivs(G, W, R), zk: [0, 0, 0, 0, 0, 0], dead: 0, total: 0, selected: {}, choiceOpen: false, choiceZone: 0 };
     A.byId = {}; for (const r of A.recs) { A.byId[r.id] = r; if (S.dead[r.id]) { r.dead = true; A.zk[r.zone]++; A.dead++; } } A.total = A.recs.length;
     W.walkLos = function (x0, y0, x1, y1) { if (!W.los(x0, y0, x1, y1)) return false; const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 24); for (let i = 1; i < n; i++) { const t = i / n; if (W.codeAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) === 2) return false; } return true; };
     // chaîne de mort : un habitant ne compte qu'une fois ; un cœur exactement là où il est tombé
@@ -144,20 +165,30 @@ window.WB = window.WB || {};
     const lastSafe = {};
     const steps = [{
       txt: 'Élimine tous les habitants hostiles de la cité', zones: true,
-      marks: () => { const ps = K.party(G), me = ps[0]; if (!me) return []; return A.recs.filter(r => !r.dead).sort((a, b) => dist(a, me) - dist(b, me)).slice(0, 3); },
+      marks: () => { const ps = K.party(G), me = ps[0]; if (!me) return []; const z = W.zone[Math.floor(me.y / TS) * W.gw + Math.floor(me.x / TS)] || 0, cls = A.selected[z]; if (!cls) return []; return A.recs.filter(r => !r.dead && r.zone === z && r.cls === cls).sort((a, b) => dist(a, me) - dist(b, me)).slice(0, 3); },
       sub: () => 'Hostiles éliminés : ' + A.dead + '/' + A.total,
       init() { K.banner(R, 'LA CITÉ ENGLOUTIE', 'Acte 1 : élimine les habitants hostiles'); R.stormTo = 0.3; G.sfx('el_tp', 0.6); },
       upd(G, R, dt) {
         saveT -= dt; const ps = K.party(G);
-        // chargement progressif
+        const playerZoneActor = ps[0], zx = playerZoneActor ? Math.floor(playerZoneActor.x / TS) : -1, zy = playerZoneActor ? Math.floor(playerZoneActor.y / TS) : -1;
+        const currentZone = playerZoneActor && zx >= 0 && zy >= 0 && zx < W.gw && zy < W.gh ? (W.zone[zy * W.gw + zx] || 0) : 0;
+        A.currentZone = currentZone;
+        if (currentZone >= 1 && currentZone <= 5) {
+          const chosen = A.selected[currentZone];
+          if (chosen && !A.recs.some(r => r.zone === currentZone && r.cls === chosen && !r.dead)) delete A.selected[currentZone];
+          const available = WB.ABYSS_CLS.some(cls => A.recs.some(r => r.zone === currentZone && r.cls === cls && !r.dead));
+          A.choiceOpen = !A.selected[currentZone] && available; A.choiceZone = currentZone;
+        } else A.choiceOpen = false;
+        // Seuls les monstres choisis dans la zone courante peuvent apparaître.
         let live = 0; for (const r of A.recs) if (r.f && r.f.alive) live++;
         for (const r of A.recs) {
-          if (r.dead) continue; let near = 1e9; for (const p of ps) near = Math.min(near, dist(p, r.f && r.f.alive ? r.f : r));
+          if (r.dead || r.zone !== currentZone || r.cls !== A.selected[currentZone]) continue;
+          let near = 1e9; for (const p of ps) near = Math.min(near, dist(p, r.f && r.f.alive ? r.f : r));
           if (r.f && r.f.alive) { if (near > LEAVE_R && !r.f.road.alert) { r.hpr = r.f.hp / r.f.maxhp; const i = G.F.indexOf(r.f); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== r.f); r.f.alive = false; r.f = null; live--; } }
           else if (near < ACT_R && live < MAX_LIVE) { wake(r); live++; }
         }
         // alerte collective : un habitant qui repère le joueur prévient jusqu'à deux voisins d'autres groupes
-        for (const r of A.recs) { const f = r.f; if (!f || !f.alive || !f.road.alert || f.road.prop) continue; f.road.prop = true; let n = 0; for (const o of A.recs) { const g = o.f; if (n >= 2) break; if (g && g.alive && !g.road.alert && g.road.cl !== f.road.cl && dist(f, g) < 650) { g.road.alert = true; n++; } } }
+        for (const r of A.recs) { const f = r.f; if (!f || !f.alive || !f.road.alert || f.road.prop) continue; f.road.prop = true; let n = 0; for (const o of A.recs) { const g = o.f; if (n >= 2) break; if (g && g.alive && o.zone === currentZone && o.cls === A.selected[currentZone] && !g.road.alert && g.road.cl !== f.road.cl && dist(f, g) < 650) { g.road.alert = true; n++; } } }
         // chute dans l'abysse : sol sûr mémorisé, corps ramené sur le sol
         for (const p of G.F) if (p.team === 0 && (p.kind === 'player' || p.kind === 'bot')) {
           const c = W.codeAt(p.x, p.y), c2 = W.codeAt(p.x + 36, p.y) === 2 || W.codeAt(p.x - 36, p.y) === 2 || W.codeAt(p.x, p.y + 36) === 2 || W.codeAt(p.x, p.y - 36) === 2;
