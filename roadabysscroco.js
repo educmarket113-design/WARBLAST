@@ -7,11 +7,11 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 256, COLS = 10, KS = 3.4, GYF = 222, CXF = 168, SC = 4;   // SC : échelle de jeu du monstre (taille 4), annulée dans le dessin pour garder KS comme taille réelle
+  const FW = 256, COLS = 10, KS = 3.4, GYF = 222, CXF = 178, SC = 4;   // SC : échelle de jeu du monstre (taille 4), annulée dans le dessin pour garder KS comme taille réelle
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
-  FP.ab_croco = { name: 'Crocodile des Fosses', hp: 2100, r: 125, speed: 215, aggro: 1800, dmg: 14, scale: SC, corpse: 2.4,
+  FP.ab_croco = { name: 'Crocodile des Fosses', hp: 2100, r: 140, speed: 215, aggro: 1800, dmg: 14, scale: SC, corpse: 2.4,
     atkReach: 440, atkWind: 0.5, atkT: 0.18, atkLunge: 640, atkMul: 1.4, atkCd: 1.5, atkArc: 1.0,
     c1Wind: 0.7, c1Dur: 0.5, c1N: 5, c1Arc: 0.9, c1Spd: 560, c1Life: 1.25, c1Mul: 0.7, c1Pud: 110, c1PudT: 3.2, c1PudMul: 0.3, c1Rec: 0.6, c1Cd: 9, c1Min: 200, c1Max: 900,
     c2Wind: 0.9, c2Dur: 1.6, c2Rings: [230, 400, 570], c2Band: 85, c2Mul: 1.5, c2Rec: 0.9, c2Cd: 12, c2Max: 620,
@@ -19,7 +19,7 @@ window.WB = window.WB || {};
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
   const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207e'; } }
+  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207f'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
