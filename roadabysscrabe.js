@@ -17,7 +17,8 @@ window.WB = window.WB || {};
     c3Wind: 0.9, c3N: 9, c3Arc: 1.7, c3Spd: 430, c3Life: 1.7, c3Mul: 0.8, c3Rec: 0.9, c3Cd: 13,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
-  const img = new Image(); let imgOk = false; img.onload = () => { imgOk = true; }; img.src = 'img/crabe_sheet.png?v=20261207a';
+  const img = new Image(); let imgOk = false, started = false; img.onload = () => { imgOk = true; };
+  function ensure() { if (!started) { started = true; img.src = 'img/crabe_sheet.png?v=20261207a'; } }
 
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
@@ -26,7 +27,7 @@ window.WB = window.WB || {};
   }
   const hh = i => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
   BD.ab_crabe = function (ctx, o) {
-    if (!imgOk) return;
+    ensure(); if (!imgOk) return;
     const R = o.R || {}, k = KS, t = o.t; let fr, view = 0, mir = 1;
     if (o.corpse != null) fr = F.death + Math.min(2, Math.floor(o.corpse * 3));
     else {

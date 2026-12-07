@@ -70,3 +70,11 @@ Confirmé par le propriétaire : les cinq monstres doivent tous être vaincus. L
 - Territoire `abysse_crabe` : 9 gardes, puis cimetière d'épaves circulaire ouvert à l'ouest. Mission : gardes, Crabe, puis ramassage du milieu du trident (`abyss.trident.mid`).
 - Test Playwright : tous les états joués (atk, c1, c2, c3), mort, fragment ramassé, sans erreur console. Bug trouvé et corrigé : route qui n'atteignait pas l'arène (arène murée par le BFS).
 - Limites : vue de profil moins lisible (pinces vues de bout), équilibrage non mesuré, coop et tactile non testés.
+
+## Acte 6 : Crocodile des Fosses (monstre 5, bas du trident)
+- Créé d'après une fusion demandée par l'utilisateur : tête de baudroie noire au leurre cyan (image 2) sur le corps de bête cuirassée à quatre pattes avec deux faux dorsales (image 1). Attribué au Crocodile des Fosses faute de précision ; la Raie Fantôme (Acte 5) reste à faire avec sa propre image.
+- Planche `img/croco_sheet.png` : 5 angles x 28 images de 224 px (environ 30 Mo décodée). Les planches du Crabe, du Dévoreur et du Crocodile se chargent à la première apparition du monstre (chargement paresseux).
+- PV 1900 (x1.6 en solo), vitesse 270, rayon 62. Valeurs PROVISOIRES.
+- Capacités (NOUVELLES PROPOSITIONS) : Faux (balayage frontal), Bond vorace (saut sur la position verrouillée, morsure d'atterrissage), Fouet de queue (tourbillon, 3 passages), Leurre aveuglant (onde de lumière : dégâts légers et ralentissement, bond immédiat ensuite). Le leurre brille en continu, même à l'arrêt.
+- Territoire `abysse_croco` : 9 gardes, puis arène en anneau autour d'un gouffre central. Fragment du bas du trident (`abyss.trident.low`).
+- Test Playwright : tous les états joués, mort, fragment ramassé, sans erreur console. Non testé : coop, tactile, équilibrage, performance mobile.

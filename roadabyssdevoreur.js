@@ -19,7 +19,8 @@ window.WB = window.WB || {};
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.15 };
   FP.ab_oeil = { name: 'Œil flottant', hp: 55, r: 17, speed: 175, aggro: 1200, dmg: 9, scale: 1, corpse: 0.5, fuse: 0.6, blastR: 105, blastMul: 1.2, triggerR: 78 };
 
-  const img = new Image(); let imgOk = false; img.onload = () => { imgOk = true; }; img.src = 'img/devoreur_sheet.png?v=20261207a';
+  const img = new Image(); let imgOk = false, started = false; img.onload = () => { imgOk = true; };
+  function ensure() { if (!started) { started = true; img.src = 'img/devoreur_sheet.png?v=20261207a'; } }
 
   // ---------- corps ----------
   function pickView(fx, fy) {
@@ -52,7 +53,7 @@ window.WB = window.WB || {};
     ctx.restore();
   }
   BD.ab_devoreur = function (ctx, o) {
-    if (!imgOk) return;
+    ensure(); if (!imgOk) return;
     const R = o.R || {}, k = KS, t = o.t; let fr, view = 0, mir = 1;
     if (o.corpse != null) fr = F.death + Math.min(3, Math.floor(o.corpse * 4));
     else {
