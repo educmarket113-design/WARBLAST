@@ -89,3 +89,10 @@ Les trois capacités validées et implémentées dans roadabyssserpent.js rempla
 Les attaques ont des animations/effets dessinés, des télégraphes, des secousses, des dégâts distincts et des sons dédiés existants (charge, eau, fouet, claquement, impact lourd). Les recharges sont réduites en phase 2 selon le multiplicateur déjà prévu.
 Valeurs initiales à équilibrer en jeu : Étreinte 1,9x à la capture + 3,1x à l'écrasement ; Crocs 4 morsures à 2,15x ; Queue 5 coups à 0,52x puis 1 coup à 2,8x. Les valeurs de dégâts sont multipliées par les règles de dégâts des boss du moteur.
 Non vérifié ici : rendu réel sur téléphone, fluidité des sprites, équilibrage en partie et comportement réseau coop. La vérification statique et syntaxique sera faite après publication.
+
+## Acte 6 : Crocodile des Fosses (monstre 5, bas du trident) : fait
+- Planche `img/croco_sheet.png` : 5 angles x 28 images de 224 px, d'après l'image du reptile vert et orange (pointes dorsales, queue annelée relevée, griffes d'os), échelle d'affichage 1.5. PV 2100 (x1.6 en solo), rayon 74, vitesse 215. Valeurs PROVISOIRES.
+- Capacités (NOUVELLES PROPOSITIONS) : Morsure (gueule ouverte puis claquement avec élan), Crachat d'acide (éventail de 5 jets, flaques de 3,2 s qui blessent), Éruption de pointes (3 anneaux qui jaillissent à intervalles, bandes de 70 px), Roulis mortel (ruée tournoyante, étourdi s'il percute un mur). Il pivote sur lui-même pendant le roulis (cycle des 5 angles).
+- Territoire `abysse_croco` : 9 gardes, puis fosse aux six piliers, puis ramassage du bas du trident (`abyss.trident.low`).
+- Test Playwright : tous les états joués, mort, fragment ramassé, sans erreur console. Non testé : coop, tactile, équilibrage, performance mobile.
+- Les cinq monstres sont maintenant faits (Serpent, Dévoreur, Crabe, Raie, Crocodile). Reste : Roi des Abysses, pieuvre géante, Actes 7, 8, 9.
