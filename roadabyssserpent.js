@@ -112,7 +112,7 @@ window.WB = window.WB || {};
 
       // Priorité aux attaques signatures, puis au coup de tête normal.
       if (cdReady(f, 'c1') && d > 130 && d < 690) {
-        R.lock = lockTarget(tg, 0.12); go(f, 'c1w', P.c1Warn); snd('el_hcharge', 0.55);
+        R.lock = lockTarget(tg, 0); go(f, 'c1w', P.c1Warn); snd('el_hcharge', 0.55);
       } else if (cdReady(f, 'c2') && d < 760) {
         R.wave = 0; R.jawLock = lockJaws(G, f, R);
         go(f, 'c2w', P.c2Warn); snd('el_hcharge2', 0.55);
@@ -150,6 +150,7 @@ window.WB = window.WB || {};
     // capture, comprime puis projette le joueur au sol.
     else if (R.st === 'c1w') {
       stop(f); R.pf = F.c1;
+      const grabTarget = findLocked(G, R.lock); if (grabTarget && R.tm > 0.18) { R.lock.x = grabTarget.x; R.lock.y = grabTarget.y; }
       R.tel = { kind: 'grabMark', x: R.lock.x, y: R.lock.y, r: P.c1R, a: 1 - R.tm / R.sd };
       if (R.tm <= 0) {
         go(f, 'c1rise', P.c1Rise); R.tel = { kind: 'grab', x: R.lock.x, y: R.lock.y, r: P.c1R, phase: 0 };
@@ -205,6 +206,7 @@ window.WB = window.WB || {};
       }
     } else if (R.st === 'c2seq') {
       stop(f); R.pf = R.jawStage === 'bite' ? F.c2 + 1 : F.c2;
+      if (R.jawStage === 'warn' && R.tm > 0.12) { const jt = findLocked(G, R.jawLock); if (jt) { R.jawLock.x = jt.x; R.jawLock.y = jt.y; } }
       if (R.jawLock) R.tel = { kind: 'jaw', x: R.jawLock.x, y: R.jawLock.y, r: P.c2R, active: R.jawStage === 'bite', a: R.jawStage === 'warn' ? 1 - R.tm / R.sd : 1 };
       if (R.tm <= 0) {
         if (R.jawStage === 'warn') {
@@ -230,6 +232,7 @@ window.WB = window.WB || {};
     // nettement plus lourd qui repousse violemment les joueurs touchés.
     else if (R.st === 'c3w') {
       stop(f); R.pf = F.c3;
+      const tailTarget = findLocked(G, R.tailLock); if (tailTarget && R.tm > 0.18) { R.tailLock.x = tailTarget.x; R.tailLock.y = tailTarget.y; }
       R.tel = { kind: 'tailMark', x: R.tailLock.x, y: R.tailLock.y, r: P.c3R, a: 1 - R.tm / R.sd };
       if (R.tm <= 0) {
         R.hitNo = 0; go(f, 'c3seq', P.c3Interval); snd('wtr', 0.65); G.shake(3);
