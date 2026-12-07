@@ -1,7 +1,7 @@
 'use strict';
-// Road Game, niveau 3, Acte 6 : territoire du CROCODILE DES FOSSES (monstre 5, gardien du bas du trident de Poséidon).
+// Road Game, niveau 3, Acte 5 : territoire du RAIE FANTÔME (monstre 4, sans fragment).
 // Fusion demandée : tête de baudroie noire au leurre cyan + corps de bête cuirassée à quatre pattes avec deux faux dorsales.
-// Planche img/croco_sheet.png : 28 images de 224 px sous 5 angles. Capacités (NOUVELLES PROPOSITIONS) et valeurs : PROVISOIRES.
+// Planche img/raie_sheet.png : 28 images de 224 px sous 5 angles. Capacités (NOUVELLES PROPOSITIONS) et valeurs : PROVISOIRES.
 window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
@@ -10,7 +10,7 @@ window.WB = window.WB || {};
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
-  FP.ab_croco = { name: 'Crocodile des Fosses', hp: 1900, r: 62, speed: 270, aggro: 1600, dmg: 13, scale: 1, corpse: 2.2,
+  FP.ab_raie = { name: 'Raie Fantôme', hp: 1900, r: 62, speed: 270, aggro: 1600, dmg: 13, scale: 1, corpse: 2.2,
     atkReach: 215, atkWind: 0.35, atkT: 0.16, atkLunge: 760, atkMul: 1.25, atkCd: 1.1, atkArc: 1.1,
     c1Wind: 0.6, c1Air: 0.5, c1Lift: 95, c1R: 160, c1Mul: 1.9, c1Rec: 0.8, c1Cd: 8, c1Min: 120, c1Max: 760,
     c2Wind: 0.55, c2Dur: 0.9, c2R: 235, c2Hits: 3, c2Mul: 0.9, c2Rec: 0.8, c2Cd: 11, c2Max: 260,
@@ -18,14 +18,14 @@ window.WB = window.WB || {};
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
   const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207a'; } }
+  function ensure() { if (!started) { started = true; img.src = 'img/raie_sheet.png?v=20261207a'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
     return b;
   }
   const hh = i => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
-  BD.ab_croco = function (ctx, o) {
+  BD.ab_raie = function (ctx, o) {
     ensure(); if (!imgOk) return;
     const R = o.R || {}, k = KS, t = o.t; let fr, view = 0, mir = 1;
     if (o.corpse != null) fr = F.death + Math.min(2, Math.floor(o.corpse * 3));
@@ -53,8 +53,8 @@ window.WB = window.WB || {};
 
   // ---------- IA ----------
   const go = (f, st, dur) => { setSt(f, st, dur); f.road.tm = dur; f.road.sd = dur; };
-  const cm = f => f.road.ph2 ? FP.ab_croco.phase2Cd : 1;
-  AI.ab_croco = function (G, f, tg, dt, P) {
+  const cm = f => f.road.ph2 ? FP.ab_raie.phase2Cd : 1;
+  AI.ab_raie = function (G, f, tg, dt, P) {
     const R = f.road, W = G.world; f.hover = true;
     R.bigT = Math.max(0, (R.bigT || 0) - dt); if (R.lastHp != null && R.lastHp - f.hp > f.maxhp * 0.05) R.bigT = 0.4; R.lastHp = f.hp;
     if (!R.ph2 && f.hp < f.maxhp * P.phase2) { R.ph2 = true; G.fx('ring', f.x, f.y, { r: 190, col: '#7ae8f2', life: 0.5, w: 6 }); snd('el_reson', 0.5); }
@@ -111,22 +111,10 @@ window.WB = window.WB || {};
   };
 
   // ---------- télégraphes, fragment, barre de vie ----------
-  function drawLow(ctx, x, y, time, big) {
-    const s = big || 1, bob = Math.sin(time * 3) * 5;
-    ctx.save(); ctx.translate(x, y + bob - 20); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 * s); g.addColorStop(0, 'rgba(255,230,140,.7)'); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 56 * s, 0, PI2); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over'; ctx.scale(s, s); ctx.rotate(Math.sin(time * 1.5) * 0.08);
-    ctx.fillStyle = '#f2c44a'; ctx.strokeStyle = '#6a4a08'; ctx.lineWidth = 2.5;
-    ctx.fillRect(-5, -26, 10, 46); ctx.strokeRect(-5, -26, 10, 46);
-    ctx.beginPath(); ctx.moveTo(-8, 20); ctx.lineTo(0, 38); ctx.lineTo(8, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, -22, 12, 5, 0, 0, PI2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 4, 10, 4, 0, 0, PI2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-2, -20, 2, 24); ctx.restore();
-  }
   const prevTop = WB.abyssDrawTop;
   WB.abyssDrawTop = function (ctx, G, time) {
     if (prevTop) prevTop(ctx, G, time); const R = G.road; if (!R) return;
-    if (R.frag3 && !R.frag3.taken) drawLow(ctx, R.frag3.x, R.frag3.y, time, 1.15);
-    for (const f of R.foes) if (f.alive && f.road.cls === 'ab_croco' && f.road.tel) {
+    for (const f of R.foes) if (f.alive && f.road.cls === 'ab_raie' && f.road.tel) {
       const T = f.road.tel; ctx.save(); const a = Math.min(1, Math.max(0.45, T.a)), pr = 0.85 + 0.15 * Math.sin(time * 18);
       ctx.fillStyle = 'rgba(' + T.col + ',' + 0.2 * a + ')'; ctx.strokeStyle = 'rgba(' + T.col + ',' + (0.35 + 0.55 * a) + ')'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(T.x, T.y + 14, T.r, T.r * 0.62, 0, 0, PI2); ctx.fill(); ctx.stroke();
@@ -136,20 +124,20 @@ window.WB = window.WB || {};
   const prevHud = WB.roadHud;
   WB.roadHud = function (ctx, G, W, H2, f) {
     prevHud(ctx, G, W, H2, f); const R = G.road; if (!R || R.cin) return;
-    const s = R.foes.find(o => o.alive && o.road.cls === 'ab_croco' && o.road.st !== 'spawn'); if (!s) return; const T = WB.ui.text;
+    const s = R.foes.find(o => o.alive && o.road.cls === 'ab_raie' && o.road.st !== 'spawn'); if (!s) return; const T = WB.ui.text;
     if (s.road.flash > 0) { ctx.save(); ctx.fillStyle = 'rgba(210,255,255,' + Math.min(0.55, s.road.flash) + ')'; ctx.fillRect(0, 0, W, H2); ctx.restore(); }
     const bw = Math.min(440, W * 0.5), x = (W - bw) / 2, y = 16, r = Math.max(0, s.hp / s.maxhp);
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.fillStyle = '#0c1c28'; ctx.fillRect(x, y, bw, 14);
     const g = ctx.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, '#5ad0e0'); g.addColorStop(1, '#15506a'); ctx.fillStyle = g; ctx.fillRect(x, y, bw * r, 14);
     ctx.strokeStyle = s.road.ph2 ? '#ffd27a' : '#cfd8ee'; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, bw + 6, 20); ctx.restore();
-    T('CROCODILE DES FOSSES', W / 2, y + 36, 13, '#d6f6fb', 'center', 3);
+    T('RAIE FANTÔME', W / 2, y + 36, 13, '#d6f6fb', 'center', 3);
   };
 
   // ---------- carte : les fosses (arène en anneau autour d'un gouffre) ----------
   const hxy = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-  WB.ROAD_MAP_THEME.abysse_croco = 'abyss';
-  WB.ROAD_MAP_DIMS.abysse_croco = { w: 96, h: 64 };
-  WB.ROAD_MAPS.abysse_croco = function (W, B) {
+  WB.ROAD_MAP_THEME.abysse_raie = 'abyss';
+  WB.ROAD_MAP_DIMS.abysse_raie = { w: 96, h: 64 };
+  WB.ROAD_MAPS.abysse_raie = function (W, B) {
     const GW = W.gw, GH = W.gh, g = W.g, set = B.set; g.fill(2); W.abyss = true;
     const zone = W.zone = new Uint8Array(GW * GH), fv = W.fvar = new Uint8Array(GW * GH);
     const floor = (x, y, z, st) => { if (x < 4 || y < 4 || x >= GW - 4 || y >= GH - 4) return; const i = y * GW + x; if (g[i] === 1 || g[i] === 5) return; g[i] = 0; zone[i] = z; fv[i] = st * 4 + (hxy(x, y) & 1) + 1; };
@@ -172,42 +160,31 @@ window.WB = window.WB || {};
   };
 
   // ---------- mission ----------
-  WB.ROAD_ACTS.abysse_croco = function (G, R, W) {
-    const S = WB.roadSave(); S.abyss = S.abyss || { dead: {}, cine: false }; S.abyss.trident = S.abyss.trident || { head: false, mid: false, low: false };
+  WB.ROAD_ACTS.abysse_raie = function (G, R, W) {
+    const S = WB.roadSave(); S.abyss = S.abyss || { dead: {}, cine: false }; 
     W.walkLos = function (x0, y0, x1, y1) { if (!W.los(x0, y0, x1, y1)) return false; const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 24); for (let i = 1; i < n; i++) { const t = i / n; if (W.codeAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) === 2) return false; } return true; };
-    const A = R.cr = { guards: [], killed: 0, total: 0, boss: null, bossDead: false };
+    const A = R.ra = { guards: [], killed: 0, total: 0, boss: null, bossDead: false };
     const prevDeath = R.onFoeDeath;
     R.onFoeDeath = function (t, killer) {
       if (prevDeath) prevDeath(t, killer);
       if (t.road && t.road.sg) { A.killed++; const q = W.nearFloor(t.x, t.y, 8); G.addPickup({ kind: 'heart', x: q.x, y: q.y, noPick: G.t + 0.4 }); }
-      if (t.road && t.road.cls === 'ab_croco') { A.bossDead = true; const q = W.nearFloor(t.x, t.y, 6); A.at = q; for (let i = 0; i < 3; i++) G.addPickup({ kind: 'heart', x: q.x + (i - 1) * 40, y: q.y + 24, noPick: G.t + 0.8 }); }
+      if (t.road && t.road.cls === 'ab_raie') { A.bossDead = true; const q = W.nearFloor(t.x, t.y, 6); A.at = q; for (let i = 0; i < 3; i++) G.addPickup({ kind: 'heart', x: q.x + (i - 1) * 40, y: q.y + 24, noPick: G.t + 0.8 }); }
     };
     return [
       { txt: 'Traverse le territoire et élimine ses gardes', marks: () => A.guards.filter(f => f.alive), sub: () => 'Gardes éliminés : ' + A.killed + '/' + A.total,
         init() {
-          K.banner(R, 'TERRITOIRE DU CROCODILE DES FOSSES', 'Acte 6 : suis la chaussée jusqu\'au gouffre');
-          for (const [tx, ty, cls] of W.pts.guards) { const f = WB.roadSpawn(G, cls, tx * TS + TS / 2, ty * TS + TS / 2, { group: 'fg' + tx, alert: false, noSpawn: true }); f.road.sg = 1; f.road.oneHeart = true; A.guards.push(f); }
+          K.banner(R, 'TERRITOIRE DU RAIE FANTÔME', 'Acte 5 : suis la chaussée jusqu\'au gouffre');
+          for (const [tx, ty, cls] of W.pts.guards) { const f = WB.roadSpawn(G, cls, tx * TS + TS / 2, ty * TS + TS / 2, { group: 'rg' + tx, alert: false, noSpawn: true }); f.road.sg = 1; f.road.oneHeart = true; A.guards.push(f); }
           A.total = A.guards.length;
         },
         upd() { return A.killed >= A.total; } },
-      { txt: 'Affronte le Crocodile des Fosses', marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Entre dans l\'anneau du gouffre',
+      { txt: 'Affronte la Raie Fantôme', last: true, marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Entre dans l\'anneau du gouffre',
         init() { R.stormTo = 0.3; },
         upd() {
           if (!A.boss) { const ps = K.party(G); if (ps.some(p => dist(p, W.pts.lair) < 780)) {
-            const f = WB.roadSpawn(G, 'ab_croco', W.pts.lair.x, W.pts.lair.y, { group: 'croco', alert: true, noSpawn: true }); f.road.st = 'spawn'; f.road.oneHeart = true; f.hover = true; f.road.tm = 1.4; f.road.sd = 1.4; A.boss = f;
-            G.fx('ring', f.x, f.y, { r: 200, col: '#7ae8f2', life: 0.7, w: 8 }); G.shake(10); snd('boom', 0.7); K.banner(R, 'CROCODILE DES FOSSES', 'Gardien du bas du trident de Poséidon'); } }
+            const f = WB.roadSpawn(G, 'ab_raie', W.pts.lair.x, W.pts.lair.y, { group: 'raie', alert: true, noSpawn: true }); f.road.st = 'spawn'; f.road.oneHeart = true; f.hover = true; f.road.tm = 1.4; f.road.sd = 1.4; A.boss = f;
+            G.fx('ring', f.x, f.y, { r: 200, col: '#7ae8f2', life: 0.7, w: 8 }); G.shake(10); snd('boom', 0.7); K.banner(R, 'RAIE FANTÔME', 'Elle ne détient aucun fragment, mais elle garde le gouffre'); } }
           return A.bossDead;
-        } },
-      { txt: 'Récupère le bas du trident de Poséidon', last: true, marks: () => R.frag3 && !R.frag3.taken ? [R.frag3] : [],
-        init() {
-          const T = S.abyss.trident, at = A.at || W.pts.lair;
-          if (T.low) { R.frag3 = { x: at.x, y: at.y, taken: true }; K.banner(R, 'FRAGMENT DÉJÀ POSSÉDÉ', 'Tu détiens déjà le bas du trident'); }
-          else { R.frag3 = { x: at.x, y: at.y, taken: false }; G.sfx('levelup'); }
-        },
-        upd() {
-          const F2 = R.frag3; if (F2.taken) return true;
-          for (const p of K.party(G)) if (dist(p, F2) < 60) { F2.taken = true; S.abyss.trident.low = true; try { WB.ui.commit(); } catch (e) {} G.sfx('heal'); G.fx('ring', F2.x, F2.y, { r: 90, col: '#ffe08a', life: 0.6, w: 6 }); K.banner(R, 'BAS DU TRIDENT OBTENU', 'Fragment 3 sur 3 : Crocodile des Fosses'); return true; }
-          return false;
         } }
     ];
   };
