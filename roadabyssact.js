@@ -180,12 +180,23 @@ window.WB = window.WB || {};
           A.choiceOpen = !A.selected[currentZone] && available; A.choiceZone = currentZone;
         } else A.choiceOpen = false;
         // Seuls les monstres choisis dans la zone courante peuvent apparaître.
-        let live = 0; for (const r of A.recs) if (r.f && r.f.alive) live++;
+        let live = 0;
+        // Nettoie les ennemis des autres zones pour éviter qu'ils suivent le joueur et bloquent la limite de chargement.
+        for (const r of A.recs) {
+          if (r.dead || !r.f || !r.f.alive) continue;
+          if (r.zone !== currentZone) {
+            r.hpr = r.f.hp / r.f.maxhp;
+            const oldFoe = r.f, i = G.F.indexOf(oldFoe); if (i >= 0) G.F.splice(i, 1);
+            R.foes = R.foes.filter(x => x !== oldFoe); oldFoe.alive = false; r.f = null;
+          } else live++;
+        }
+        // Seul le type choisi peut être chargé dans la zone courante.
         for (const r of A.recs) {
           if (r.dead || r.zone !== currentZone || r.cls !== A.selected[currentZone]) continue;
           let near = 1e9; for (const p of ps) near = Math.min(near, dist(p, r.f && r.f.alive ? r.f : r));
-          if (r.f && r.f.alive) { if (near > LEAVE_R && !r.f.road.alert) { r.hpr = r.f.hp / r.f.maxhp; const i = G.F.indexOf(r.f); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== r.f); r.f.alive = false; r.f = null; live--; } }
-          else if (near < ACT_R && live < MAX_LIVE) { wake(r); live++; }
+          if (r.f && r.f.alive) {
+            if (near > LEAVE_R && !r.f.road.alert) { r.hpr = r.f.hp / r.f.maxhp; const oldFoe = r.f, i = G.F.indexOf(oldFoe); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== oldFoe); oldFoe.alive = false; r.f = null; live--; }
+          } else if (near < ACT_R && live < MAX_LIVE) { wake(r); live++; }
         }
         // alerte collective : un habitant qui repère le joueur prévient jusqu'à deux voisins d'autres groupes
         for (const r of A.recs) { const f = r.f; if (!f || !f.alive || !f.road.alert || f.road.prop) continue; f.road.prop = true; let n = 0; for (const o of A.recs) { const g = o.f; if (n >= 2) break; if (g && g.alive && o.zone === currentZone && o.cls === A.selected[currentZone] && !g.road.alert && g.road.cl !== f.road.cl && dist(f, g) < 650) { g.road.alert = true; n++; } } }
