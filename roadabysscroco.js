@@ -7,19 +7,19 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 224, COLS = 10, KS = 1.5, GYF = 212, CXF = 112;
+  const FW = 256, COLS = 10, KS = 3.4, GYF = 222, CXF = 168, SC = 4;   // SC : échelle de jeu du monstre (taille 4), annulée dans le dessin pour garder KS comme taille réelle
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
-  FP.ab_croco = { name: 'Crocodile des Fosses', hp: 2100, r: 74, speed: 215, aggro: 1600, dmg: 14, scale: 1, corpse: 2.4,
-    atkReach: 240, atkWind: 0.5, atkT: 0.18, atkLunge: 640, atkMul: 1.4, atkCd: 1.5, atkArc: 1.0,
-    c1Wind: 0.7, c1Dur: 0.5, c1N: 5, c1Arc: 0.9, c1Spd: 470, c1Life: 1.25, c1Mul: 0.7, c1Pud: 72, c1PudT: 3.2, c1PudMul: 0.3, c1Rec: 0.6, c1Cd: 9, c1Min: 100, c1Max: 700,
-    c2Wind: 0.9, c2Dur: 1.6, c2Rings: [150, 290, 430], c2Band: 70, c2Mul: 1.5, c2Rec: 0.9, c2Cd: 12, c2Max: 360,
-    c3Wind: 0.8, c3Dur: 1.0, c3Speed: 640, c3W: 110, c3Mul: 0.8, c3Tick: 0.35, c3Rec: 0.6, c3Stun: 1.2, c3Cd: 14, c3Min: 120, c3Max: 900,
+  FP.ab_croco = { name: 'Crocodile des Fosses', hp: 2100, r: 125, speed: 215, aggro: 1800, dmg: 14, scale: SC, corpse: 2.4,
+    atkReach: 440, atkWind: 0.5, atkT: 0.18, atkLunge: 640, atkMul: 1.4, atkCd: 1.5, atkArc: 1.0,
+    c1Wind: 0.7, c1Dur: 0.5, c1N: 5, c1Arc: 0.9, c1Spd: 560, c1Life: 1.25, c1Mul: 0.7, c1Pud: 110, c1PudT: 3.2, c1PudMul: 0.3, c1Rec: 0.6, c1Cd: 9, c1Min: 200, c1Max: 900,
+    c2Wind: 0.9, c2Dur: 1.6, c2Rings: [230, 400, 570], c2Band: 85, c2Mul: 1.5, c2Rec: 0.9, c2Cd: 12, c2Max: 620,
+    c3Wind: 0.8, c3Dur: 1.0, c3Speed: 720, c3W: 190, c3Mul: 0.8, c3Tick: 0.35, c3Rec: 0.6, c3Stun: 1.2, c3Cd: 14, c3Min: 220, c3Max: 1100,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
   const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207b'; } }
+  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207d'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
@@ -39,16 +39,17 @@ window.WB = window.WB || {};
       else if (o.moving) fr = F.move + Math.floor(t * 10) % 4; else fr = F.idle + Math.floor(t * 2.8) % 4;
     }
     const col = fr % COLS, row = view * 3 + Math.floor(fr / COLS);
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,10,26,.42)'; ctx.beginPath(); ctx.ellipse(0, 30, 165, 36, 0, 0, PI2); ctx.fill();
-    ctx.imageSmoothingEnabled = false; ctx.scale(mir, 1);
-    ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 30 - GYF * k, FW * k, FW * k);
+    ctx.save(); ctx.scale(1 / SC, 1 / SC);
+    ctx.fillStyle = 'rgba(0,10,26,.42)'; ctx.beginPath(); ctx.ellipse(0, 50, 260, 58, 0, 0, PI2); ctx.fill();
+    ctx.imageSmoothingEnabled = false; ctx.save(); ctx.scale(mir, 1);
+    ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 50 - GYF * k, FW * k, FW * k);
     ctx.restore();
     if (o.corpse == null) {   // bulles de vase qui montent de ses écailles, même à l'arrêt
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 8; i++) { const u = (t * 0.4 + hh(i)) % 1, bx = (hh(i + 3) - 0.5) * 260 * k * 0.8, by = 20 - u * 150 * k * 0.8; ctx.globalAlpha = (1 - u) * 0.5; ctx.fillStyle = i % 3 ? '#9af0c8' : '#ffb060'; ctx.beginPath(); ctx.arc(bx + Math.sin(t * 2 + i) * 6, by, 1.5 + 2 * hh(i + 9), 0, PI2); ctx.fill(); }
+      for (let i = 0; i < 10; i++) { const u = (t * 0.4 + hh(i)) % 1, bx = (hh(i + 3) - 0.5) * 520, by = 50 - u * 420; ctx.globalAlpha = (1 - u) * 0.5; ctx.fillStyle = i % 3 ? '#9af0c8' : '#ffb060'; ctx.beginPath(); ctx.arc(bx + Math.sin(t * 2 + i) * 6, by, 1.5 + 2 * hh(i + 9), 0, PI2); ctx.fill(); }
       ctx.restore();
     }
+    ctx.restore();
   };
 
   // ---------- IA ----------
@@ -78,7 +79,7 @@ window.WB = window.WB || {};
     if (R.st !== 'c3') { face(f, tg); R.fx = ux; R.fy = uy; }
     if (R.st === 'idle') {
       R.pf = null; f.speed = P.speed * (R.ph2 ? P.phase2Spd : 1);
-      if (d > 220) steer(G, f, tg.x, tg.y, dt, 180); else if (d < 110) { f.want.x = -ux * 0.4; f.want.y = -uy * 0.4; } else stop(f);
+      if (d > 360) steer(G, f, tg.x, tg.y, dt, 300); else if (d < 190) { f.want.x = -ux * 0.4; f.want.y = -uy * 0.4; } else stop(f);
       if (cdReady(f, 'c3') && d > P.c3Min && d < P.c3Max) { go(f, 'c3w', P.c3Wind); R.ang = Math.atan2(uy, ux); snd('el_hcharge', 0.5); }
       else if (cdReady(f, 'c2') && d < P.c2Max) { go(f, 'c2w', P.c2Wind); snd('el_hcharge', 0.5); }
       else if (cdReady(f, 'c1') && d > P.c1Min && d < P.c1Max) { go(f, 'c1w', P.c1Wind); R.aim = Math.atan2(uy, ux); snd('el_hcharge', 0.5); }
@@ -90,15 +91,15 @@ window.WB = window.WB || {};
     if (R.st === 'atkw') { stop(f); R.pf = F.atk; if (R.tm <= 0) { go(f, 'atk', P.atkT); R.hit = false; R.ld = { x: ux, y: uy }; } }
     else if (R.st === 'atk') {
       R.pf = F.atk + 1; f.vx = R.ld.x * P.atkLunge; f.vy = R.ld.y * P.atkLunge; f.want.x = R.ld.x; f.want.y = R.ld.y;
-      if (!R.hit) for (const p of players(G)) { const q = dist(f, p), ang = Math.abs(Math.atan2((p.y - f.y) * R.ld.x - (p.x - f.x) * R.ld.y, (p.x - f.x) * R.ld.x + (p.y - f.y) * R.ld.y)); if (q < f.r + p.r + 130 && ang < P.atkArc) { R.hit = true; snd('hit', 0.7); G.shake(6); hurt(G, p, P.dmg * P.atkMul, f, { kb: { x: R.ld.x, y: R.ld.y, f: 380 } }); G.fx('burst', p.x, p.y, { col: '#ffb060', n: 9, life: 0.4 }); } }
+      if (!R.hit) for (const p of players(G)) { const q = dist(f, p), ang = Math.abs(Math.atan2((p.y - f.y) * R.ld.x - (p.x - f.x) * R.ld.y, (p.x - f.x) * R.ld.x + (p.y - f.y) * R.ld.y)); if (q < f.r + p.r + 250 && ang < P.atkArc) { R.hit = true; snd('hit', 0.7); G.shake(6); hurt(G, p, P.dmg * P.atkMul, f, { kb: { x: R.ld.x, y: R.ld.y, f: 380 } }); G.fx('burst', p.x, p.y, { col: '#ffb060', n: 9, life: 0.4 }); } }
       if (R.tm <= 0) { f.vx = f.vy = 0; go(f, 'atkr', 0.4); R.cd.atk = P.atkCd * cm(f); }
     } else if (R.st === 'atkr') { stop(f); R.pf = F.atk + 2; if (R.tm <= 0) setSt(f, 'idle'); }
     // Crachat d'acide : éventail de 5 jets qui laissent des flaques
-    else if (R.st === 'c1w') { stop(f); R.pf = F.c1; R.aim = Math.atan2(uy, ux); R.tel = { kind: 'cone', x: f.x, y: f.y, ang: R.aim, arc: P.c1Arc, len: 560, a: 1 - R.tm / R.sd }; if (R.tm <= 0) { go(f, 'c1', P.c1Dur); R.did = false; } }
+    else if (R.st === 'c1w') { stop(f); R.pf = F.c1; R.aim = Math.atan2(uy, ux); R.tel = { kind: 'cone', x: f.x, y: f.y, ang: R.aim, arc: P.c1Arc, len: 900, a: 1 - R.tm / R.sd }; if (R.tm <= 0) { go(f, 'c1', P.c1Dur); R.did = false; } }
     else if (R.st === 'c1') {
       stop(f); R.pf = F.c1 + 1;
       if (!R.did) { R.did = true; snd('el_shock', 0.5); G.shake(4); const n = P.c1N + (R.ph2 ? 2 : 0);
-        for (let i = 0; i < n; i++) { const a = R.aim + (i / (n - 1) - 0.5) * P.c1Arc; R.acid.push({ x: f.x + Math.cos(R.aim) * 90, y: f.y - 10 + Math.sin(R.aim) * 40, vx: Math.cos(a) * P.c1Spd, vy: Math.sin(a) * P.c1Spd, t: P.c1Life * (0.75 + 0.25 * (i % 2)) }); } }
+        for (let i = 0; i < n; i++) { const a = R.aim + (i / (n - 1) - 0.5) * P.c1Arc; R.acid.push({ x: f.x + Math.cos(R.aim) * 200, y: f.y - 10 + Math.sin(R.aim) * 80, vx: Math.cos(a) * P.c1Spd, vy: Math.sin(a) * P.c1Spd, t: P.c1Life * (0.75 + 0.25 * (i % 2)) }); } }
       if (R.tm <= 0) { go(f, 'c1r', P.c1Rec); R.cd.c1 = P.c1Cd * cm(f); }
     } else if (R.st === 'c1r') { stop(f); R.pf = F.c1 + 2; if (R.tm <= 0) setSt(f, 'idle'); }
     // Éruption de pointes : se cabre, s'abat, trois anneaux de pointes jaillissent du sol
@@ -108,7 +109,7 @@ window.WB = window.WB || {};
     // Roulis mortel : ruée en tourbillon, étourdi s'il percute un mur
     else if (R.st === 'c3w') {
       stop(f); R.pf = F.c3; if (R.tm > 0.2) R.ang = Math.atan2(uy, ux); R.fx = Math.cos(R.ang); R.fy = Math.sin(R.ang);
-      R.tel = { kind: 'line', x: f.x, y: f.y, dx: Math.cos(R.ang), dy: Math.sin(R.ang), len: 700, w: P.c3W, a: 1 - R.tm / R.sd, lock: R.tm <= 0.2 };
+      R.tel = { kind: 'line', x: f.x, y: f.y, dx: Math.cos(R.ang), dy: Math.sin(R.ang), len: 900, w: P.c3W, a: 1 - R.tm / R.sd, lock: R.tm <= 0.2 };
       if (R.tm <= 0) { go(f, 'c3', P.c3Dur); R.hitT = 0; R.blk = 0; R.lx = f.x; R.ly = f.y; snd('el_thunder', 0.6); }
     } else if (R.st === 'c3') {
       R.pf = F.c3 + 1; R.fx = Math.cos(R.ang); R.fy = Math.sin(R.ang); f.vx = R.fx * P.c3Speed; f.vy = R.fy * P.c3Speed; f.want.x = R.fx; f.want.y = R.fy; R.hitT -= dt;
@@ -138,8 +139,8 @@ window.WB = window.WB || {};
     for (const f of R.foes) if (f.alive && f.road.cls === 'ab_croco') {
       const B = f.road;
       for (const q of B.pud || []) {   // flaques d'acide
-        const a = Math.min(1, q.t / 0.8); ctx.save(); ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2a8a5e'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 72, 44, 0, 0, PI2); ctx.fill();
-        ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#a8ffd0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 72 * (0.9 + 0.1 * Math.sin(time * 6)), 44 * (0.9 + 0.1 * Math.sin(time * 6)), 0, 0, PI2); ctx.stroke();
+        const a = Math.min(1, q.t / 0.8); ctx.save(); ctx.globalAlpha = 0.55 * a; ctx.fillStyle = '#2a8a5e'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 110, 66, 0, 0, PI2); ctx.fill();
+        ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#a8ffd0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 110 * (0.9 + 0.1 * Math.sin(time * 6)), 66 * (0.9 + 0.1 * Math.sin(time * 6)), 0, 0, PI2); ctx.stroke();
         for (let i = 0; i < 4; i++) { const u = (time * 0.8 + i / 4) % 1; ctx.fillStyle = '#d6ffe6'; ctx.beginPath(); ctx.arc(q.x + Math.sin(i * 2.1) * 40, q.y + 8 - u * 26, 3 * (1 - u), 0, PI2); ctx.fill(); } ctx.restore();
       }
       for (const a of B.acid || []) {   // jets d'acide

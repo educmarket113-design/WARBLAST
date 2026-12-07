@@ -96,3 +96,7 @@ Non vérifié ici : rendu réel sur téléphone, fluidité des sprites, équilib
 - Territoire `abysse_croco` : 9 gardes, puis fosse aux six piliers, puis ramassage du bas du trident (`abyss.trident.low`).
 - Test Playwright : tous les états joués, mort, fragment ramassé, sans erreur console. Non testé : coop, tactile, équilibrage, performance mobile.
 - Les cinq monstres sont maintenant faits (Serpent, Dévoreur, Crabe, Raie, Crocodile). Reste : Roi des Abysses, pieuvre géante, Actes 7, 8, 9.
+
+## Correctif Crocodile (demande utilisateur)
+- Queue allongée (11 segments au lieu de 9, plus épaisse, relevée) : planche refaite en 256 px par image (2560x3840, environ 39 Mo décodée), échelle de jeu `scale: 4` comme les sbires, taille affichée réglable par `KS` dans `roadabysscroco.js` (3.4 actuellement), rayon de collision 125. Distances, anneaux, cônes et flaques ajustés à la taille.
+- Pieuvre géante : le cahier des charges ne la décrit que par une phrase (« appartient exclusivement au système d'invocations du Roi des Abysses »). L'utilisateur indique qu'elle n'est PAS invoquée par le Roi : son rôle réel est à préciser avant tout code.
