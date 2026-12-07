@@ -19,7 +19,7 @@ window.WB = window.WB || {};
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
   const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207d'; } }
+  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207e'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
