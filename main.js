@@ -1,5 +1,14 @@
 'use strict';
 (function (WB) {
+  // Téléphones et tablettes : shadowBlur est très coûteux (chaque forme floutée coûte une passe GPU) et fait ramer ou clignoter l'écran quand il y a beaucoup d'attaques à l'écran.
+  // On le neutralise sur écran tactile (les effets principaux ont un halo dessiné). Ajouter ?glow=1 à l'adresse pour le garder.
+  try {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    if (coarse && !/[?&]glow=1/.test(location.search)) {
+      const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+      if (d && d.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { configurable: true, get: function () { return 0; }, set: function () { d.set.call(this, 0); } });
+    }
+  } catch (e) {}
   const cv = document.getElementById('game');
   let last = performance.now(), booted = false;
   function loop(now) {

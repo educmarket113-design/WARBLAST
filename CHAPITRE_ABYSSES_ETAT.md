@@ -128,3 +128,10 @@ Cause probable (non reproduite en navigateur de bureau, aucune erreur de rendu s
 - Les planches sont libérées à l'entrée de chaque acte (`WB.abyssFreeSheets`) et rechargées à la demande ; la planche d'un spectre mort est libérée 1,5 s après sa mort. Croco et Roi : cellules rognées (croco 39 → 27 Mo).
 - `U.resize` ne réaffecte plus la taille du canvas si elle n'a pas changé (réaffecter vide le canvas).
 - Non vérifié sur un vrai téléphone : à confirmer en jouant.
+
+## Correctif : écran qui disparaît avec les attaques rapides — 2026-12-09
+Non reproduit en navigateur de bureau : 21 capacités lancées en rafale (toutes les 60 ms) face au Roi, aucune erreur, images à environ 20 ms.
+Cause probable : `shadowBlur`, très coûteux sur téléphone. Chaque projectile standard, chaque rayon, éclair et chaque tourbillon de flammes (104 formes floutées par image) en utilisait un.
+- `game.js` : projectile, rayon, tourbillon et éclair dessinés avec un halo translucide au lieu de `shadowBlur`.
+- `main.js` : sur écran tactile, `shadowBlur` est neutralisé partout (les autres glows disparaissent sur téléphone). Garder les glows : ajouter `?glow=1` à l'adresse.
+- Mesure faite sur ordinateur seulement (rendu logiciel) : le gain réel sur téléphone n'est pas mesuré.
