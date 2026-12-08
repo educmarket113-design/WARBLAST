@@ -13,7 +13,7 @@ window.WB = window.WB || {};
   const VIEWS = [0, 38, 72, 135, 180];
   WB.BOSS_CLS.ab_roi = 1;
 
-  FP.ab_roi = { name: 'Roi des Abysses', hp: 5200, r: 70, speed: 235, aggro: 2200, dmg: 22, scale: 1, corpse: 2.4,
+  FP.ab_roi = { name: 'Roi des Abysses', hp: 5200, r: 70, speed: 235, aggro: 2200, dmg: 20, scale: 1, corpse: 2.4,
     atkReach: 330, atkWind: 0.55, atkT: 0.22, atkLunge: 560, atkMul: 1.2, atkCd: 1.6, atkArc: 1.1,
     c1Wind: 1.0, c1Fire: 0.5, c1W: 110, c1Len: 1300, c1Mul: 1.4, c1Rec: 0.8, c1Cd: 8, c1Min: 260,
     c2Wind: 0.8, c2N: 3, c2R: 120, c2Fuse: 1.15, c2Mul: 1.4, c2Rec: 0.8, c2Cd: 10,
@@ -128,9 +128,30 @@ window.WB = window.WB || {};
     ctx.save(); if (glow) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 10, x, y, 150 * s); g.addColorStop(0, 'rgba(255,230,150,' + glow + ')'); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 150 * s, 0, PI2); ctx.fill(); }
     ctx.restore(); if (WB.abyssDrawLow) WB.abyssDrawLow(ctx, x, y + 52 * s, time, 1.2 * s); if (WB.abyssDrawMid) WB.abyssDrawMid(ctx, x, y, time, 1.2 * s); if (WB.abyssDrawTrident) WB.abyssDrawTrident(ctx, x, y - 56 * s, time, 1.2 * s);
   }
+
+  // décor au sol : cercles de runes (Sanctuaire) ou braises et enclume (forge) ; tracé fin et translucide, il ne cache pas les personnages
+  function drawDecor(ctx, G, time) {
+    const R = G.road, W = G.world; if (!R || !R.decor || !W.pts) return; const L = W.pts.lair, v = G.view; if (v && (L.x < v.x0 - 700 || L.x > v.x0 + v.w + 700 || L.y < v.y0 - 700 || L.y > v.y0 + v.h + 700)) return;
+    ctx.save(); ctx.translate(L.x, L.y + 14); ctx.scale(1, 0.62);
+    if (R.decor === 'sanct') {
+      for (const [r, a, sp] of [[250, 0.5, 0.15], [420, 0.35, -0.1], [580, 0.25, 0.07]]) { ctx.strokeStyle = 'rgba(140,220,255,' + a + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, r, 0, PI2); ctx.stroke();
+        for (let i = 0; i < 12; i++) { const q = time * sp + i * PI2 / 12; ctx.fillStyle = 'rgba(190,240,255,' + (a + 0.15 * Math.sin(time * 2 + i)) + ')'; ctx.fillRect(Math.cos(q) * r - 5, Math.sin(q) * r - 5, 10, 10); } }
+      ctx.strokeStyle = 'rgba(255,220,140,.35)'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 6; i++) { const q = i * PI2 / 6 + time * 0.1; ctx.lineTo(Math.cos(q) * 250, Math.sin(q) * 250); } ctx.closePath(); ctx.stroke();
+      ctx.restore(); ctx.save(); ctx.translate(L.x + 330, L.y - 40);
+      ctx.fillStyle = '#7a3a52'; ctx.strokeStyle = '#2a0f1c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-60, 60); ctx.lineTo(-70, -30); ctx.lineTo(-40, -90); ctx.lineTo(-20, -50); ctx.lineTo(0, -110); ctx.lineTo(20, -50); ctx.lineTo(40, -90); ctx.lineTo(70, -30); ctx.lineTo(60, 60); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8b4b8'; ctx.fillRect(-46, 20, 92, 14); ctx.strokeRect(-46, 20, 92, 14);
+    } else {
+      for (let i = 0; i < 18; i++) { const q = i * 2.4 + time * 0.2, r = 120 + (i * 53 % 260); const a = 0.25 + 0.25 * Math.sin(time * 3 + i); ctx.fillStyle = 'rgba(255,' + (140 + (i * 17 % 90)) + ',60,' + a + ')'; ctx.beginPath(); ctx.arc(Math.cos(q) * r, Math.sin(q) * r, 6 + (i % 4), 0, PI2); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,170,70,.35)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 200, 0, PI2); ctx.stroke();
+      ctx.restore(); ctx.save(); ctx.translate(L.x - 120, L.y + 70);
+      ctx.fillStyle = '#4a4e58'; ctx.strokeStyle = '#14161c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-40, -18); ctx.lineTo(44, -18); ctx.lineTo(30, -4); ctx.lineTo(18, -4); ctx.lineTo(24, 26); ctx.lineTo(-24, 26); ctx.lineTo(-18, -4); ctx.lineTo(-30, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8a5a2a'; ctx.fillRect(60, -6, 14, 40); ctx.fillStyle = '#6a6e78'; ctx.fillRect(50, -14, 34, 14);
+    }
+    ctx.restore();
+  }
   const prevTop = WB.abyssDrawTop;
   WB.abyssDrawTop = function (ctx, G, time) {
-    if (prevTop) prevTop(ctx, G, time); const R = G.road; if (!R) return;
+    if (prevTop) prevTop(ctx, G, time); const R = G.road; if (!R) return; drawDecor(ctx, G, time);
     if (R.art) {
       const a = R.art, rp = R.rep; drawArtisan(ctx, a.x, a.y, time, rp ? Math.min(1, rp.t) : 0);
       if (rp) { const cx = a.x, cy = a.y - 110, t = rp.t;
@@ -202,8 +223,8 @@ window.WB = window.WB || {};
 
   // ---------- missions ----------
   const dmgHook = G => { if (G._roiHook) return; G._roiHook = 1; const od = G.damage; G.damage = function (t, amt, src, ab, opt) { if (t && t.road && t.road.cls === 'ab_roi' && t.road.dmgIn != null) amt *= t.road.dmgIn; return od.call(this, t, amt, src, ab, opt); }; };
-  function common(G, R, W) {
-    const S = WB.roadSave(), s = ST.state(), A = { boss: null, bossDead: false, ft: 0 };
+  function common(G, R, W, kind) {
+    R.decor = kind; const S = WB.roadSave(), s = ST.state(), A = { boss: null, bossDead: false, ft: 0 };
     dmgHook(G);
     W.walkLos = function (x0, y0, x1, y1) { if (!W.los(x0, y0, x1, y1)) return false; const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 24); for (let i = 1; i < n; i++) { const t = i / n; if (W.codeAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) === 2) return false; } return true; };
     const prevDeath = R.onFoeDeath;
@@ -217,7 +238,7 @@ window.WB = window.WB || {};
     return { S: S, s: s, A: A, spawnRoi: spawnRoi, near: () => K.party(G).some(p => dist(p, W.pts.lair) < 1000), lair: () => ({ x: W.pts.lair.x, y: W.pts.lair.y }) };
   }
   WB.ROAD_ACTS.abysse_sanctuaire = function (G, R, W) {
-    const C = common(G, R, W), A = C.A;
+    const C = common(G, R, W, 'sanct'), A = C.A;
     return [{ txt: 'Affronte le Roi des Abysses', last: true, marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Traverse la chaussée jusqu\'au Sanctuaire',
       init() { R.stormTo = 0.3; K.banner(R, 'SANCTUAIRE DU ROI', 'Acte 7 : première confrontation'); },
       upd(G2, R2, dt) {
@@ -231,7 +252,7 @@ window.WB = window.WB || {};
       } }];
   };
   WB.ROAD_ACTS.abysse_atelier = function (G, R, W) {
-    const C = common(G, R, W), A = C.A, s = C.s;
+    const C = common(G, R, W, 'forge'), A = C.A, s = C.s;
     return [{ txt: 'Rends-toi à la forge de l\'artisan-magicien', last: true, marks: () => [W.pts.lair], sub: () => 'Apporte les trois pièces du trident',
       init() { K.banner(R, 'LA FORGE', 'Acte 8 : le Forgeron et la reconstruction'); R.art = { x: W.pts.lair.x, y: W.pts.lair.y }; A.ph = 0; },
       upd(G2, R2, dt) {
@@ -248,7 +269,7 @@ window.WB = window.WB || {};
       } }];
   };
   WB.ROAD_ACTS.abysse_trone = function (G, R, W) {
-    const C = common(G, R, W), A = C.A, s = C.s;
+    const C = common(G, R, W, 'sanct'), A = C.A, s = C.s;
     return [{ txt: 'Vaincs le Roi des Abysses', last: true, marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Retourne au Sanctuaire',
       init() { R.stormTo = 0.3; K.banner(R, 'LA REVANCHE', 'Acte 9 : le combat final'); },
       upd(G2, R2, dt) {

@@ -117,3 +117,8 @@ Fichier `roadabyssroi.js`, planche `img/roi_abysses_sheet.png` (générateur `to
 - Acte 8 : artisan-magicien (dessiné par code, PROVISOIRE, aucune image fournie), scène d'explication, reconstitution animée (3 pièces en orbite, éclair, trident entier), `story.restored = true`, bannière.
 - Acte 9 : scène de revanche, combat à dégâts normaux (réduction 0.1 si `restored` est faux), scène de conclusion (pieuvre et Roi des Invocations laissés ouverts), `story.won = true`.
 - Cartes : les 3 actes réutilisent la fosse aux piliers (arène) sans gardes. Décor propre au Sanctuaire non fait.
+
+## Habitants, décor du Sanctuaire et de la forge, équilibrage — 2026-12-09 (PROVISOIRE)
+- Habitants (dans `roadabyssstory.js`, territoires a2 à a6) : 5 civils par territoire (3 fuient devant les joueurs, 2 se cachent puis fuient quand on s'approche à 200 px) et 2 habitants hostiles (guerrier, éclaireur). Un civil rattrapé et un hostile tué laissent chacun un cœur (un seul : on n'ajoute le nôtre que si la chaîne de la mission n'en a pas déjà laissé).
+- Décor au sol (`roadabyssroi.js`) : cercles de runes et trône de corail au Sanctuaire (actes 7 et 9), braises, cercle de feu et enclume à la forge (acte 8). Tracé fin et translucide au-dessus du sol.
+- Équilibrage Roi : dégâts de base 22 → 20. Mesure avec un joueur-robot à 300 PV qui tourne sans esquiver les télégraphes : mort en 32 s, 9 PV/s subis, Roi à 84 % PV (robot à 22 de dégâts par coup toutes les 0,5 s). Un joueur humain esquive les télégraphes ; à confirmer en jouant.
