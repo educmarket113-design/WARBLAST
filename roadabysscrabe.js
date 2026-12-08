@@ -135,6 +135,7 @@ window.WB = window.WB || {};
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-2, -26, 2, 20);
     ctx.restore();
   }
+  WB.abyssDrawMid = drawMid;
   const prevTop = WB.abyssDrawTop;
   WB.abyssDrawTop = function (ctx, G, time) {
     if (prevTop) prevTop(ctx, G, time); const R = G.road; if (!R) return;

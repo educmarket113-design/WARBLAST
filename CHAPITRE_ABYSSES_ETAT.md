@@ -100,3 +100,11 @@ Non vérifié ici : rendu réel sur téléphone, fluidité des sprites, équilib
 ## Correctif Crocodile (demande utilisateur)
 - Queue allongée (11 segments au lieu de 9, plus épaisse, relevée) : planche refaite en 256 px par image (2560x3840, environ 39 Mo décodée), échelle de jeu `scale: 4` comme les sbires, taille affichée réglable par `KS` dans `roadabysscroco.js` (3.4 actuellement), rayon de collision 125. Distances, anneaux, cônes et flaques ajustés à la taille.
 - Pieuvre géante : le cahier des charges ne la décrit que par une phrase (« appartient exclusivement au système d'invocations du Roi des Abysses »). L'utilisateur indique qu'elle n'est PAS invoquée par le Roi : son rôle réel est à préciser avant tout code.
+
+## Scénario du Royaume 3 : lot A (moteur d'histoire) — 2026-12-08
+Fichier `roadabyssstory.js` (chargé après les cinq monstres). Valeurs et textes PROVISOIRES.
+- Répartition des 3 fragments (tête, milieu, bas) tirée au hasard entre 3 des 5 monstres, une seule fois par sauvegarde (`abyss.story.map`), puis fixe. Les anciennes sauvegardes gardent leurs fragments déjà détenus. Remplace l'ancienne règle codée en dur (Serpent=tête, Crabe=milieu, Croco=bas).
+- Un monstre sans fragment : l'étape « Affronte » est la dernière. Un monstre avec fragment : étape de ramassage ajoutée, dessin du fragment selon la pièce attribuée.
+- Lecteur de scènes (bandes noires, sous-titres, caméra vers la tanière, « Passer », touche/clic pour avancer). Chaque scène n'est vue qu'une fois par sauvegarde (`abyss.story.seen`).
+- Scènes écrites : arrivée (Roi des Abysses), 5 introductions de monstre, révélations après 1er/2e/3e fragment (frère Roi des Invocations ; pieuvre volée, non possédée, non invocable ; besoin d'un artisan-magicien), scène après le 5e monstre.
+- Non fait : Actes 7, 8, 9 (Roi des Abysses 5 capacités, premier combat truqué, artisan-magicien, réparation du trident, vengeance, conclusion), habitants fuyards hors Acte 1. Il manque les apparences du Roi, de l'artisan et du Roi des Invocations.

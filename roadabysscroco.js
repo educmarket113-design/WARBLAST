@@ -132,6 +132,7 @@ window.WB = window.WB || {};
     ctx.beginPath(); ctx.ellipse(0, -22, 12, 5, 0, 0, PI2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 4, 10, 4, 0, 0, PI2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-2, -20, 2, 24); ctx.restore();
   }
+  WB.abyssDrawLow = drawLow;
   const prevTop = WB.abyssDrawTop;
   WB.abyssDrawTop = function (ctx, G, time) {
     if (prevTop) prevTop(ctx, G, time); const R = G.road; if (!R) return;
