@@ -123,15 +123,51 @@
   WB.abyssDrawTop = function (ctx, G, time) { if (prevTop) prevTop(ctx, G, time); WB.abyssDrawFrag(ctx, G, time); };
 
   // ---------- branchement sur les actes ----------
+
+  // ---------- habitants des territoires : fuient, se cachent ou attaquent ; chacun laisse un cœur ----------
+  const HAB_N = { flee: 3, hide: 2, fight: 2 }, HPAL = [['#f0d9a8', '#c4a060'], ['#c8e6f0', '#6aa0b8'], ['#e8c8d8', '#b87890']];
+  function habBuild(G, R, W) {
+    const out = [], c = [], lair = W.pts.lair, st0 = W.pts.start; R.habs = out;
+    for (let y = 4; y < W.gh - 4; y += 2) for (let x = 4; x < W.gw - 4; x += 2) { const px = x * TS0 + TS0 / 2, py = y * TS0 + TS0 / 2; if (W.codeAt(px, py) === 0 && dist({ x: px, y: py }, lair) > 1300 && dist({ x: px, y: py }, st0) > 500) c.push([px, py]); }
+    if (!c.length) return;
+    const pick = () => c.splice(Math.floor(Math.random() * c.length), 1)[0] || c[0];
+    for (const m in HAB_N) for (let i = 0; i < HAB_N[m]; i++) { const p = pick(); if (!p) continue;
+      if (m === 'fight') { const f = WB.roadSpawn(G, FIGHT_CLS[i % FIGHT_CLS.length], p[0], p[1], { group: 'hab', alert: false }); if (f) { f.road.hab = 1; f.road.oneHeart = false; } }
+      else out.push({ x: p[0], y: p[1], hx: p[0], hy: p[1], mode: m, dir: 1, walk: 0, moving: false, pal: HPAL[i % 3], panic: 0, gone: false }); }
+  }
+  const TS0 = 64, FIGHT_CLS = ['ab_guerrier', 'ab_eclaireur'];
+  function habUpdate(G, R, dt) {
+    const W = G.world, ps = K.party(G); if (!R.habs) return;
+    for (const h of R.habs) {
+      if (h.gone) continue; let near = null, nd = 1e9; for (const p of ps) { const d = dist(h, p); if (d < nd) { nd = d; near = p; } }
+      if (near && nd < 48) { h.gone = true; G.addPickup({ kind: 'heart', x: h.x, y: h.y, noPick: G.t + 0.4 }); G.fx('ring', h.x, h.y, { r: 40, col: '#ff6a8a', life: 0.4, w: 4 }); continue; }
+      if (h.mode === 'hide' && near && nd < 200) { h.mode = 'flee'; h.panic = 3; }
+      if (h.mode === 'flee' && near && nd < 420) h.panic = Math.max(h.panic, 1.2);
+      h.panic = Math.max(0, h.panic - dt); h.moving = false;
+      if (h.panic > 0 && near) { const d = nd || 1, sp = 250, nx = h.x + (h.x - near.x) / d * sp * dt, ny = h.y + (h.y - near.y) / d * sp * dt;
+        if (W.codeAt(nx, ny) === 0) { h.dir = nx >= h.x ? 1 : -1; h.x = nx; h.y = ny; h.moving = true; }
+        else { const ax = h.x - (h.y - near.y) / d * sp * dt, ay = h.y + (h.x - near.x) / d * sp * dt; if (W.codeAt(ax, ay) === 0) { h.x = ax; h.y = ay; h.moving = true; } } }
+      if (h.moving) h.walk += dt * 12;
+    }
+  }
+  const prevTop2 = WB.abyssDrawTop;
+  WB.abyssDrawTop = function (ctx, G, time) {
+    if (prevTop2) prevTop2(ctx, G, time); const R = G.road, v = G.view; if (!R || !R.habs || !v) return;
+    for (const h of R.habs) { if (h.gone || h.x < v.x0 - 60 || h.x > v.x0 + v.w + 60 || h.y < v.y0 - 60 || h.y > v.y0 + v.h + 60) continue;
+      WB.abyssDrawBody(ctx, 'ab_civil', h.x, h.y, { dir: h.dir, walk: h.walk, moving: h.moving, t: time, pal: h.pal }, h.mode === 'hide' ? 0.8 : 0.95); }
+  };
   for (const act in MON) {
     const M = MON[act], orig = WB.ROAD_ACTS[M.map]; if (!orig) continue;
     WB.ROAD_ACTS[M.map] = function (G, R, W) {
       const steps = orig(G, R, W), s = st(), pc = s.map[act], A = { pos: null, done: false };
-      R.fragS = null;
+      R.fragS = null; habBuild(G, R, W);
+      { const pd = R.onFoeDeath; R.onFoeDeath = function (t, k) { const n0 = G.pickups.length; if (pd) pd.call(this, t, k); if (t.road && t.road.hab && !t.road.habDone && !G.pickups.slice(n0).some(p => p.kind === 'heart')) { t.road.habDone = 1; G.addPickup({ kind: 'heart', x: t.x, y: t.y, noPick: G.t + 0.4 }); } }; }
+      steps.forEach(x => { const u = x.upd; if (u) x.upd = function (G2, R2, dt) { habUpdate(G2, R2, dt || 1 / 60); return u.apply(this, arguments); }; });
       // l'étape de fragment d'origine (pièce codée en dur) est retirée ; la nôtre dépend de la répartition aléatoire
       const fi = steps.findIndex(x => /^Récupère/.test(x.txt)); if (fi >= 0) steps.splice(fi, 1);
       const bi = steps.findIndex(x => /^Affronte/.test(x.txt)), B = steps[bi], bu = B.upd;
       B.last = false; B.upd = function (G2, R2, dt) {
+        habUpdate(G2, R2, dt);
         if (tick(G2, R2, dt)) return false;
         const boss = R2.foes.find(o => o.road.cls === M.cls); if (boss && boss.alive) A.pos = { x: boss.x, y: boss.y };
         if (!boss && !A.intro && K.party(G2).some(p => dist(p, W.pts.lair) < 1000)) { A.intro = true; if (play(R2, 'm_' + act, null, { x: W.pts.lair.x, y: W.pts.lair.y })) return false; }
