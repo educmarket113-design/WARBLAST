@@ -108,3 +108,12 @@ Fichier `roadabyssstory.js` (chargé après les cinq monstres). Valeurs et texte
 - Lecteur de scènes (bandes noires, sous-titres, caméra vers la tanière, « Passer », touche/clic pour avancer). Chaque scène n'est vue qu'une fois par sauvegarde (`abyss.story.seen`).
 - Scènes écrites : arrivée (Roi des Abysses), 5 introductions de monstre, révélations après 1er/2e/3e fragment (frère Roi des Invocations ; pieuvre volée, non possédée, non invocable ; besoin d'un artisan-magicien), scène après le 5e monstre.
 - Non fait : Actes 7, 8, 9 (Roi des Abysses 5 capacités, premier combat truqué, artisan-magicien, réparation du trident, vengeance, conclusion), habitants fuyards hors Acte 1. Il manque les apparences du Roi, de l'artisan et du Roi des Invocations.
+
+## Actes 7, 8, 9 : Roi des Abysses, artisan-magicien, trident restauré — 2026-12-08 (valeurs PROVISOIRES)
+Fichier `roadabyssroi.js`, planche `img/roi_abysses_sheet.png` (générateur `tools_king_gen.py`, aussi la planche `roi_invocations_sheet.png`, non utilisée en jeu : le Roi des Invocations n'apparaît pas dans le niveau 3).
+- Roi des Abysses : 5200 PV, rayon 70, affiché plus grand que le Dévoreur. Exactement 5 capacités nouvelles : Coup de cimeterre, Rayon de l'orbe, Colonnes d'eau, Appel des spectres (invocation), Marée du Roi (aspiration puis onde). Phase 2 sous 50 % PV.
+- Appel des spectres : au plus 2 à la fois, jamais deux fois la même classe, jamais la pieuvre. Comme les cinq monstres sont déjà tués pour entrer dans le Sanctuaire, ce sont des spectres à 12 % de PV. Les spectres meurent avec le Roi.
+- Acte 7 : réduction de 90 % appliquée dans `G.damage` (calcul réel) seulement au Roi de cette confrontation (`road.dmgIn`). Défaite scénarisée déclenchée après 50 s (4 capacités vues), 80 s au plus, ou si le Roi passe sous 90 % PV.
+- Acte 8 : artisan-magicien (dessiné par code, PROVISOIRE, aucune image fournie), scène d'explication, reconstitution animée (3 pièces en orbite, éclair, trident entier), `story.restored = true`, bannière.
+- Acte 9 : scène de revanche, combat à dégâts normaux (réduction 0.1 si `restored` est faux), scène de conclusion (pieuvre et Roi des Invocations laissés ouverts), `story.won = true`.
+- Cartes : les 3 actes réutilisent la fosse aux piliers (arène) sans gardes. Décor propre au Sanctuaire non fait.

@@ -9,7 +9,7 @@
   const MON = { a2: { map: 'abysse_serpent', cls: 'ab_serpent', name: 'Serpent des Profondeurs' }, a3: { map: 'abysse_devoreur', cls: 'ab_devoreur', name: 'Dévoreur' },
     a4: { map: 'abysse_crabe', cls: 'ab_crabe', name: 'Crabe Colosse' }, a5: { map: 'abysse_raie', cls: 'ab_raie', name: 'Raie Fantôme' }, a6: { map: 'abysse_croco', cls: 'ab_croco', name: 'Crocodile des Fosses' } };
   const PIECE = { head: ['TÊTE DU TRIDENT', 'la tête'], mid: ['MILIEU DU TRIDENT', 'le milieu'], low: ['BAS DU TRIDENT', 'le bas'] };
-  const COL = { 'Roi des Abysses': '#7fe3ff', 'Narrateur': '#ffe9a8', 'Voix': '#c9b3ff' };
+  const COL = { 'Roi des Abysses': '#7fe3ff', 'Narrateur': '#ffe9a8', 'Voix': '#c9b3ff', 'Artisan': '#ffb86a' };
 
   // ---------- état de l'histoire ----------
   function st() {
@@ -29,10 +29,10 @@
   }
   function commit() { try { WB.ui.commit(); } catch (e) {} try { WB.save && WB.save(true); } catch (e) {} }
   function pieces() { const T = st() && WB.roadSave().abyss.trident; return (T.head ? 1 : 0) + (T.mid ? 1 : 0) + (T.low ? 1 : 0); }
-  WB.abyssStory = { state: st, pieces: pieces, MON: MON };
+  WB.abyssStory = { state: st, pieces: pieces, MON: MON, COL: COL, commit: commit };
 
   // ---------- textes ----------
-  const SC = {
+  const SC_REF = {}; const SC = SC_REF; Object.assign(SC, {
     arrivee: [
       ['Narrateur', 'Le portail se referme derrière vous. Autour de vous, l\'eau ne coule pas : elle est suspendue, immobile, comme retenue par une main.'],
       ['Roi des Abysses', 'Étrangers... je vous attendais. Ne craignez pas la pression, c\'est ma magie qui vous garde en vie.'],
@@ -50,7 +50,7 @@
     p2: [['Roi des Abysses', 'Deux morceaux. Je dois vous avouer une chose : la pieuvre géante qui hantait ces eaux n\'a jamais été à moi.'], ['Roi des Abysses', 'Elle a été volée, il y a longtemps, par le Roi des Invocations. Je ne la possède pas, et je ne peux pas l\'appeler. Gardez cela en tête.']],
     p3: [['Narrateur', 'Les trois morceaux vibrent ensemble, mais ne tiennent pas l\'un à l\'autre. Le métal refuse de se souder.'], ['Roi des Abysses', 'Il faut un artisan-magicien pour les réunir. Je ne puis plus quitter mon sanctuaire. Quand les monstres seront tombés, venez à moi.'], ['Roi des Abysses', 'Tuez les cinq, tous. C\'est la condition pour que les portes du Sanctuaire s\'ouvrent.']],
     k5: [['Narrateur', 'Le cinquième monstre s\'effondre. Au loin, quelque chose de lourd s\'ouvre dans la roche.'], ['Roi des Abysses', 'Il ne reste plus que moi. Venez au Sanctuaire du Roi.']]
-  };
+  });
 
   // ---------- lecteur de scènes ----------
   function play(R, id, onEnd, cam) {
@@ -78,6 +78,7 @@
     if (fx > 0.82 && fy < 0.18) sc.skip = true; else sc.next = true; };
   window.addEventListener('pointerdown', inp); window.addEventListener('keydown', inp);
 
+  WB.abyssStory.play = play; WB.abyssStory.tick = tick; WB.abyssStory.SC = SC;
   const prevHud = WB.roadHud;
   WB.roadHud = function (ctx, G, W, H2, f) {
     prevHud(ctx, G, W, H2, f); const R = G.road, sc = R && R.scn; if (!sc) return;

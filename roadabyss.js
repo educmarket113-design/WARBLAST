@@ -21,9 +21,9 @@ window.WB = window.WB || {};
       { id: 'a4', name: 'Acte 4', sub: 'Territoire du Crabe Colosse', needs: ['a1'], map: 'abysse_crabe' },
       { id: 'a5', name: 'Acte 5', sub: 'Territoire de la Raie Fantôme', needs: ['a1'], map: 'abysse_raie' },
       { id: 'a6', name: 'Acte 6', sub: 'Territoire du Crocodile des Fosses', needs: ['a1'], map: 'abysse_croco' },
-      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', needs: ['a2', 'a3', 'a4', 'a5', 'a6'], playable: false },
-      { id: 'a8', name: 'Acte 8', sub: 'Le Forgeron et la reconstruction', playable: false },
-      { id: 'a9', name: 'Acte 9', sub: 'Le combat final', playable: false }
+      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', map: 'abysse_sanctuaire', needs: ['a2', 'a3', 'a4', 'a5', 'a6'] },
+      { id: 'a8', name: 'Acte 8', sub: 'Le Forgeron et la reconstruction', map: 'abysse_atelier', needs: ['a7'] },
+      { id: 'a9', name: 'Acte 9', sub: 'Le combat final', map: 'abysse_trone', needs: ['a8'] }
     ]
   };
   WB.ROAD_MAP_THEME.abysse = 'abyss';

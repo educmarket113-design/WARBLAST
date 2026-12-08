@@ -137,7 +137,7 @@ def inv_body(yaw,P):
     sc.ell((0,-262,0),(31,54,19),STONE,tors,3); sc.ell((0,-218,0),(21,26,15),STONE,None,3)
     sc.ell((0,-300,0),(30,12,16),STONE,None,3)
     # bras levés, mains aux longs doigts
-    hl=g('hl',(-130,-380,10)); hr=g('hr',(130,-380,10))
+    hl=g('hl',(-50,-214,14)); hr=g('hr',(50,-214,14))
     for sg,h in ((-1,hl),(1,hr)):
         s=(sg*34,-302,0); el=V(((s[0]+h[0])/2,(s[1]+h[1])/2,(s[2]+h[2])/2),(sg*8,34,-8))
         sc.ell(s,(14,13,13),STONE,None,2); sc.cap(s,el,17,13,STONE,3); sc.cap(el,h,13,10,STONE,3); sc.ell(el,(9,9,9),HELM,None,2)
