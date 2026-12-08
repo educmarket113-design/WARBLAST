@@ -6,7 +6,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 224, COLS = 10, KS = 1.45, GYF = 212, CXF = 112;
+  const FW = 224, CW = 224, CH = 224, COLS = 10, KS = 1.45, GYF = 212, CXF = 112;
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
@@ -17,8 +17,9 @@ window.WB = window.WB || {};
     c3Wind: 0.9, c3N: 9, c3Arc: 1.7, c3Spd: 430, c3Life: 1.7, c3Mul: 0.8, c3Rec: 0.9, c3Cd: 13,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
-  const img = new Image(); let imgOk = false, started = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/crabe_sheet.png?v=20261207a'; } }
+  let img = new Image(); let imgOk = false, started = false; const mkImg = () => { img = new Image(); img.onload = () => { imgOk = true; }; }; mkImg();
+  WB.abyssSheets = WB.abyssSheets || {}; WB.abyssSheets['ab_crabe'] = () => { if (!started) return; started = false; imgOk = false; try { img.onload = null; img.src = ''; } catch (e) {} mkImg(); };   // libère la planche (mémoire mobile)
+  function ensure() { if (!started) { started = true; img.src = 'img/crabe_sheet.png?v=20261209c'; } }
 
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
@@ -41,7 +42,7 @@ window.WB = window.WB || {};
     ctx.save();
     ctx.fillStyle = 'rgba(0,10,26,' + (0.42 - lift * 0.0015) + ')'; ctx.beginPath(); ctx.ellipse(0, 30, (150 - lift * 0.3) * 0.95, 34 - lift * 0.04, 0, 0, PI2); ctx.fill();
     ctx.imageSmoothingEnabled = false; ctx.translate(0, -lift); ctx.scale(mir, 1);
-    ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 30 - GYF * k, FW * k, FW * k);
+    ctx.drawImage(img, col * CW, row * CH, CW, CH, (-CXF * k) + 0 * k, (30 - GYF * k) + 0 * k, CW * k, CH * k);
     ctx.restore();
     // lueur du crâne dorsal et bulles qui montent de la carapace, même à l'arrêt
     if (o.corpse == null) {

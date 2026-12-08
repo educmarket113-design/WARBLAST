@@ -122,6 +122,8 @@
   const prevTop = WB.abyssDrawTop;
   WB.abyssDrawTop = function (ctx, G, time) { if (prevTop) prevTop(ctx, G, time); WB.abyssDrawFrag(ctx, G, time); };
 
+  // mémoire mobile : à l'entrée d'un acte, on libère toutes les planches de monstres déjà chargées (elles se rechargent à la demande)
+  WB.abyssFreeSheets = function (keep) { const S = WB.abyssSheets || {}; for (const k in S) if (!keep || keep.indexOf(k) < 0) { try { S[k](); } catch (e) {} } };
   // ---------- branchement sur les actes ----------
 
   // ---------- habitants des territoires : fuient, se cachent ou attaquent ; chacun laisse un cœur ----------
@@ -160,7 +162,7 @@
     const M = MON[act], orig = WB.ROAD_ACTS[M.map]; if (!orig) continue;
     WB.ROAD_ACTS[M.map] = function (G, R, W) {
       const steps = orig(G, R, W), s = st(), pc = s.map[act], A = { pos: null, done: false };
-      R.fragS = null; habBuild(G, R, W);
+      R.fragS = null; WB.abyssFreeSheets([M.cls]); habBuild(G, R, W);
       { const pd = R.onFoeDeath; R.onFoeDeath = function (t, k) { const n0 = G.pickups.length; if (pd) pd.call(this, t, k); if (t.road && t.road.hab && !t.road.habDone && !G.pickups.slice(n0).some(p => p.kind === 'heart')) { t.road.habDone = 1; G.addPickup({ kind: 'heart', x: t.x, y: t.y, noPick: G.t + 0.4 }); } }; }
       steps.forEach(x => { const u = x.upd; if (u) x.upd = function (G2, R2, dt) { habUpdate(G2, R2, dt || 1 / 60); return u.apply(this, arguments); }; });
       // l'étape de fragment d'origine (pièce codée en dur) est retirée ; la nôtre dépend de la répartition aléatoire

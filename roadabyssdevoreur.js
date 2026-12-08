@@ -7,7 +7,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 192, COLS = 10, KS = 1.2;   // taille d'une image, échelle d'affichage (monstre d'environ 190 px avec ses tiges)
+  const FW = 192, CW = 192, CH = 192, COLS = 10, KS = 1.2;   // taille d'une image, échelle d'affichage (monstre d'environ 190 px avec ses tiges)
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 42, 82, 138, 180];
 
@@ -19,8 +19,9 @@ window.WB = window.WB || {};
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.15 };
   FP.ab_oeil = { name: 'Œil flottant', hp: 55, r: 17, speed: 175, aggro: 1200, dmg: 9, scale: 1, corpse: 0.5, fuse: 0.6, blastR: 105, blastMul: 1.2, triggerR: 78 };
 
-  const img = new Image(); let imgOk = false, started = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/devoreur_sheet.png?v=20261207a'; } }
+  let img = new Image(); let imgOk = false, started = false; const mkImg = () => { img = new Image(); img.onload = () => { imgOk = true; }; }; mkImg();
+  WB.abyssSheets = WB.abyssSheets || {}; WB.abyssSheets['ab_devoreur'] = () => { if (!started) return; started = false; imgOk = false; try { img.onload = null; img.src = ''; } catch (e) {} mkImg(); };   // libère la planche (mémoire mobile)
+  function ensure() { if (!started) { started = true; img.src = 'img/devoreur_sheet.png?v=20261209c'; } }
 
   // ---------- corps ----------
   function pickView(fx, fy) {
@@ -73,7 +74,7 @@ window.WB = window.WB || {};
       motes(ctx, t, k, true, R.st);
     }
     ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(0, -hover); ctx.scale(mir, 1);
-    ctx.drawImage(img, col * FW, row * FW, FW, FW, -96 * k, -(160 - 0) * k + 52 * k - 22, FW * k, FW * k); ctx.restore();
+    ctx.drawImage(img, col * CW, row * CH, CW, CH, (-96 * k) + 0 * k, (-(160 - 0) * k + 52 * k - 22) + 0 * k, CW * k, CH * k); ctx.restore();
     if (o.corpse == null) { motes(ctx, t, k, false, R.st); spores(ctx, t, k, R.st); }
     ctx.restore();
   };

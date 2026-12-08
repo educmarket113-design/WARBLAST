@@ -122,3 +122,9 @@ Fichier `roadabyssroi.js`, planche `img/roi_abysses_sheet.png` (générateur `to
 - Habitants (dans `roadabyssstory.js`, territoires a2 à a6) : 5 civils par territoire (3 fuient devant les joueurs, 2 se cachent puis fuient quand on s'approche à 200 px) et 2 habitants hostiles (guerrier, éclaireur). Un civil rattrapé et un hostile tué laissent chacun un cœur (un seul : on n'ajoute le nôtre que si la chaîne de la mission n'en a pas déjà laissé).
 - Décor au sol (`roadabyssroi.js`) : cercles de runes et trône de corail au Sanctuaire (actes 7 et 9), braises, cercle de feu et enclume à la forge (acte 8). Tracé fin et translucide au-dessus du sol.
 - Équilibrage Roi : dégâts de base 22 → 20. Mesure avec un joueur-robot à 300 PV qui tourne sans esquiver les télégraphes : mort en 32 s, 9 PV/s subis, Roi à 84 % PV (robot à 22 de dégâts par coup toutes les 0,5 s). Un joueur humain esquive les télégraphes ; à confirmer en jouant.
+
+## Correctif : écran qui disparaît puis réapparaît — 2026-12-09
+Cause probable (non reproduite en navigateur de bureau, aucune erreur de rendu sur 7 actes joués en temps réel) : mémoire. Les planches des monstres pèsent 22 à 39 Mo décodées chacune, étaient chargées à la demande mais jamais libérées, et le combat du Roi pouvait en charger 5 de plus. Sur téléphone le navigateur peut vider le canvas puis le redessiner.
+- Les planches sont libérées à l'entrée de chaque acte (`WB.abyssFreeSheets`) et rechargées à la demande ; la planche d'un spectre mort est libérée 1,5 s après sa mort. Croco et Roi : cellules rognées (croco 39 → 27 Mo).
+- `U.resize` ne réaffecte plus la taille du canvas si elle n'a pas changé (réaffecter vide le canvas).
+- Non vérifié sur un vrai téléphone : à confirmer en jouant.

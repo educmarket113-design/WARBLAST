@@ -8,7 +8,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY, ST = WB.abyssStory;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 256, COLS = 10, KS = 1.75, GYF = 238, CXF = 128;
+  const FW = 256, CW = 246, CH = 241, COLS = 10, KS = 1.75, GYF = 238, CXF = 128;
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
   WB.BOSS_CLS.ab_roi = 1;
@@ -21,8 +21,9 @@ window.WB = window.WB || {};
     c4Wind: 0.9, c4Dur: 2.2, c4Pull: 900, c4Spd: 230, c4Nova: 360, c4Mul: 1.7, c4Rec: 0.9, c4Cd: 14,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
-  const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/roi_abysses_sheet.png?v=20261208b'; } }
+  let img = new Image(); let imgOk = false, started = false; const mkImg = () => { img = new Image(); img.onload = () => { imgOk = true; }; }; mkImg();
+  WB.abyssSheets = WB.abyssSheets || {}; WB.abyssSheets['ab_roi'] = () => { if (!started) return; started = false; imgOk = false; try { img.onload = null; img.src = ''; } catch (e) {} mkImg(); };   // libère la planche (mémoire mobile)
+  function ensure() { if (!started) { started = true; img.src = 'img/roi_abysses_sheet.png?v=20261209c'; } }
   function pickView(fx, fy) { const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999; for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } } return b; }
   BD.ab_roi = function (ctx, o) {
     ensure(); if (!imgOk) return;
@@ -36,7 +37,7 @@ window.WB = window.WB || {};
     }
     const col = fr % COLS, row = view * 3 + Math.floor(fr / COLS);
     ctx.save(); ctx.fillStyle = 'rgba(0,10,26,.42)'; ctx.beginPath(); ctx.ellipse(0, 50, 120, 34, 0, 0, PI2); ctx.fill();
-    ctx.imageSmoothingEnabled = false; ctx.save(); ctx.scale(mir, 1); ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 50 - GYF * k, FW * k, FW * k); ctx.restore();
+    ctx.imageSmoothingEnabled = false; ctx.save(); ctx.scale(mir, 1); ctx.drawImage(img, col * CW, row * CH, CW, CH, (-CXF * k) + 9 * k, (50 - GYF * k) + 15 * k, CW * k, CH * k); ctx.restore();
     if (o.corpse == null && (R.st === 'c4' || R.st === 'c3w' || R.st === 'c3')) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 14); ctx.fillStyle = R.st === 'c4' ? '#5ac8ff' : '#c8a0ff'; ctx.beginPath(); ctx.arc(0, -90, 90, 0, PI2); ctx.fill(); }
     ctx.restore();
   };
@@ -224,12 +225,13 @@ window.WB = window.WB || {};
   // ---------- missions ----------
   const dmgHook = G => { if (G._roiHook) return; G._roiHook = 1; const od = G.damage; G.damage = function (t, amt, src, ab, opt) { if (t && t.road && t.road.cls === 'ab_roi' && t.road.dmgIn != null) amt *= t.road.dmgIn; return od.call(this, t, amt, src, ab, opt); }; };
   function common(G, R, W, kind) {
-    R.decor = kind; const S = WB.roadSave(), s = ST.state(), A = { boss: null, bossDead: false, ft: 0 };
+    R.decor = kind; if (WB.abyssFreeSheets) WB.abyssFreeSheets(['ab_roi']); const S = WB.roadSave(), s = ST.state(), A = { boss: null, bossDead: false, ft: 0 };
     dmgHook(G);
     W.walkLos = function (x0, y0, x1, y1) { if (!W.los(x0, y0, x1, y1)) return false; const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 24); for (let i = 1; i < n; i++) { const t = i / n; if (W.codeAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) === 2) return false; } return true; };
     const prevDeath = R.onFoeDeath;
     R.onFoeDeath = function (t, killer) {
       if (prevDeath) prevDeath(t, killer);
+      if (t.road && t.road.summon && WB.abyssSheets && WB.abyssSheets[t.road.cls] && !R.foes.some(o => o !== t && o.alive && o.road.cls === t.road.cls)) setTimeout(() => { try { if (!R.foes.some(o => o.alive && o.road.cls === t.road.cls)) WB.abyssSheets[t.road.cls](); } catch (e) {} }, 1500);
       if (t.road && t.road.cls === 'ab_roi') { A.bossDead = true; t.road.pil = []; t.road.bm = null; t.road.vx = null; for (const m of t.road.sum || []) if (m.alive) { m.hp = 0; try { G.kill(m, killer || null, 'x'); } catch (e) {} }
         const q = W.nearFloor(t.x, t.y, 6); for (let i = 0; i < 3; i++) G.addPickup({ kind: 'heart', x: q.x + (i - 1) * 40, y: q.y + 24, noPick: G.t + 0.8 }); }
     };

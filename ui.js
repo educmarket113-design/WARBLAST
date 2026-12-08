@@ -40,7 +40,7 @@
     const iw = (cv && cv.clientWidth) || window.innerWidth || de.clientWidth || 860, ih = (cv && cv.clientHeight) || window.innerHeight || de.clientHeight || 540;
     const w = Math.max(320, iw), h = Math.max(240, ih);
     U.dpr = Math.min(2, window.devicePixelRatio || 1); U.seenW = iw; U.seenH = ih; U.seenR = U.dpr;
-    U.W = w; U.H = h; cv.width = Math.round(w * U.dpr); cv.height = Math.round(h * U.dpr);
+    U.W = w; U.H = h; const nw = Math.round(w * U.dpr), nh = Math.round(h * U.dpr); if (cv.width !== nw) cv.width = nw; if (cv.height !== nh) cv.height = nh;   // réaffecter la taille vide le canvas : on ne le fait que si elle change (évite l'écran qui clignote)
     U.S = Math.min(h / 540, w / 860); U.VW = w / U.S; U.VH = h / U.S;
   };
   // ----- saisie du pseudo : vrai champ texte (clavier du téléphone, lettres, chiffres, emojis) -----

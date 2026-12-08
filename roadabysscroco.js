@@ -7,7 +7,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 256, COLS = 10, KS = 3.4, GYF = 222, CXF = 178, SC = 4;   // SC : échelle de jeu du monstre (taille 4), annulée dans le dessin pour garder KS comme taille réelle
+  const FW = 256, CW = 256, CH = 174, COLS = 10, KS = 3.4, GYF = 222, CXF = 178, SC = 4;   // SC : échelle de jeu du monstre (taille 4), annulée dans le dessin pour garder KS comme taille réelle
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
@@ -18,8 +18,9 @@ window.WB = window.WB || {};
     c3Wind: 0.8, c3Dur: 1.0, c3Speed: 720, c3W: 190, c3Mul: 0.8, c3Tick: 0.35, c3Rec: 0.6, c3Stun: 1.2, c3Cd: 14, c3Min: 220, c3Max: 1100,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
-  const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261207f'; } }
+  let img = new Image(); let imgOk = false, started = false; const mkImg = () => { img = new Image(); img.onload = () => { imgOk = true; }; }; mkImg();
+  WB.abyssSheets = WB.abyssSheets || {}; WB.abyssSheets['ab_croco'] = () => { if (!started) return; started = false; imgOk = false; try { img.onload = null; img.src = ''; } catch (e) {} mkImg(); };   // libère la planche (mémoire mobile)
+  function ensure() { if (!started) { started = true; img.src = 'img/croco_sheet.png?v=20261209c'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
@@ -42,7 +43,7 @@ window.WB = window.WB || {};
     ctx.save(); ctx.scale(1 / SC, 1 / SC);
     ctx.fillStyle = 'rgba(0,10,26,.42)'; ctx.beginPath(); ctx.ellipse(0, 50, 260, 58, 0, 0, PI2); ctx.fill();
     ctx.imageSmoothingEnabled = false; ctx.save(); ctx.scale(mir, 1);
-    ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 50 - GYF * k, FW * k, FW * k);
+    ctx.drawImage(img, col * CW, row * CH, CW, CH, (-CXF * k) + 0 * k, (50 - GYF * k) + 82 * k, CW * k, CH * k);
     ctx.restore();
     if (o.corpse == null) {   // bulles de vase qui montent de ses écailles, même à l'arrêt
       ctx.save(); ctx.globalCompositeOperation = 'lighter';

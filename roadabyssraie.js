@@ -6,7 +6,7 @@ window.WB = window.WB || {};
 (function (WB) {
   const PI2 = Math.PI * 2, TS = 64, K = WB.roadKit, H = WB.ROAD_H, FP = WB.FOE, AI = WB.ROAD_AI, BD = WB.ROAD_BODY;
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
-  const FW = 224, COLS = 10, KS = 1.45, GYF = 212, CXF = 112, U = 0.8;
+  const FW = 224, CW = 224, CH = 224, COLS = 10, KS = 1.45, GYF = 212, CXF = 112, U = 0.8;
   const F = { idle: 0, move: 4, spawn: 8, atk: 11, c1: 14, c2: 17, c3: 20, hurt: 23, big: 24, death: 25 };
   const VIEWS = [0, 38, 72, 135, 180];
 
@@ -17,8 +17,9 @@ window.WB = window.WB || {};
     c3Wind: 0.9, c3R: 520, c3Mul: 0.5, c3Slow: 2.5, c3Rec: 0.6, c3Cd: 15, c3Min: 110,
     phase2: 0.5, phase2Cd: 0.75, phase2Spd: 1.12 };
 
-  const img = new Image(); let started = false, imgOk = false; img.onload = () => { imgOk = true; };
-  function ensure() { if (!started) { started = true; img.src = 'img/raie_sheet.png?v=20261207a'; } }
+  let img = new Image(); let imgOk = false, started = false; const mkImg = () => { img = new Image(); img.onload = () => { imgOk = true; }; }; mkImg();
+  WB.abyssSheets = WB.abyssSheets || {}; WB.abyssSheets['ab_raie'] = () => { if (!started) return; started = false; imgOk = false; try { img.onload = null; img.src = ''; } catch (e) {} mkImg(); };   // libère la planche (mémoire mobile)
+  function ensure() { if (!started) { started = true; img.src = 'img/raie_sheet.png?v=20261209c'; } }
   function pickView(fx, fy) {
     const a = Math.atan2(Math.abs(fx), fy) * 180 / Math.PI; let b = 0, bd = 999;
     for (let i = 0; i < VIEWS.length; i++) { const d = Math.abs(VIEWS[i] - a); if (d < bd) { bd = d; b = i; } }
@@ -40,7 +41,7 @@ window.WB = window.WB || {};
     ctx.save();
     ctx.fillStyle = 'rgba(0,10,26,' + (0.42 - lift * 0.0015) + ')'; ctx.beginPath(); ctx.ellipse(0, 30, (150 - lift * 0.3) * 0.9, 32 - lift * 0.04, 0, 0, PI2); ctx.fill();
     ctx.imageSmoothingEnabled = false; ctx.save(); ctx.translate(0, -lift); ctx.scale(mir, 1);
-    ctx.drawImage(img, col * FW, row * FW, FW, FW, -CXF * k, 30 - GYF * k, FW * k, FW * k); ctx.restore();
+    ctx.drawImage(img, col * CW, row * CH, CW, CH, (-CXF * k) + 0 * k, (30 - GYF * k) + 0 * k, CW * k, CH * k); ctx.restore();
     if (o.corpse == null) {   // lueur du leurre et bulles : en continu, même à l'arrêt
       const gl = R.st === 'c3w' ? 0.6 + 0.4 * Math.sin(t * 30) : R.st === 'c3' ? 1 : 0.25 + 0.12 * Math.sin(t * 3), phi = VIEWS[view] * Math.PI / 180;
       const sx = Math.sin(phi) * 60 * U * k * mir, sy = 30 + (-146 + Math.cos(phi) * 60 * 0.3) * U * k - lift;
