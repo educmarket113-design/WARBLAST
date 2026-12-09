@@ -154,3 +154,8 @@ Ordre des scènes, indépendant de l'ordre des combats :
 ## Minicarte en jeu : code couleur
 - hud.js (boucle de la minicarte) : bleu = joueur, rouge = adversaires, vert = alliés, jaune = mini-boss/gardiens (dont les 5 monstres des Abysses et le Commandant), violet = boss. Plus de limite de distance : toutes les positions sont visibles sur la carte, tous modes confondus.
 - Les points d'objectif du Road Game passent en blanc pour ne pas se confondre avec le jaune. roadui.js : les carrés rouges de roadMini sont retirés (doublon).
+
+## Chapitres du niveau 3 (affichage, ordre libre)
+- Les actes a1..a9 gardent leurs ids (sauvegardes intactes) mais s'affichent en chapitres : 1 Cité engloutie, 2 les cinq territoires (ordre libre, groupés sous un seul titre), 3 Sanctuaire du Roi, 4 Forgeron, 5 Combat final. Bannières et listes mises à jour (roadabyss.js, roadui.js, roadabyssroi.js, fichiers des territoires).
+- L'ancienne liste à une colonne dépassait de l'écran (9 lignes x 54 px) : les derniers actes n'étaient pas atteignables. Passée en deux colonnes.
+- Relecture des textes de scènes : aucune formulation ne suppose un ordre (comptage par victoires). Niveau 3 marqué terminé après a9 (vérifié), niveau 4 reste verrouillé (non créé).

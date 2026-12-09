@@ -391,7 +391,7 @@ window.WB = window.WB || {};
     return [
       { txt: 'Traverse le territoire et élimine ses gardes', marks: () => A.guards.filter(f => f.alive), sub: () => 'Gardes éliminés : ' + A.killed + '/' + A.total,
         init() {
-          K.banner(R, 'TERRITOIRE DU SERPENT', 'Acte 2 : traverse les îlots jusqu\'à la tanière');
+          K.banner(R, 'TERRITOIRE DU SERPENT', 'Chapitre 2 : traverse les îlots jusqu\'à la tanière');
           for (const [tx, ty, cls] of W.pts.guards) { const f = WB.roadSpawn(G, cls, tx * TS + TS / 2, ty * TS + TS / 2, { group: 'sg' + tx, alert: false, noSpawn: true }); f.road.sg = 1; f.road.oneHeart = true; A.guards.push(f); }
           A.total = A.guards.length;
         },

@@ -15,15 +15,15 @@ window.WB = window.WB || {};
     n: 3, name: 'Le Royaume des Abysses', boss: 'Le Roi des Abysses', bossId: null, mini: null, ready: true, theme: 'Abysses',
     story: 'Sous la glace s\'étend un monde englouti : cités noyées, monstres réveillés et un roi à vaincre.',
     acts: [
-      { id: 'a1', name: 'Acte 1', sub: 'La Cité engloutie', map: 'abysse' },
-      { id: 'a2', name: 'Acte 2', sub: 'Territoire du Serpent des Profondeurs', needs: ['a1'], map: 'abysse_serpent' },
-      { id: 'a3', name: 'Acte 3', sub: 'Territoire du Dévoreur', needs: ['a1'], map: 'abysse_devoreur' },
-      { id: 'a4', name: 'Acte 4', sub: 'Territoire du Crabe Colosse', needs: ['a1'], map: 'abysse_crabe' },
-      { id: 'a5', name: 'Acte 5', sub: 'Territoire de la Raie Fantôme', needs: ['a1'], map: 'abysse_raie' },
-      { id: 'a6', name: 'Acte 6', sub: 'Territoire du Crocodile des Fosses', needs: ['a1'], map: 'abysse_croco' },
-      { id: 'a7', name: 'Acte 7', sub: 'Sanctuaire du Roi des Abysses', map: 'abysse_sanctuaire', needs: ['a2', 'a3', 'a4', 'a5', 'a6'] },
-      { id: 'a8', name: 'Acte 8', sub: 'Le Forgeron et la reconstruction', map: 'abysse_atelier', needs: ['a7'] },
-      { id: 'a9', name: 'Acte 9', sub: 'Le combat final', map: 'abysse_trone', needs: ['a8'] }
+      { id: 'a1', name: 'Chapitre 1', sub: 'La Cité engloutie', map: 'abysse' },
+      { id: 'a2', name: 'Chapitre 2', free: true, sub: 'Territoire du Serpent des Profondeurs', needs: ['a1'], map: 'abysse_serpent' },
+      { id: 'a3', name: 'Chapitre 2', free: true, sub: 'Territoire du Dévoreur', needs: ['a1'], map: 'abysse_devoreur' },
+      { id: 'a4', name: 'Chapitre 2', free: true, sub: 'Territoire du Crabe Colosse', needs: ['a1'], map: 'abysse_crabe' },
+      { id: 'a5', name: 'Chapitre 2', free: true, sub: 'Territoire de la Raie Fantôme', needs: ['a1'], map: 'abysse_raie' },
+      { id: 'a6', name: 'Chapitre 2', free: true, sub: 'Territoire du Crocodile des Fosses', needs: ['a1'], map: 'abysse_croco' },
+      { id: 'a7', name: 'Chapitre 3', sub: 'Sanctuaire du Roi des Abysses', map: 'abysse_sanctuaire', needs: ['a2', 'a3', 'a4', 'a5', 'a6'] },
+      { id: 'a8', name: 'Chapitre 4', sub: 'Le Forgeron et la reconstruction', map: 'abysse_atelier', needs: ['a7'] },
+      { id: 'a9', name: 'Chapitre 5', sub: 'Le combat final', map: 'abysse_trone', needs: ['a8'] }
     ]
   };
   WB.ROAD_MAP_THEME.abysse = 'abyss';

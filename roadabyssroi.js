@@ -242,7 +242,7 @@ window.WB = window.WB || {};
   WB.ROAD_ACTS.abysse_sanctuaire = function (G, R, W) {
     const C = common(G, R, W, 'sanct'), A = C.A;
     return [{ txt: 'Affronte le Roi des Abysses', last: true, marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Traverse la chaussée jusqu\'au Sanctuaire',
-      init() { R.stormTo = 0.3; K.banner(R, 'SANCTUAIRE DU ROI', 'Acte 7 : première confrontation'); },
+      init() { R.stormTo = 0.3; K.banner(R, 'SANCTUAIRE DU ROI', 'Chapitre 3 : première confrontation'); },
       upd(G2, R2, dt) {
         if (ST.tick(G2, R2, dt)) return false; if (A.fin) { return true; }
         if (!A.boss) { if (C.near()) { if (!A.intro) { A.intro = true; if (ST.play(R2, 'roi_intro', null, C.lair())) return false; } C.spawnRoi(0.1); } return false; }
@@ -256,7 +256,7 @@ window.WB = window.WB || {};
   WB.ROAD_ACTS.abysse_atelier = function (G, R, W) {
     const C = common(G, R, W, 'forge'), A = C.A, s = C.s;
     return [{ txt: 'Rends-toi à la forge de l\'artisan-magicien', last: true, marks: () => [W.pts.lair], sub: () => 'Apporte les trois pièces du trident',
-      init() { K.banner(R, 'LA FORGE', 'Acte 8 : le Forgeron et la reconstruction'); R.art = { x: W.pts.lair.x, y: W.pts.lair.y }; A.ph = 0; },
+      init() { K.banner(R, 'LA FORGE', 'Chapitre 4 : le Forgeron et la reconstruction'); R.art = { x: W.pts.lair.x, y: W.pts.lair.y }; A.ph = 0; },
       upd(G2, R2, dt) {
         if (ST.tick(G2, R2, dt)) return false;
         if (A.ph === 0) { if (K.party(G2).some(p => dist(p, W.pts.lair) < 320)) { A.ph = 1; const ps = K.party(G2); ps.forEach((p, i) => { p.x = W.pts.lair.x - 220 - i * 36; p.y = W.pts.lair.y + 30; }); if (!ST.play(R2, 'artisan_meet', () => { A.ph = 2; }, C.lair())) A.ph = 2; } return false; }
@@ -273,7 +273,7 @@ window.WB = window.WB || {};
   WB.ROAD_ACTS.abysse_trone = function (G, R, W) {
     const C = common(G, R, W, 'sanct'), A = C.A, s = C.s;
     return [{ txt: 'Vaincs le Roi des Abysses', last: true, marks: () => A.boss && A.boss.alive ? [A.boss] : [W.pts.lair], sub: () => A.boss ? '' : 'Retourne au Sanctuaire',
-      init() { R.stormTo = 0.3; K.banner(R, 'LA REVANCHE', 'Acte 9 : le combat final'); },
+      init() { R.stormTo = 0.3; K.banner(R, 'LA REVANCHE', 'Chapitre 5 : le combat final'); },
       upd(G2, R2, dt) {
         if (ST.tick(G2, R2, dt)) return false; if (A.fin) return true;
         if (!A.boss) { if (C.near()) { if (!A.intro) { A.intro = true; if (ST.play(R2, 'revanche', null, C.lair())) return false; } C.spawnRoi(s.restored ? 1 : 0.1); } return false; }

@@ -167,7 +167,7 @@ window.WB = window.WB || {};
       txt: 'Élimine tous les habitants hostiles de la cité', zones: true,
       marks: () => { const ps = K.party(G), me = ps[0]; if (!me) return []; const z = W.zone[Math.floor(me.y / TS) * W.gw + Math.floor(me.x / TS)] || 0, cls = A.selected[z]; if (!cls) return []; return A.recs.filter(r => !r.dead && r.zone === z && r.cls === cls).sort((a, b) => dist(a, me) - dist(b, me)).slice(0, 3); },
       sub: () => 'Hostiles éliminés : ' + A.dead + '/' + A.total,
-      init() { K.banner(R, 'LA CITÉ ENGLOUTIE', 'Acte 1 : élimine les habitants hostiles'); R.stormTo = 0.3; G.sfx('el_tp', 0.6); },
+      init() { K.banner(R, 'LA CITÉ ENGLOUTIE', 'Chapitre 1 : élimine les habitants hostiles'); R.stormTo = 0.3; G.sfx('el_tp', 0.6); },
       upd(G, R, dt) {
         saveT -= dt; const ps = K.party(G);
         const playerZoneActor = ps[0], zx = playerZoneActor ? Math.floor(playerZoneActor.x / TS) : -1, zy = playerZoneActor ? Math.floor(playerZoneActor.y / TS) : -1;
