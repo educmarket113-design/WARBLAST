@@ -23,7 +23,7 @@ window.WB = window.WB || {};
       if (L.acts) L.acts.forEach(function (a, i) { nodes.push({ lvl: L.n, act: a.id, name: a.sub, big: i === L.acts.length - 1, bossId: i === L.acts.length - 1 ? L.bossId : null, L: L }); });
       else nodes.push({ lvl: L.n, act: null, name: L.name, big: true, bossId: L.bossId || null, L: L });
     });
-    nodes.forEach(function (n, i) { n.x = 80 + i * 118; n.y = 0.5 + 0.30 * Math.sin(i * 0.78 + 0.6) * (i % 2 ? 1 : 0.85); });
+    layout();
   }
   function state(n) {
     const d = WB.roadSave(), L = n.L;
@@ -37,113 +37,102 @@ window.WB = window.WB || {};
     if (kind === 'up') { const m = drag && drag.moved; drag = null; if (m) { U.setPressed(null); return true; } }
     return false;
   };
-  WB.drawWorldMap = function (T, time, x0, y0, w, h, d) {
-    const c = U.ctx; if (!nodes) build();
-    const cur = nodes.find(n => state(n) === 'open') || nodes[nodes.length - 1], total = nodes.length * 118 + 120;
-    if (U.t < 0.05 || lastScreenT > U.t) target = scroll = Math.max(0, Math.min(total - w, cur.x - w / 2)); lastScreenT = U.t;
-    target = Math.max(0, Math.min(total - w, target)); if (!drag) scroll += (target - scroll) * 0.18; const sx = scroll;
-    U.mapRect = { x: x0, y: y0, w: w, h: h };
-    c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip();
-    // Plateau ancien : parchemin, relief peint et bordure gravée.
-    const paper = c.createLinearGradient(x0, y0, x0 + w, y0 + h);
-    paper.addColorStop(0, '#d9c49a'); paper.addColorStop(.48, '#f0dfb9'); paper.addColorStop(1, '#c8ad7d');
-    c.fillStyle = paper; c.fillRect(x0, y0, w, h);
-    c.fillStyle = 'rgba(93,59,29,.12)'; c.fillRect(x0, y0, w, 8); c.fillRect(x0, y0+h-8, w, 8);
-    c.strokeStyle = '#765333'; c.lineWidth = 5; c.strokeRect(x0+5,y0+5,w-10,h-10);
-    c.strokeStyle = 'rgba(255,244,210,.8)'; c.lineWidth = 1.5; c.strokeRect(x0+11,y0+11,w-22,h-22);
-    // Grain discret du parchemin, stable pendant l'animation.
-    for(let i=0;i<150;i++){ const xx=x0+((i*73+19)%(Math.max(1,w))), yy=y0+((i*47+31)%(Math.max(1,h))); c.fillStyle=i%3?'rgba(100,68,35,.055)':'rgba(255,255,255,.12)'; c.beginPath(); c.arc(xx,yy,1+(i%3)*.45,0,PI2); c.fill(); }
-    const px = n => x0 + n.x - sx, py = n => y0 + 52 + n.y * (h - 138);
-    const lv = {}; nodes.forEach(n => { (lv[n.lvl] = lv[n.lvl] || []).push(n); });
-    const visible = (a,b) => !(b < x0-50 || a > x0+w+50);
-    // Territoires peints comme une carte d'aventure, avec collines, rivières et forêts.
-    Object.keys(lv).forEach(function(k){
-      const ns=lv[k], a=ns[0].x-74, b=ns[ns.length-1].x+74, rg=REGION[k]||FOG, xa=x0+a-sx, xb=x0+b-sx;
-      if(!visible(xa,xb)) return;
-      const terrain=c.createLinearGradient(0,y0,0,y0+h);
-      if(rg.deco==='storm'){terrain.addColorStop(0,'#b6b18b');terrain.addColorStop(1,'#77734d');}
-      else if(rg.deco==='ice'){terrain.addColorStop(0,'#d9e8df');terrain.addColorStop(1,'#8daeb0');}
-      else if(rg.deco==='water'){terrain.addColorStop(0,'#3c9ba4');terrain.addColorStop(1,'#0b405c');}
-      else {terrain.addColorStop(0,'#c4b88f');terrain.addColorStop(1,'#8e896b');}
-      c.fillStyle=terrain; c.globalAlpha=.9; c.fillRect(xa,y0+27,xb-xa,h-54); c.globalAlpha=1;
-      // reliefs irréguliers
-      for(let j=0;j<7;j++){
-        const bx=xa+((j*83+31)%(Math.max(1,xb-xa))), by=y0+48+((j*61+17)%(Math.max(1,h-105)));
-        c.fillStyle=j%2?'rgba(244,231,184,.24)':'rgba(70,91,55,.16)';
-        c.beginPath(); c.ellipse(bx,by,30+(j%3)*13,12+(j%2)*8,(j%3)*.35,0,PI2); c.fill();
-      }
-      // rivières sinueuses
-      c.save(); c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='rgba(44,105,133,.58)'; c.lineWidth=8;
-      c.beginPath(); c.moveTo(xa-5,y0+h*.73); c.bezierCurveTo(xa+(xb-xa)*.28,y0+h*.55,xa+(xb-xa)*.42,y0+h*.87,xa+(xb-xa)*.62,y0+h*.48); c.bezierCurveTo(xa+(xb-xa)*.78,y0+h*.18,xb-15,y0+h*.42,xb+8,y0+h*.25); c.stroke();
-      c.strokeStyle='rgba(205,231,216,.65)'; c.lineWidth=2.2; c.stroke(); c.restore();
-      // forêts en petits bosquets, jamais sur les médaillons
-      for(let j=0;j<12;j++){
-        const bx=xa+18+((j*67+23)%(Math.max(1,xb-xa-35))), by=y0+38+((j*43+11)%(Math.max(1,h-92)));
-        const near=ns.some(n=>Math.hypot((x0+n.x-sx)-bx,(y0+52+n.y*(h-138))-by)<35); if(near) continue;
-        c.save(); c.fillStyle='rgba(39,54,34,.28)'; c.beginPath(); c.ellipse(bx+4,by+9,15,6,0,0,PI2); c.fill();
-        for(let q=0;q<4;q++){const tx=bx+(q%2)*13-7,ty=by+(q>>1)*10-5;c.fillStyle=['#294b32','#3d653c','#527447'][q%3];c.beginPath();c.arc(tx,ty,10,0,PI2);c.fill();c.strokeStyle='rgba(225,211,157,.28)';c.lineWidth=1;c.stroke();}
-        c.restore();
-      }
-      // montagnes au nord du royaume de glace, collines pour les autres.
-      for(let j=0;j<4;j++){
-        const bx=xa+28+j*67, by=y0+42+(j%2)*12;
-        c.save(); if(rg.deco==='ice'){c.fillStyle='#829da5';c.beginPath();c.moveTo(bx-20,by+27);c.lineTo(bx,by-12);c.lineTo(bx+22,by+27);c.closePath();c.fill();c.fillStyle='#f5f4e9';c.beginPath();c.moveTo(bx-8,by+4);c.lineTo(bx,by-12);c.lineTo(bx+9,by+5);c.closePath();c.fill();}
-        else if(rg.deco==='water'){c.strokeStyle='rgba(115,225,210,.7)';c.lineWidth=5;c.beginPath();c.moveTo(bx,by+28);c.bezierCurveTo(bx-18,by+4,bx+18,by-8,bx,by-24);c.stroke();c.fillStyle='rgba(150,245,230,.55)';c.beginPath();c.arc(bx,by-22,7,0,PI2);c.fill();}
-        else {c.fillStyle='rgba(99,91,58,.34)';c.beginPath();c.ellipse(bx,by+12,24,10,0,0,PI2);c.fill();} c.restore();
-      }
-      // titre sur cartouche
-      const titleY=y0+31; c.save(); c.fillStyle='rgba(239,222,184,.88)'; c.strokeStyle='#80613d'; c.lineWidth=1.5;
-      c.beginPath(); c.roundRect ? c.roundRect((xa+xb)/2-95,titleY-12,190,24,6) : c.rect((xa+xb)/2-95,titleY-12,190,24); c.fill(); c.stroke();
-      T(rg.name,(xa+xb)/2,titleY+4,12,'#49351f','center',2); c.restore();
-      // forteresse emblématique à l'extrémité du territoire
-      const cx=xa+(xb-xa)*.82, cy=y0+h*.72;
-      c.save(); c.fillStyle='rgba(39,28,18,.28)'; c.beginPath(); c.ellipse(cx+5,cy+14,35,12,0,0,PI2); c.fill();
-      c.fillStyle=rg.deco==='ice'?'#aabfc1':rg.deco==='water'?'#3c8f91':'#8a6747'; c.strokeStyle='#493a2a'; c.lineWidth=2;
-      c.fillRect(cx-26,cy-19,52,31); c.strokeRect(cx-26,cy-19,52,31);
-      c.fillStyle=rg.deco==='ice'?'#607f91':rg.deco==='water'?'#176078':'#9a4933'; c.beginPath(); c.moveTo(cx-32,cy-19);c.lineTo(cx,cy-38);c.lineTo(cx+32,cy-19);c.closePath();c.fill();c.stroke();
-      for(const dx of [-22,0,22]){c.fillStyle='#6c5940';c.fillRect(cx+dx-5,cy-31,10,17);c.fillStyle='#493a2a';c.fillRect(cx+dx-7,cy-34,14,5);}
-      c.fillStyle='#f0d49a';c.fillRect(cx-4,cy-5,8,17);c.restore();
-    });
-    // chemin de terre en relief, tracé derrière les jetons
-    const pts=nodes.map(n=>({x:px(n),y:py(n)}));
-    for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i]; if(!visible(Math.min(a.x,b.x)-30,Math.max(a.x,b.x)+30)) continue;
-      const bend=(i%2?1:-1)*Math.min(32,h*.12);
-      c.save();c.lineCap='round';c.lineJoin='round';
-      c.strokeStyle='rgba(65,48,29,.42)';c.lineWidth=20;c.beginPath();c.moveTo(a.x,a.y+5);c.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+bend+5,b.x,b.y+5);c.stroke();
-      c.strokeStyle='#9a7545';c.lineWidth=14;c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+bend,b.x,b.y);c.stroke();
-      c.strokeStyle='#d7bc83';c.lineWidth=8;c.setLineDash([1,7]);c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+bend,b.x,b.y);c.stroke();c.restore();
+
+  // ---- Carte pixel art (img/worldmap.png, 640x360, générée par tools/worldmap_gen.py) ----
+  const MW = 640, MH = 360;
+  const ring = (a0, a1, n) => { const o = []; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1); o.push([385 + Math.cos(a) * 80, 238 + Math.sin(a) * 62]); } return o; };
+  // Tracé de chaque royaume sur la carte (coordonnées de l'image). Un royaume ajouté plus tard n'a qu'à recevoir son tracé ici.
+  const ANCH = {
+    1: [[92, 222], [118, 255], [150, 236], [172, 214]],
+    2: [[176, 150], [205, 126], [238, 136], [270, 113], [302, 129], [335, 113]],
+    3: [[341, 150], [326, 200]].concat(ring(3.35, -0.85, 9)),
+    4: [[470, 250], [490, 215], [510, 190], [530, 168], [545, 150]]
+  };
+  const REG = {
+    1: { name: 'Royaume de la Foudre', lx: 110, ly: 288, col: '#ffe566' },
+    2: { name: 'Royaume des Glaces', lx: 255, ly: 38, col: '#bfe9ff' },
+    3: { name: 'Royaume des Abysses', lx: 385, ly: 322, col: '#7fe6d8' }
+  };
+  let route = null, mapImg = null;
+  function sample(pts) {   // points denses (1 px) le long d'une courbe de Catmull-Rom
+    const out = [], P = [pts[0]].concat(pts, [pts[pts.length - 1]]);
+    for (let i = 1; i < P.length - 2; i++) {
+      const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2], len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(2, Math.ceil(len));
+      for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3), 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); }
     }
-    // jalons ronds comme des pièces de jeu, avec métal, gravure et relief.
-    nodes.forEach(function(n,i){
-      const X=px(n),Y=py(n);if(X<x0-42||X>x0+w+42)return;
-      const st=state(n),r=n.big?27:19,isCur=n===cur&&st==='open';
-      const gold=st==='done', active=st==='open', metal=gold?'#d6a746':active?'#75a66b':'#8b887d';
-      if(isCur){c.save();c.globalAlpha=.5+.35*Math.sin(time*4);c.strokeStyle='#fff4bd';c.lineWidth=3;c.beginPath();c.arc(X,Y,r+8,0,PI2);c.stroke();c.restore();}
-      c.save();c.fillStyle='rgba(54,38,21,.35)';c.beginPath();c.ellipse(X+2,Y+r*.83,r*1.05,r*.43,0,0,PI2);c.fill();
-      const rg=c.createRadialGradient(X-r*.35,Y-r*.4,2,X,Y,r*1.25);rg.addColorStop(0,active?'#f2edc9':gold?'#fff0b0':'#d1c6a6');rg.addColorStop(.55,metal);rg.addColorStop(1,'#51432e');
-      c.fillStyle=rg;c.strokeStyle='#493923';c.lineWidth=3;c.beginPath();c.arc(X,Y,r,0,PI2);c.fill();c.stroke();
-      c.strokeStyle='rgba(255,244,207,.8)';c.lineWidth=1.3;c.beginPath();c.arc(X,Y,r-4,0,PI2);c.stroke();
-      if(n.big){c.fillStyle=st==='locked'?'#625b50':'#f4df9b';c.strokeStyle='#59452d';c.lineWidth=1.6;c.beginPath();c.moveTo(X-12,Y-r+1);c.lineTo(X-8,Y-r-11);c.lineTo(X,Y-r-5);c.lineTo(X+8,Y-r-11);c.lineTo(X+12,Y-r+1);c.closePath();c.fill();c.stroke();}
-      c.restore();
-      if(n.bossId&&WB.drawBossSprite) WB.drawBossSprite(c,n.bossId,X,Y,n.big?34:25,!WB.roadLevelDone(n.lvl));
-      else if(st==='locked'){c.save();c.strokeStyle='#493923';c.lineWidth=2.2;c.fillStyle='#d9c9a6';c.beginPath();c.rect(X-6,Y-1,12,10);c.fill();c.stroke();c.beginPath();c.arc(X,Y-1,4,Math.PI,0);c.stroke();c.restore();}
-      else if(st==='done'){c.save();c.strokeStyle='#34452c';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(X-7,Y);c.lineTo(X-2,Y+6);c.lineTo(X+8,Y-6);c.stroke();c.restore();}
-      else T(n.act?n.act.toUpperCase():String(n.lvl),X,Y+1,n.big?16:12,'#49351f','center',0);
-      T(''+n.lvl,X,Y+r+12,10,'#4a3827','center',1);
-      if(n.lvl<=3&&n.name) T(n.name.length>20?n.name.slice(0,19)+'…':n.name,X,Y+r+24,9,'#49351f','center',1);
-      U.button(X-r,Y-r,r*2,r*2,{hidden:true,fn:function(){
-        if(!n.L.ready){U.showToast('Niveau '+n.lvl+' : pas encore disponible','#8b342b');return;}
-        if(!WB.roadLevelOpen(n.lvl)){U.showToast('Termine d\'abord le niveau '+(n.lvl-1),'#8b342b');return;}
-        if(st==='locked'){U.showToast(n.L.acts&&n.L.acts.find(a=>a.id===n.act).playable===false?'Cette zone arrive bientôt':'Termine d\'abord la zone précédente','#8b342b');return;}
-        U.roadLevel=n.lvl;U.go('roadlvl');
-      }});
+    out.push(pts[pts.length - 1]); return out;
+  }
+  function layout() {
+    // Chemin complet : on relie les tracés des royaumes dans l'ordre, puis on place chaque zone à égale distance le long de son royaume.
+    const all = []; const lv = {}; nodes.forEach(n => { (lv[n.lvl] = lv[n.lvl] || []).push(n); });
+    const keys = Object.keys(lv).map(Number).sort((a, b) => a - b), seg = {};
+    keys.forEach(k => { const pts = ANCH[k] || ANCH[4]; const d = sample(pts); seg[k] = [all.length, all.length + d.length - 1]; d.forEach(p => all.push(p)); });
+    route = { pts: all, cum: [0] };
+    for (let i = 1; i < all.length; i++) route.cum.push(route.cum[i - 1] + Math.hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1]));
+    keys.forEach(k => {
+      const ns = lv[k], a = seg[k][0], b = seg[k][1], L0 = route.cum[a], L1 = route.cum[b];
+      ns.forEach((n, i) => {
+        const dist = ns.length === 1 ? (L0 + L1) / 2 : L0 + (L1 - L0) * i / (ns.length - 1);
+        let j = a; while (j < b && route.cum[j] < dist) j++;
+        n.x = all[j][0]; n.y = all[j][1]; n.ri = j;
+      });
     });
-    // héros miniaturisé au-dessus du niveau accessible
-    {const X=px(cur),Y=py(cur)-(cur.big?62:52)+Math.sin(time*4)*3;if(X>x0-30&&X<x0+w+30){try{WB.drawBlob(c,U.save.spec,X,Y,.82,{t:time,moving:false,fx:1,fy:0});}catch(e){}T('Départ',X,Y-30,10,'#fff1c6','center',2);}}
+  }
+  function loadImg() { if (mapImg) return; mapImg = new Image(); mapImg.onload = function () { mapImg.ok = true; }; mapImg.src = 'img/worldmap.png?v=20261210a'; }
+  // nuages d'inexploré : bouffées carrées sombres qui cachent les royaumes pas encore créés
+  const FOGC = []; (function () { const hs = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967295; };
+    for (let gy = 10; gy < 90; gy++) for (let gx = 108; gx < 160; gx++) { const x = gx * 4, y = gy * 4, dd = Math.hypot((x - 590) / 80, (y - 205) / 125) + (hs(gx >> 1, gy >> 1) - .5) * .55 + (hs(gx, gy) - .5) * .18; if (dd < 1) FOGC.push([x, y, dd < .55 ? 0 : dd < .8 ? 1 : 2]); } })();
+  U.screenPointer = function () { return false; };
+  WB.drawWorldMap = function (T, time, x0, y0, w, h, d) {
+    const c = U.ctx; if (!nodes) build(); loadImg(); U.mapRect = null;
+    const cur = nodes.find(n => state(n) === 'open') || nodes.slice().reverse().find(n => state(n) === 'done') || nodes[0];
+    const s = Math.min(w / MW, h / MH), ox = x0 + (w - MW * s) / 2, oy = y0 + (h - MH * s) / 2;
+    const X = n => ox + n.x * s, Y = n => oy + n.y * s;
+    c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip();
+    c.fillStyle = '#1b4e8c'; c.fillRect(x0, y0, w, h);
+    c.imageSmoothingEnabled = false;
+    if (mapImg && mapImg.ok) c.drawImage(mapImg, ox, oy, MW * s, MH * s); else T('Chargement de la carte...', x0 + w / 2, y0 + h / 2, 14, '#fff', 'center', 3);
+    // terres inconnues (futurs royaumes) sous un brouillard
+    c.save(); FOGC.forEach(function (p) { c.globalAlpha = p[2] === 0 ? .94 : p[2] === 1 ? .82 : .6; c.fillStyle = p[2] === 0 ? '#2b3354' : p[2] === 1 ? '#3a4466' : '#56608a'; const q = Math.ceil(4 * s); c.fillRect(Math.round(ox + p[0] * s), Math.round(oy + p[1] * s), q, q); }); c.restore();
+    T('?', ox + 540 * s, oy + 190 * s, Math.round(40 * s), '#aab4de', 'center', 4);
+    T('Terres inconnues', ox + 545 * s, oy + 250 * s, Math.max(10, Math.round(11 * s)), '#c9d0ee', 'center', 3);
+    // noms des royaumes
+    Object.keys(REG).forEach(function (k) { const r = REG[k]; if (!WB.ROAD_LEVELS[k - 1]) return; T(r.name, ox + r.lx * s, oy + r.ly * s, Math.max(11, Math.round(12 * s)), r.col, 'center', 4); });
+    // chemin : points carrés, dorés jusqu'à la zone atteinte
+    const ci = cur.ri, step = 3;
+    for (let i = 0; i < route.pts.length; i += step) {
+      const p = route.pts[i], done = i <= ci, q = Math.max(2, Math.round(2.2 * s));
+      c.fillStyle = 'rgba(30,20,10,.6)'; c.fillRect(Math.round(ox + p[0] * s - q / 2 + 1), Math.round(oy + p[1] * s - q / 2 + 1), q, q);
+      c.fillStyle = done ? '#ffd84a' : '#f3ead0'; c.fillRect(Math.round(ox + p[0] * s - q / 2), Math.round(oy + p[1] * s - q / 2), q, q);
+    }
+    // jalons
+    nodes.forEach(function (n) {
+      const px = X(n), py = Y(n), st = state(n), r = Math.max(n.big ? 10 : 7, (n.big ? 6.5 : 4.5) * s), isCur = n === cur;
+      const fill = st === 'done' ? '#ffd24a' : st === 'open' ? '#7be07b' : '#8c8f9e';
+      if (isCur && st === 'open') { c.save(); c.globalAlpha = .45 + .35 * Math.sin(time * 5); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(Math.round(px - r - 4), Math.round(py - r - 4), Math.round(2 * r + 8), Math.round(2 * r + 8)); c.restore(); }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(px - r + 2), Math.round(py - r + 3), Math.round(2 * r), Math.round(2 * r));
+      c.fillStyle = '#2a1d10'; c.fillRect(Math.round(px - r - 2), Math.round(py - r - 2), Math.round(2 * r + 4), Math.round(2 * r + 4));
+      c.fillStyle = fill; c.fillRect(Math.round(px - r), Math.round(py - r), Math.round(2 * r), Math.round(2 * r));
+      c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(Math.round(px - r), Math.round(py - r), Math.round(2 * r), 2);
+      if (n.big) { c.fillStyle = '#2a1d10'; for (let q = -1; q <= 1; q++) c.fillRect(Math.round(px + q * r * .7 - 1.5), Math.round(py - r - 6), 3, 4); }
+      if (st === 'locked') { c.fillStyle = '#2a1d10'; c.fillRect(Math.round(px - 3), Math.round(py - 1), 6, 5); c.fillRect(Math.round(px - 2), Math.round(py - 4), 1, 3); c.fillRect(Math.round(px + 1), Math.round(py - 4), 1, 3); c.fillRect(Math.round(px - 2), Math.round(py - 4), 4, 1); }
+      else if (st === 'done') { c.fillStyle = '#3a2a10'; c.fillRect(Math.round(px - 4), Math.round(py), 2, 2); c.fillRect(Math.round(px - 2), Math.round(py + 2), 2, 2); c.fillRect(Math.round(px), Math.round(py), 2, 2); c.fillRect(Math.round(px + 2), Math.round(py - 2), 2, 2); c.fillRect(Math.round(px + 4), Math.round(py - 4), 2, 2); }
+      else T(n.act ? n.act.replace(/^[az]/, '') : String(n.lvl), px, py + 4, n.big ? 13 : 11, '#1d3a1d', 'center', 0);
+      U.button(px - Math.max(16, r + 6), py - Math.max(16, r + 6), Math.max(32, 2 * r + 12), Math.max(32, 2 * r + 12), { hidden: true, fn: function () {
+        if (!n.L.ready) { U.showToast('Niveau ' + n.lvl + ' : pas encore disponible', '#8b342b'); return; }
+        if (!WB.roadLevelOpen(n.lvl)) { U.showToast('Termine d\'abord le niveau ' + (n.lvl - 1), '#8b342b'); return; }
+        if (st === 'locked') { U.showToast(n.L.acts && n.L.acts.find(a => a.id === n.act).playable === false ? 'Cette zone arrive bientôt' : 'Termine d\'abord la zone précédente', '#8b342b'); return; }
+        U.roadLevel = n.lvl; U.go('roadlvl');
+      } });
+    });
+    // flèche volante au-dessus de la zone atteinte
+    { const px = X(cur), py = Y(cur), bob = Math.sin(time * 4) * 4, ay = py - 34 + bob, u = Math.max(3, Math.round(3.4 * s));
+      c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(Math.round(px - 6 + Math.sin(time * 4) * 1), Math.round(py + 12), 12, 3);
+      const rows = [[-1, 1], [-1, 1], [-1, 1], [-1, 1], [-3, 3], [-2, 2], [-1, 1]];   // hampe puis pointe vers le bas
+      rows.forEach(function (rw, i) { const yy = Math.round(ay + (i - 7) * u * .8 + 8); c.fillStyle = '#2a1d10'; c.fillRect(Math.round(px + (rw[0] - 1) * u), yy - 1, Math.round((rw[1] - rw[0] + 3) * u), Math.round(u * .8) + 2); });
+      rows.forEach(function (rw, i) { const yy = Math.round(ay + (i - 7) * u * .8 + 8); c.fillStyle = i < 4 ? '#ff9a2e' : '#ffd24a'; c.fillRect(Math.round(px + rw[0] * u), yy, Math.round((rw[1] - rw[0] + 1) * u), Math.round(u * .8)); });
+      T(cur.name || '', px, py - 54 + bob, 11, '#fff7d0', 'center', 4); }
     c.restore();
-    U.button(x0+6,y0+h/2-22,36,44,{label:'‹',style:'dark',size:22,fn:function(){target-=w*.6;}});
-    U.button(x0+w-42,y0+h/2-22,36,44,{label:'›',style:'dark',size:22,fn:function(){target+=w*.6;}});
-    T('Fais glisser la carte pour explorer',x0+w/2,y0+h-12,10,'#634b2d','center',1);
+    c.strokeStyle = '#3b2a15'; c.lineWidth = 3; c.strokeRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3);
   };
 })(window.WB);

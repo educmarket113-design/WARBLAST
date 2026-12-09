@@ -145,3 +145,8 @@ Ordre des scènes, indépendant de l'ordre des combats :
 5. Actes 7 à 9 inchangés : `roi_intro`, `roi_defeat`, `artisan_meet`, `repair_a`, `repair_b`, `revanche`, `conclusion`.
 - L'écran de choix des actes du niveau 3 affiche : monstres vaincus x/5, fragments x/3, trident brisé ou restauré.
 - Testé (ordre a4, a2, a6, a3, a5) : scènes dans l'ordre ci-dessus, fragments sur 3 monstres différents, aucune erreur console. Non testé : coop, tactile.
+
+## Carte du monde du Road Game (refonte)
+- Nouvelle carte pixel art `img/worldmap.png` (640x360), générée par `tools/worldmap_gen.py` (Python/PIL, graine fixe). Glace au nord, Foudre à l'ouest, lac des Abysses au centre-sud, volcan/désert à l'est sous brouillard (terres inconnues).
+- `roadworld.js` : l'image est affichée à l'échelle, le chemin et les jalons sont dessinés en code. Les tracés de chaque royaume sont dans `ANCH` (coordonnées de l'image) ; un niveau ajouté plus tard reçoit son tracé (ANCH[4] existe déjà, zone du Feu) et son nom dans `REG`. Flèche volante sur la première zone ouverte. Plus de défilement horizontal.
+- Testé : rendu avec 4 états de progression, clic sur un jalon (ouvre bien l'écran du niveau). Non testé sur téléphone réel.
