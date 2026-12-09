@@ -159,3 +159,9 @@ Ordre des scènes, indépendant de l'ordre des combats :
 - Les actes a1..a9 gardent leurs ids (sauvegardes intactes) mais s'affichent en chapitres : 1 Cité engloutie, 2 les cinq territoires (ordre libre, groupés sous un seul titre), 3 Sanctuaire du Roi, 4 Forgeron, 5 Combat final. Bannières et listes mises à jour (roadabyss.js, roadui.js, roadabyssroi.js, fichiers des territoires).
 - L'ancienne liste à une colonne dépassait de l'écran (9 lignes x 54 px) : les derniers actes n'étaient pas atteignables. Passée en deux colonnes.
 - Relecture des textes de scènes : aucune formulation ne suppose un ordre (comptage par victoires). Niveau 3 marqué terminé après a9 (vérifié), niveau 4 reste verrouillé (non créé).
+
+## Récompenses du niveau 3 et passe d'affichage
+- Fin du chapitre 5 (a9 gagné) : débloque l'arène « Trône des Abysses » (décor du thème Abysses, géométrie du donjon, comme le Sanctuaire du Zéro). Elle apparaît dans le choix d'arène, dans Collection > Arènes, et sur l'écran de résultats (« Débloqué : Arène : Trône des Abysses »). Testé : déblocage, écran de résultats, match FFA lancé dans l'arène.
+- PAS fait : personnages jouables du niveau 3 (décision demandée à l'utilisateur : Roi des Abysses en boss suprême jouable ? monstres en mini-boss ? capacités à définir).
+- Affichage : helpers U.fit / U.wrap / U.para / U.tw dans ui.js ; les boutons réduisent leur libellé pour tenir ; catalogue Particuliers refait (3 colonnes, textes 11-15 px au lieu de 8, pagination) ; Collection paginée avec détails à la ligne ; bannières, barre de boss, objectif, résumé de niveau et ligne « Débloqué » ajustés. Détecteur automatique de débordement (hooks WB.dbg dans ui.js, inactifs hors test) : 0 débordement sur les 13 écrans à 860x540 et 1280x600.
+- Décompte d'arènes déplacé (il était caché derrière les boutons de durée).

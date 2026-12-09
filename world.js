@@ -26,7 +26,7 @@
     WB.GW = GW; WB.GH = GH; WB.WW = TS * GW; WB.WH = TS * GH;
     // La Salle du Cœur électrique utilise la géométrie et les collisions du donjon classique.
     const visualArena = arenaId;
-    if (arenaId === 'storm_hall' || arenaId === 'frozen_sanctum') arenaId = 'donjon';
+    if (arenaId === 'storm_hall' || arenaId === 'frozen_sanctum' || arenaId === 'abyss_throne') arenaId = 'donjon';
     const R = rng(seed), g = new Uint8Array(GW * GH);
     const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < GW && y < GH) g[y * GW + x] = v; };
     const get = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH) ? 1 : g[y * GW + x];

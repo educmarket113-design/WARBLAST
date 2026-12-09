@@ -75,8 +75,8 @@ window.WB = window.WB || {};
     // objectif
     if (R.step) {
       const w = Math.min(330, W - 320); P(60, 70, w, R.step.sub ? 66 : 48, { r: 12, stroke: R.objFlash > 0 ? '#ffd24a' : 'rgba(140,170,255,.35)' });
-      T('OBJECTIF', 72, 83, 10, '#9fb4ff', 'left', 2); T(R.step.txt, 72, 100, 14, '#fff', 'left', 3);
-      if (R.step.sub) T(R.step.sub(), 72, 122, 12, '#ffe9a8', 'left', 3);
+      T('OBJECTIF', 72, 83, 10, '#9fb4ff', 'left', 2); T(R.step.txt, 72, 100, U.fit(R.step.txt, 14, w - 24, 9), '#fff', 'left', 3);
+      if (R.step.sub) { const sb = R.step.sub(); T(sb, 72, 122, U.fit(sb, 12, w - 24, 8), '#ffe9a8', 'left', 3); }
     }
     // alliés (coop)
     const al = G.F.filter(p => p.team === 0 && p !== G.player && (p.kind === 'bot')); al.forEach((p, i) => { const y = 148 + i * 22; P(60, y - 9, 160, 20, { r: 8, fill: 'rgba(0,0,0,.5)' }); T(p.name.slice(0, 9), 66, y, 10, '#fff', 'left', 2); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(122, y - 4, 90, 8); ctx.fillStyle = p.alive ? '#46d160' : '#ff4a4a'; ctx.fillRect(122, y - 4, 90 * (p.alive ? clamp(p.hp / p.maxhp, 0, 1) : (R.rev[p.id] || 0)), 8); });
@@ -88,7 +88,7 @@ window.WB = window.WB || {};
     const b = R.boss; if (b && b.alive) {
       const bw = Math.min(440, W - 400), x = W / 2 - bw / 2, y = 14, p = clamp(b.hp / b.maxhp, 0, 1);
       P(x - 8, y - 4, bw + 16, 44, { r: 12, fill: 'rgba(14,10,24,.88)', stroke: b.road.cls === 'seigneur' ? '#e7b94a' : '#6ec8ff' });
-      T(R.bossName || b.name, W / 2, y + 8, 15, b.road.cls === 'seigneur' ? '#ffe27a' : '#cfe9ff', 'center', 4);
+      T(R.bossName || b.name, W / 2, y + 8, U.fit(R.bossName || b.name, 15, bw, 9), b.road.cls === 'seigneur' ? '#ffe27a' : '#cfe9ff', 'center', 4);
       ctx.fillStyle = 'rgba(0,0,0,.65)'; U.rr(ctx, x, y + 20, bw, 12, 6); ctx.fill(); ctx.fillStyle = p > 0.66 ? '#ff5a4a' : p > 0.33 ? '#ff8a3a' : '#ffd24a'; if (p > 0) { U.rr(ctx, x, y + 20, Math.max(8, bw * p), 12, 6); ctx.fill(); }
       if (b.road.cls === 'seigneur') { ctx.fillStyle = '#05070b'; for (const q of [0.33, 0.66]) ctx.fillRect(x + bw * q - 1, y + 20, 2, 12); }
     }
@@ -96,7 +96,7 @@ window.WB = window.WB || {};
     if (v && R.marks.length && f.alive) { let m = null, bd = 1e9; for (const q of R.marks) { const d = dist(q, f); if (d < bd) { bd = d; m = q; } }
       if (m) { const sx = (m.x - v.x0) / v.w * W, sy = (m.y - v.y0) / v.h * H; if (sx < 20 || sx > W - 20 || sy < 20 || sy > H - 20) { const cx = W / 2, cy = H / 2, a = Math.atan2(sy - cy, sx - cx), r = Math.min(W, H) / 2 - 40, ax = cx + Math.cos(a) * r * (W / H > 1 ? 1.5 : 1), ay = cy + Math.sin(a) * r; const px = clamp(ax, 40, W - 40), py = clamp(ay, 90, H - 40); ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); T(Math.round(bd / TS) + ' m', px, py + 20, 11, '#ffe9a8', 'center', 3); } } }
     // bannière
-    if (R.banner) { const bn = R.banner, a = Math.min(1, bn.t * 3, (bn.dur - bn.t) * 2); ctx.globalAlpha = clamp(a, 0, 1); T(bn.txt, W / 2, H * 0.25, 40, '#ffd24a', 'center', 8); if (bn.sub) T(bn.sub, W / 2, H * 0.25 + 38, 20, '#fff', 'center', 5); ctx.globalAlpha = 1; }
+    if (R.banner) { const bn = R.banner, a = Math.min(1, bn.t * 3, (bn.dur - bn.t) * 2); ctx.globalAlpha = clamp(a, 0, 1); T(bn.txt, W / 2, H * 0.25, U.fit(bn.txt, 40, W - 40, 18), '#ffd24a', 'center', 8); if (bn.sub) T(bn.sub, W / 2, H * 0.25 + 38, U.fit(bn.sub, 20, W - 40, 11), '#fff', 'center', 5); ctx.globalAlpha = 1; }
     // dialogue
     if (R.dlg.length) { const d = R.dlg[0], dw = Math.min(400, W * 0.5 - 70), dx = 66, a = Math.min(1, d.t * 4, (d.dur - d.t) * 3); ctx.globalAlpha = clamp(a, 0, 1); P(dx, H - 112, dw, 78, { r: 14, fill: 'rgba(8,10,26,.9)', stroke: 'rgba(255,214,120,.6)' }); T(d.who, dx + 14, H - 96, 12, '#ffd24a', 'left', 3); wrap(ctx, d.txt, dx + 14, H - 78, dw - 28, 16); ctx.globalAlpha = 1; }
     // à terre
@@ -137,6 +137,7 @@ window.WB = window.WB || {};
     G.rewSnap = { coins: s.coins, matches: s.stats.matches, kills: s.stats.kills, wins: s.stats.wins, lvKills: s.lvKills, level: s.level };   // permet de reprendre la partie sans garder la récompense de la défaite
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     if (R.win && cfg.level >= 2) r.done[cfg.level + '.' + cfg.act] = 1;
+    if (R.win && cfg.level === 3 && cfg.act === 'a9' && !r.arenas.abyss_throne) { r.arenas.abyss_throne = true; R.unlocks = R.unlocks || []; R.unlocks.push('Arène : Trône des Abysses'); }
     if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && (R.bossDead || (R.stats && R.stats.boss))) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; if (!r.freeUsed && !r.freeBossChoice && !r.pending && !r.purchasedBosses.seigneur) r.pending = 'seigneur'; } }
     s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
@@ -164,8 +165,8 @@ window.WB = window.WB || {};
     rows.forEach((q, i) => { T(q[0], x0 + 28, 142 + i * 34, 17, '#cfe0ff', 'left', 3); T(String(q[1]), x0 + pw - 28, 142 + i * 34, 19, '#ffe27a', 'right', 4); });
     if (rw.up) T('Niveau du compte : ' + U.save.level + ' atteint !', W / 2, 300, 17, '#9dffb0', 'center', 4);
     U.levelProgress(ctx, W / 2, 312, 300, false);
-    if (R.unlocks && R.unlocks.length) T('Débloqué : ' + R.unlocks.join(', '), W / 2, 358, 15, '#ffd24a', 'center', 4);
-    const r = WB.roadSave(); const by = 380;
+    if (R.unlocks && R.unlocks.length) { const ut = 'Débloqué : ' + R.unlocks.join(', '); T(ut, W / 2, 378, U.fit(ut, 16, W - 40, 10), '#ffd24a', 'center', 4); }
+    const r = WB.roadSave(); const by = 394;
     if (R.win && r.pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.go('roadfree'); } });
     else if (R.win) B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.go('roadlvl'); } });
     else B(W / 2 - 150, by - 4, 300, 56, { label: 'Reprendre ici', style: 'green', size: 22, fn: function () { WB.roadContinue(G); } });
@@ -190,7 +191,7 @@ window.WB = window.WB || {};
   };
   sc.roadlvl = function (time) {
     const W = U.VW, H = U.VH, L = WB.ROAD_LEVELS[(U.roadLevel || 1) - 1], d = WB.roadSave(); U.bg(time); U.topBar('Niveau ' + L.n + ' : ' + L.name, 'road');
-    P(16, 74, W - 32, 74, { r: 12 }); T(L.story, W / 2, 96, 14, '#cfe0ff', 'center', 3); T((L.mini ? 'Mini-boss : ' + L.mini + '    ' : '') + 'Boss : ' + L.boss, W / 2, 124, 14, '#ffe9a8', 'center', 3);
+    P(16, 74, W - 32, 82, { r: 12 }); U.para(L.story, W / 2, 91, W - 72, 14, '#cfe0ff', 'center', 3, 2, 17); T((L.mini ? 'Mini-boss : ' + L.mini + '    ' : '') + 'Boss : ' + L.boss, W / 2, 128, 14, '#ffe9a8', 'center', 3);
     if (L.bossId && WB.BOSS_BY_ID && WB.BOSS_BY_ID[L.bossId]) { const bossArt=WB.BOSS_BY_ID[L.bossId]; T('Arme signature : ' + bossArt.weapon, W / 2, 144, 12, '#9fe7ff', 'center', 3); }
     T('Groupe', 90, 190, 16, '#fff', 'center', 4);
     for (let n = 1; n <= 4; n++) B(150 + (n - 1) * 70, 170, 62, 40, { style: party === n ? 'green' : 'dark', sel: party === n, label: n === 1 ? 'Solo' : String(n), size: 16, fn: function () { party = n; WB.snd.play('click'); } });
@@ -214,16 +215,16 @@ window.WB = window.WB || {};
     } else items.forEach(function (it, i) { const y = 224 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(status(it), x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });
     U.drawToast();
   };
-  let roadCollTab = 'personnages';
+  let roadCollTab = 'personnages', collPage = 0;
   sc.roadcoll = function (time) {
     const W = U.VW, H = U.VH, d = WB.roadSave(), T = U.text, P = U.panel, B = U.button;
     U.bg(time); U.topBar('Collection Road Game', 'road');
     const tabs = [['personnages', 'PERSONNAGES'], ['accompagnateurs', 'ACCOMPAGNATEURS'], ['arenes', 'ARÈNES'], ['progression', 'PROGRESSION']];
     const gap = 8, tw = Math.min(194, (W - 48 - gap * 3) / 4), tx = (W - (tw * 4 + gap * 3)) / 2;
-    tabs.forEach(function (q, i) { B(tx + i * (tw + gap), 66, tw, 42, { label: q[1], style: roadCollTab === q[0] ? 'green' : 'dark', size: 13, fn: function () { roadCollTab = q[0]; WB.snd.play('click'); } }); });
+    tabs.forEach(function (q, i) { B(tx + i * (tw + gap), 66, tw, 42, { label: q[1], style: roadCollTab === q[0] ? 'green' : 'dark', size: 13, fn: function () { roadCollTab = q[0]; collPage = 0; WB.snd.play('click'); } }); });
     const unlockedSpecials = WB.SPECIALS.filter(x => WB.specialOwned(x.id));
     const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]).filter(x => d.recruited && d.recruited[x.id]) : [];
-    const arenaDefs = [{ key: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre' }, { key: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces' }];
+    const arenaDefs = [{ key: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre' }, { key: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces' }, { key: 'abyss_throne', name: 'Trône des Abysses', desc: 'Arène du Royaume des Abysses' }];
     const arenas = arenaDefs.filter(x => d.arenas && d.arenas[x.key]);
     const levelDone = WB.ROAD_LEVELS.filter(L => WB.roadLevelDone(L.n));
     const cards = [];
@@ -241,16 +242,18 @@ window.WB = window.WB || {};
       else cards.push({ title: 'Choix du boss gratuit', subtitle: 'Droit à vie', detail: d.pending ? 'Un choix est disponible. Tu peux le faire maintenant ou le conserver pour un boss ultérieur.' : 'Le droit sera proposé après la victoire sur un boss suprême.', status: d.pending ? 'DISPONIBLE' : 'EN ATTENTE' });
     }
     T('Objets obtenus : ' + cards.filter(x => !x.pending).length, W / 2, 126, 13, '#cfe0ff', 'center', 3);
-    const cols = 3, cw = Math.min(258, (W - 56) / 3), ch = 104, gx = 12, gy = 12, totalW = cols * cw + (cols - 1) * gx, x0 = (W - totalW) / 2;
+    const cols = 3, cw = Math.min(258, (W - 56) / 3), ch = 116, gx = 12, gy = 12, totalW = cols * cw + (cols - 1) * gx, x0 = (W - totalW) / 2;
     if (!cards.length) { P(W / 2 - 290, 174, 580, 142, { r: 14 }); T(roadCollTab === 'personnages' ? 'Aucun personnage du Road Game débloqué pour le moment.' : roadCollTab === 'accompagnateurs' ? 'Aucun accompagnateur recruté pour le moment.' : roadCollTab === 'arenes' ? 'Aucune arène de royaume débloquée pour le moment.' : 'Aucun royaume terminé pour le moment.', W / 2, 230, 16, '#cfe0ff', 'center', 4); }
-    cards.forEach(function (q, i) {
+    const perPage = 6, pages = Math.max(1, Math.ceil(cards.length / perPage)); collPage = Math.max(0, Math.min(pages - 1, collPage));
+    cards.slice(collPage * perPage, collPage * perPage + perPage).forEach(function (q, i) {
       const col = i % cols, row = (i / cols) | 0, x = x0 + col * (cw + gx), y = 150 + row * (ch + gy);
       P(x, y, cw, ch, { r: 12, stroke: q.pending ? '#e7b94a' : 'rgba(125,180,255,.35)' });
-      T(q.title, x + 12, y + 22, q.title.length > 28 ? 11 : 13, '#fff', 'left', 3); T(q.subtitle, x + 12, y + 43, 10, '#ffd24a', 'left', 2); T(q.detail, x + 12, y + 61, 9, '#cfe0ff', 'left', 2); T(q.status, x + cw - 12, y + 88, 9, q.pending || q.buy ? '#ffd24a' : '#9dffb0', 'right', 2);
-      if (q.buy) B(x + cw - 116, y + 66, 104, 28, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'gold', size: 10, off: U.save.coins < WB.ROAD_PRICE.seigneur, fn: function () { if (U.save.coins < WB.ROAD_PRICE.seigneur) { U.showToast('Pièces insuffisantes', '#ffb0b0'); return; } d.purchasedBosses = d.purchasedBosses || {}; d.purchasedBosses.seigneur = 1; d.unlocked.seigneur = 1; U.save.coins -= WB.ROAD_PRICE.seigneur; U.commit(); WB.snd.play('coin'); U.showToast('Le Seigneur de la Foudre est débloqué définitivement.', '#9dffb0'); } });
+      T(q.title, x + 12, y + 20, U.fit(q.title, 14, cw - 24, 10), '#fff', 'left', 3); T(q.subtitle, x + 12, y + 40, U.fit(q.subtitle, 12, cw - 24, 9), '#ffd24a', 'left', 2); U.para(q.detail, x + 12, y + 60, cw - 24, 11, '#cfe0ff', 'left', 2, q.buy ? 2 : 3, 14); T(q.status, x + cw - 12, y + ch - 12, 11, q.pending || q.buy ? '#ffd24a' : '#9dffb0', 'right', 2);
+      if (q.buy) B(x + cw - 116, y + ch - 40, 104, 28, { label: 'Acheter ' + WB.ROAD_PRICE.seigneur, style: 'gold', size: 10, off: U.save.coins < WB.ROAD_PRICE.seigneur, fn: function () { if (U.save.coins < WB.ROAD_PRICE.seigneur) { U.showToast('Pièces insuffisantes', '#ffb0b0'); return; } d.purchasedBosses = d.purchasedBosses || {}; d.purchasedBosses.seigneur = 1; d.unlocked.seigneur = 1; U.save.coins -= WB.ROAD_PRICE.seigneur; U.commit(); WB.snd.play('coin'); U.showToast('Le Seigneur de la Foudre est débloqué définitivement.', '#9dffb0'); } });
     });
-    if (roadCollTab === 'personnages' && d.pending === 'seigneur' && !WB.specialOwned('seigneur')) B(W / 2 - 130, H - 62, 260, 42, { label: 'Examiner mon choix gratuit', style: 'gold', size: 13, fn: function () { U.go('roadfree'); } });
-    T('La Collection ne rend jamais un personnage jouable : seul un déblocage confirmé le permet.', W / 2, H - 24, 9, '#9aaacb', 'center', 2);
+    if (roadCollTab === 'personnages' && d.pending === 'seigneur' && !WB.specialOwned('seigneur')) B(W / 2 - 130, H - 84, 260, 40, { label: 'Examiner mon choix gratuit', style: 'gold', size: 13, fn: function () { U.go('roadfree'); } });
+    if (pages > 1) { B(W - 190, H - 84, 50, 36, { label: '‹', style: 'blue', size: 22, off: collPage === 0, fn: function () { collPage--; WB.snd.play('click'); } }); T((collPage + 1) + ' / ' + pages, W - 105, H - 66, 14, '#fff', 'center', 3); B(W - 70, H - 84, 50, 36, { label: '›', style: 'blue', size: 22, off: collPage >= pages - 1, fn: function () { collPage++; WB.snd.play('click'); } }); }
+    T('La Collection ne rend jamais un personnage jouable : seul un déblocage confirmé le permet.', W / 2, H - 22, U.fit('La Collection ne rend jamais un personnage jouable : seul un déblocage confirmé le permet.', 12, W - 40, 9), '#9aaacb', 'center', 2);
     U.drawToast();
   };
   sc.roadfree = function (time) {

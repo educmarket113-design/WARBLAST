@@ -316,6 +316,7 @@
   WB.buildSprites = function (arena) {
     // L'arène glacée reprend les sprites natifs du thème du Royaume des Glaces.
     if (arena === 'frozen_sanctum' && WB.ROAD_THEMES && WB.ROAD_THEMES.ice) return WB.ROAD_THEMES.ice();
+    if (arena === 'abyss_throne' && WB.ROAD_THEMES && WB.ROAD_THEMES.abyss) return WB.ROAD_THEMES.abyss();
     if (arena === 'storm_hall') arena = 'donjon';
     const TS = 64, S = { floors: [], wall: null, wall2: null, water: null, rock: null, trees: [], houses: [], arena: arena };
     seedv = 11;

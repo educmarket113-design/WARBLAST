@@ -3,7 +3,7 @@
   const U = WB.ui = { screen: 'title', t: 0, save: null, VW: 860, VH: 540, S: 1, W: 0, H: 0, dpr: 1, platformPaused: false, toast: null, playType: 'world', friend: { code: '', fill: true } };
   const PI2 = Math.PI * 2, FONT = '"Trebuchet MS","Segoe UI",Arial,sans-serif';
   let cv, ctx, btns = [], pressed = null, hover = null, mouseX = -1, mouseY = -1;
-  const sel = { mode: 'solo', arena: 'nature' };
+  const sel = { mode: 'solo', arena: 'nature' }; U.sel = sel;
   U.sel = sel;
   // Les boutons sont recréés à chaque image : on les compare par position, pas par identité d'objet.
   // (Sinon un appui qui dure plus d'une image, donc tout appui réel au doigt, ne déclenche rien.)
@@ -75,12 +75,27 @@
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   U.rr = rr;
   function text(s, x, y, size, col, align, stroke) {
+    if (WB.dbg) WB.dbg.t(s, x, y, size, align || 'center');
     ctx.font = 'bold ' + size + 'px ' + FONT; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
     if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = 'rgba(10,14,30,.9)'; ctx.strokeText(s, x, y); }
     ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y);
   }
   U.text = text;
+  // largeur du texte à une taille donnée ; réduit la taille pour tenir dans maxW (jamais sous minS)
+  function tw(s, size) { ctx.font = 'bold ' + size + 'px ' + FONT; return ctx.measureText(String(s)).width; }
+  function fit(s, size, maxW, minS) { const w = tw(s, size); if (w <= maxW) return size; return Math.max(minS || 8, Math.floor(size * maxW / w * 10) / 10); }
+  function wrap(s, size, maxW) {
+    const out = []; let line = ''; String(s).split(' ').forEach(function (wd) { const t = line ? line + ' ' + wd : wd; if (line && tw(t, size) > maxW) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out;
+  }
+  // paragraphe dans un cadre : retour à la ligne, et réduction de la taille si les lignes dépassent maxLines
+  function para(s, x, y, maxW, size, col, align, stroke, maxLines, lh) {
+    let sz = size, lines = wrap(s, sz, maxW); while (lines.length > (maxLines || 99) && sz > 8) { sz -= 0.5; lines = wrap(s, sz, maxW); }
+    if (lines.length > (maxLines || 99)) { lines = lines.slice(0, maxLines); lines[lines.length - 1] = lines[lines.length - 1].replace(/\s*\S{0,3}$/, '') + '…'; }
+    const step = lh || sz * 1.25; lines.forEach(function (l, i) { text(l, x, y + i * step, sz, col, align, stroke); }); return lines.length;
+  }
+  U.tw = tw; U.fit = fit; U.wrap = wrap; U.para = para;
   function panel(x, y, w, h, o) {
+    if (WB.dbg) WB.dbg.r(x, y, w, h, 'p');
     o = o || {}; ctx.save(); rr(ctx, x, y, w, h, o.r || 14); ctx.fillStyle = o.fill || 'rgba(14,20,44,.82)'; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = o.stroke || 'rgba(140,170,255,.35)'; ctx.stroke(); ctx.restore();
   }
@@ -91,6 +106,7 @@
   };
   // bouton : enregistre la zone cliquable et dessine
   function button(x, y, w, h, o) {
+    if (WB.dbg && !o.hidden) WB.dbg.r(x, y, w, h, 'b');
     const id = btns.length; const b = { x: x, y: y, w: w, h: h, fn: o.fn, id: id, off: !!o.off, snd: o.snd, instant: !!o.instant, tag: o.tag };
     btns.push(b); if (o.hidden) return b;
     const st = STYLES[o.style || 'blue'], isP = U.sameBtn(pressed, b), isH = U.sameBtn(hover, b) && !isP, off = o.off;
@@ -105,8 +121,9 @@
     const cx = x + w / 2, cy = y + h / 2;
     if (o.draw) o.draw(cx, cy, w, h);
     if (o.icon) WB.drawIcon(ctx, o.icon, o.label ? x + h * 0.55 : cx, cy, h * (o.iconScale || 0.6));
-    if (o.label) text(o.label, o.icon ? cx + h * 0.3 : cx, cy + (o.sub ? -h * 0.14 : 1), o.size || Math.min(26, h * 0.42), off ? '#9aa0b8' : '#fff', 'center', 4);
-    if (o.sub) text(o.sub, cx, cy + h * 0.24, Math.min(15, h * 0.26), '#ffe9a8', 'center', 3);
+    const room = w - 16 - (o.icon ? h * 0.7 : 0);
+    if (o.label) text(o.label, o.icon ? cx + h * 0.3 : cx, cy + (o.sub ? -h * 0.14 : 1), fit(o.label, o.size || Math.min(26, h * 0.42), room, 9), off ? '#9aa0b8' : '#fff', 'center', 4);
+    if (o.sub) text(o.sub, cx, cy + h * 0.24, fit(o.sub, Math.min(15, h * 0.26), w - 16, 8), '#ffe9a8', 'center', 3);
     ctx.restore(); return b;
   }
   U.button = button;
@@ -383,11 +400,12 @@
 
   // Écran 2 : catalogue autonome des Particuliers et accompagnateurs du Road Game.
   // Tous les personnages du royaume sont visibles dès que le chapitre est accessible ; les cartes verrouillées restent consultables.
+  let specPage = 0;
   screens.special = function (time) {
     const W = U.VW, H = U.VH, X0 = (W - 860) / 2, s = U.save, sp = specOf(), road = WB.roadSave();
     bg(time); topBar('Particuliers', 'menu');
     text('Catalogue des Particuliers', X0 + 16, 70, 18, '#fff', 'left', 3);
-    text('Tous les personnages spéciaux et accompagnateurs des royaumes sont regroupés ici, même verrouillés.', X0 + 16, 91, 10.5, '#cfe0ff', 'left', 2.5);
+    text('Tous les personnages spéciaux et accompagnateurs des royaumes sont regroupés ici, même verrouillés.', X0 + 16, 90, 12, '#cfe0ff', 'left', 2.5);
 
     // Un seul catalogue Particuliers : les gardiens, mini-boss, boss et accompagnateurs.
     // Les accompagnateurs gardent leur fonction Road Game et ne deviennent pas des personnages principaux.
@@ -396,11 +414,12 @@
     const orderedSpecials = WB.SPECIALS.slice().sort((a, b) => (a.level || 99) - (b.level || 99) || (encounterOrder[a.id] == null ? 99 : encounterOrder[a.id]) - (encounterOrder[b.id] == null ? 99 : encounterOrder[b.id]));
     const entries = orderedSpecials.map(d => ({ kind: 'special', data: d }))
       .concat(companions.map(d => ({ kind: 'companion', data: d })));
-    const cols = 4, cardW = 202, cardH = 112, gapX = 8, gapY = 8;
-    entries.forEach(function (entry, i) {
+    const cols = 3, cardW = 272, cardH = 172, gapX = 10, gapY = 10, perPage = 6, pages = Math.max(1, Math.ceil(entries.length / perPage));
+    specPage = Math.max(0, Math.min(pages - 1, specPage));
+    entries.slice(specPage * perPage, specPage * perPage + perPage).forEach(function (entry, i) {
       const d = entry.data, isComp = entry.kind === 'companion';
       const col = i % cols, row = (i / cols) | 0;
-      const x = X0 + 12 + col * (cardW + gapX), y = 108 + row * (cardH + gapY);
+      const x = X0 + 12 + col * (cardW + gapX), y = 104 + row * (cardH + gapY);
       const have = isComp ? !!(road.recruited && road.recruited[d.id]) : (WB.specialOwned(d.id) && !d.later);
       const on = isComp ? road.companion === d.id : sp.special === d.id;
       button(x, y, cardW, cardH, {
@@ -422,33 +441,32 @@
           if (isComp) {
             const body = WB.ROAD_BODY && WB.ROAD_BODY[d.id];
             ctx.save(); if (!have) ctx.globalAlpha = 0.58;
-            if (body) { ctx.translate(x + 32, cy + 8); ctx.scale(1.05, 1.05); body(ctx, { dir: 1, t: time, walk: 0, moving: false, act: 0 }); }
+            if (body) { ctx.translate(x + 40, cy + 14); ctx.scale(1.25, 1.25); body(ctx, { dir: 1, t: time, walk: 0, moving: false, act: 0 }); }
             ctx.restore();
-            const tx = x + 66;
-            text(d.name, tx, cy - 39, d.name.length > 20 ? 8.5 : 9.5, '#fff', 'left', 2);
-            text('ACCOMPAGNATEUR', tx, cy - 24, 7.8, '#ffd24a', 'left', 1.8);
-            const role = d.role || '';
-            text(role.slice(0, 31), tx, cy - 8, 7.6, '#dce8ff', 'left', 1.6);
-            if (role.length > 31) text(role.slice(31, 62), tx, cy + 3, 7.6, '#dce8ff', 'left', 1.6);
-            text(have ? (on ? 'SÉLECTIONNÉ' : 'RECRUTÉ') : 'VERROUILLÉ', tx, cy + 29, 8.6, have ? '#9dffb0' : '#ff9a9a', 'left', 1.8);
+            const tx = x + 84, mw = cardW - 84 - 12;
+            text(d.name, tx, cy - 56, fit(d.name, 15, mw, 10), '#fff', 'left', 2.5);
+            text('ACCOMPAGNATEUR', tx, cy - 36, 11, '#ffd24a', 'left', 2);
+            para(d.role || '', tx, cy - 14, mw, 12, '#dce8ff', 'left', 2, 4, 15);
+            text(have ? (on ? 'SÉLECTIONNÉ' : 'RECRUTÉ') : 'VERROUILLÉ', tx, cy + 66, 12, have ? '#9dffb0' : '#ff9a9a', 'left', 2);
           } else {
             ctx.save(); if (!have) ctx.globalAlpha = 0.58;
             const specialSpec = Object.assign({}, sp, { special: d.id });
-            const fs = specFit(specialSpec, 60, 58);
-            if (fs) WB.drawBlob(ctx, specialSpec, x + 32, cy + 9, fs, { t: time, moving: false, fx: 1, fy: 0 });
-            else WB.drawBlob(ctx, specialSpec, x + 32, cy + 8, 0.9, { t: time, moving: false, fx: 1, fy: 0 });
+            const fs = specFit(specialSpec, 64, 92);
+            if (fs) WB.drawBlob(ctx, specialSpec, x + 42, cy + 12, fs, { t: time, moving: false, fx: 1, fy: 0 });
+            else WB.drawBlob(ctx, specialSpec, x + 42, cy + 10, 1.15, { t: time, moving: false, fx: 1, fy: 0 });
             ctx.restore();
-            const tx = x + 66, nameSize = d.name.length > 24 ? 8 : d.name.length > 18 ? 8.6 : 9.5;
-            text(d.name, tx, cy - 43, nameSize, '#fff', 'left', 2);
-            text('NIVEAU ' + (d.level || '?') + ' · ' + (WB.TIER_NAME[d.tier] || 'Particulier'), tx, cy - 29, 7.7, '#ffd24a', 'left', 1.8);
+            const tx = x + 84, mw = cardW - 84 - 12;
+            text(d.name, tx, cy - 62, fit(d.name, 14, mw, 9.5), '#fff', 'left', 2.5);
+            text('NIVEAU ' + (d.level || '?') + ' · ' + (WB.TIER_NAME[d.tier] || 'Particulier'), tx, cy - 44, fit('NIVEAU ' + (d.level || '?') + ' · ' + (WB.TIER_NAME[d.tier] || 'Particulier'), 11, mw, 8.5), '#ffd24a', 'left', 2);
             const caps = WB.specCapNames(d) || [];
-            caps.slice(0, 4).forEach(function (nm, k) { text(nm, tx, cy - 15 + k * 10, 7.8, '#dce8ff', 'left', 1.6); });
-            text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 48, 8.6, have ? '#9dffb0' : '#ff9a9a', 'left', 1.8);
+            caps.slice(0, 5).forEach(function (nm, k) { text(nm, tx, cy - 24 + k * 16, fit(nm, 12, mw, 9), '#dce8ff', 'left', 2); });
+            text(have ? (on ? 'ÉQUIPÉ' : 'DÉBLOQUÉ') : 'VERROUILLÉ', tx, cy + 66, 12, have ? '#9dffb0' : '#ff9a9a', 'left', 2);
           }
         }
       });
     });
-    text('Les Particuliers restent séparés des 10 personnages principaux.', W / 2, 526, 9.5, '#cfe0ff', 'center', 2);
+    text('Les Particuliers restent séparés des 10 personnages principaux.', X0 + 16, 516, 12, '#cfe0ff', 'left', 2);
+    if (pages > 1) { button(X0 + 604, 496, 54, 36, { label: '‹', style: 'blue', size: 24, off: specPage === 0, fn: function () { specPage = Math.max(0, specPage - 1); WB.snd.play('click'); } }); text('Page ' + (specPage + 1) + ' / ' + pages, X0 + 730, 514, 14, '#fff', 'center', 3); button(X0 + 800 - 0, 496, 54, 36, { label: '›', style: 'blue', size: 24, off: specPage >= pages - 1, fn: function () { specPage = Math.min(pages - 1, specPage + 1); WB.snd.play('click'); } }); }
     drawToast();
   };
 
@@ -460,6 +478,7 @@
     const road = U.save && U.save.road;
     if (road && road.arenas && road.arenas.storm_hall && !list.some(a => a.id === 'storm_hall')) list.push({ id: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre', col: '#6686d8' });
     if (road && road.arenas && road.arenas.frozen_sanctum && !list.some(a => a.id === 'frozen_sanctum')) list.push({ id: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces', col: '#8fd2ff' });
+    if (road && road.arenas && road.arenas.abyss_throne && !list.some(a => a.id === 'abyss_throne')) list.push({ id: 'abyss_throne', name: 'Trône des Abysses', desc: 'Arène du Royaume des Abysses', col: '#58e0d0' });
     return list;
   }
   function arenaPreview(id) {
@@ -656,7 +675,7 @@
     if (arenaMaxScroll > 0) {
       button(X0 + 4, 274, 34, 48, { label: '‹', style: 'blue', size: 25, fn: function () { arenaScroll = Math.max(0, arenaScroll - 1); WB.snd.play('click'); } });
       button(X0 + 822, 274, 34, 48, { label: '›', style: 'blue', size: 25, fn: function () { arenaScroll = Math.min(arenaMaxScroll, arenaScroll + 1); WB.snd.play('click'); } });
-      text((arenaScroll + 1) + ' / ' + arenaItems.length, X0 + 430, 398, 12, '#cfe0ff', 'center', 2);
+      text('Arène ' + (arenaScroll + 1) + '-' + Math.min(arenaItems.length, arenaScroll + 3) + ' sur ' + arenaItems.length, X0 + 680, 196, 12, '#cfe0ff', 'center', 2);
     }
     // durée de la partie : 3, 4 ou 5 minutes au choix du joueur
     text('Durée', X0 + 150, 402, 20, '#cfe0ff', 'center', 4);
