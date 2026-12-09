@@ -135,3 +135,13 @@ Cause probable : `shadowBlur`, très coûteux sur téléphone. Chaque projectile
 - `game.js` : projectile, rayon, tourbillon et éclair dessinés avec un halo translucide au lieu de `shadowBlur`.
 - `main.js` : sur écran tactile, `shadowBlur` est neutralisé partout (les autres glows disparaissent sur téléphone). Garder les glows : ajouter `?glow=1` à l'adresse.
 - Mesure faite sur ordinateur seulement (rendu logiciel) : le gain réel sur téléphone n'est pas mesuré.
+
+## Restructuration des scènes entre les actes (niveau 3) — 2026-12-09
+Ordre des scènes, indépendant de l'ordre des combats :
+1. Acte 1 : `arrivee` (portail, Roi des Abysses, problème, trident brisé).
+2. Entrée du premier territoire de monstre : `a1_fin` (cité sauvée, 5 monstres, 3 morceaux, ordre libre, tuer les cinq pour ouvrir le Sanctuaire). Jouée une seule fois, quel que soit le monstre choisi en premier.
+3. Chaque monstre : `m_aN` (introduction, près de la tanière), puis après sa mort une scène selon le NOMBRE de monstres déjà abattus : `ko1` (frère, Roi des Invocations), `ko2` (pieuvre volée, jamais possédée ni invocable), `ko3` (le frère lâche les bêtes), `ko4`, `k5` (cinq tombés, Sanctuaire ouvert). Avant, ces révélations dépendaient des fragments : un monstre sans fragment n'en déclenchait aucune.
+4. Ramassage d'un fragment : `p1`, `p2` (courts), `p3` (trois pièces, besoin d'un artisan-magicien).
+5. Actes 7 à 9 inchangés : `roi_intro`, `roi_defeat`, `artisan_meet`, `repair_a`, `repair_b`, `revanche`, `conclusion`.
+- L'écran de choix des actes du niveau 3 affiche : monstres vaincus x/5, fragments x/3, trident brisé ou restauré.
+- Testé (ordre a4, a2, a6, a3, a5) : scènes dans l'ordre ci-dessus, fragments sur 3 monstres différents, aucune erreur console. Non testé : coop, tactile.

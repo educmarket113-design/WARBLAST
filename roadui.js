@@ -196,6 +196,7 @@ window.WB = window.WB || {};
     T('Groupe', 90, 190, 16, '#fff', 'center', 4);
     for (let n = 1; n <= 4; n++) B(150 + (n - 1) * 70, 170, 62, 40, { style: party === n ? 'green' : 'dark', sel: party === n, label: n === 1 ? 'Solo' : String(n), size: 16, fn: function () { party = n; WB.snd.play('click'); } });
     T(party === 1 ? 'Solo' : 'Coop local : les ' + (party - 1) + ' allié(s) sont joués par l\'IA. Ennemis plus résistants selon la taille du groupe.', 450, 190, 12, '#9fb4ff', 'left', 3);
+    if (L.n === 3 && WB.abyssStory) T(WB.abyssStory.recap(), W / 2, 212, 12, '#ffe9a8', 'center', 3);
     const items = L.acts.map((a, i) => ({ id: a.id, t: a.name + ' : ' + a.sub, ok: WB.roadActOpen(L.n, a.id), done: d.done[L.n + '.' + a.id], soon: a.playable === false }));
     if (L.n === 1) { items.push({ id: 'mini', t: 'Mini-boss : ' + L.mini, ok: !!d.done['1.a1'], done: !!d.unlocked.gardien }); items.push({ id: 'boss', t: 'Boss : ' + L.boss, ok: !!d.done['1.a3'], done: !!d.unlocked.seigneur || !!d.arenas.storm_hall }); }
     items.forEach(function (it, i) { const y = 224 + i * 54, w = Math.min(640, W - 60), x = W / 2 - w / 2; B(x, y, w, 46, { style: it.ok ? (it.done ? 'gold' : 'blue') : 'gray', off: !it.ok, fn: function () { if (it.ok) U.roadActStart(L.n, it.id, party); }, draw: function (cx, cy) { T(it.t, x + 20, cy - 6, 16, '#fff', 'left', 3); T(it.soon ? 'Bientôt' : it.ok ? (it.done ? 'Terminé : rejouable' : 'Prêt') : 'Verrouillé', x + 20, cy + 13, 11, '#ffe9a8', 'left', 3); } }); });

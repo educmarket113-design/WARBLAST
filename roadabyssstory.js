@@ -29,7 +29,9 @@
   }
   function commit() { try { WB.ui.commit(); } catch (e) {} try { WB.save && WB.save(true); } catch (e) {} }
   function pieces() { const T = st() && WB.roadSave().abyss.trident; return (T.head ? 1 : 0) + (T.mid ? 1 : 0) + (T.low ? 1 : 0); }
-  WB.abyssStory = { state: st, pieces: pieces, MON: MON, COL: COL, commit: commit };
+  // récapitulatif affiché sur l'écran de choix des actes du niveau 3
+  function recap() { const s = st(), T = WB.roadSave().abyss.trident; return 'Monstres vaincus : ' + Object.keys(s.killed).length + '/5   Fragments du trident : ' + pieces() + '/3   Trident : ' + (s.restored ? 'restauré' : 'brisé'); }
+  WB.abyssStory = { recap: recap, state: st, pieces: pieces, MON: MON, COL: COL, commit: commit };
 
   // ---------- textes ----------
   const SC_REF = {}; const SC = SC_REF; Object.assign(SC, {
@@ -46,9 +48,16 @@
     m_a4: [['Narrateur', 'Des épaves s\'empilent sur le fond. Une carapace géante en émerge, un crâne gravé sur le dos.'], ['Roi des Abysses', 'Le Crabe Colosse. Lent à tourner, terrible quand il charge. Laissez-le se jeter sur un mur.']],
     m_a5: [['Narrateur', 'Au bord d\'un gouffre, une ombre plate glisse sans bruit. Une lueur pend devant elle, comme un appât.'], ['Roi des Abysses', 'La Raie Fantôme. Ne regardez pas la lueur : elle aveugle. Gardez vos distances et frappez quand elle plonge.']],
     m_a6: [['Narrateur', 'Dans une fosse hérissée de piliers, un souffle lourd fait trembler l\'eau. Les écailles d\'un dos immense affleurent.'], ['Roi des Abysses', 'Le Crocodile des Fosses. Sa gueule est mortelle, mais ses pointes sortent du sol : surveillez les anneaux.']],
-    p1: [['Roi des Abysses', 'Un premier morceau... Je sens déjà le trident répondre. Continuez.'], ['Roi des Abysses', 'Ces monstres ne se sont pas levés seuls. Quelqu\'un a ouvert leurs cages. Mon frère, le Roi des Invocations, sait des choses qu\'il ne dit pas.']],
-    p2: [['Roi des Abysses', 'Deux morceaux. Je dois vous avouer une chose : la pieuvre géante qui hantait ces eaux n\'a jamais été à moi.'], ['Roi des Abysses', 'Elle a été volée, il y a longtemps, par le Roi des Invocations. Je ne la possède pas, et je ne peux pas l\'appeler. Gardez cela en tête.']],
-    p3: [['Narrateur', 'Les trois morceaux vibrent ensemble, mais ne tiennent pas l\'un à l\'autre. Le métal refuse de se souder.'], ['Roi des Abysses', 'Il faut un artisan-magicien pour les réunir. Je ne puis plus quitter mon sanctuaire. Quand les monstres seront tombés, venez à moi.'], ['Roi des Abysses', 'Tuez les cinq, tous. C\'est la condition pour que les portes du Sanctuaire s\'ouvrent.']],
+    a1_fin: [['Narrateur', 'La cité engloutie est sauvée. Des couloirs de corail s\'ouvrent maintenant vers cinq territoires, chacun gardé par un monstre.'],
+      ['Roi des Abysses', 'Cinq monstres, trois morceaux de trident : les bêtes les ont dispersés. Je ne sais pas lesquelles les portent.'],
+      ['Roi des Abysses', 'L\'ordre est à vous. Abattez-les tous : c\'est la condition pour que les portes de mon Sanctuaire s\'ouvrent.']],
+    ko1: [['Roi des Abysses', 'Une bête de moins. Elle ne s\'est pas levée seule : quelqu\'un a ouvert sa cage. Mon frère, le Roi des Invocations, en sait plus qu\'il ne le dit.']],
+    ko2: [['Roi des Abysses', 'Je dois vous avouer une chose : la pieuvre géante qui hantait ces eaux n\'a jamais été à moi.'], ['Roi des Abysses', 'Elle a été volée, il y a longtemps, par le Roi des Invocations. Je ne la possède pas, et je ne peux pas l\'appeler.']],
+    ko3: [['Roi des Abysses', 'Trois sont tombées. Mon frère ne se contente pas de voler : il lâche ces bêtes sur mon royaume pour m\'affaiblir.'], ['Roi des Abysses', 'Ce qu\'il cherche, je l\'ignore. Mais il n\'agit jamais sans raison.']],
+    ko4: [['Roi des Abysses', 'Plus qu\'une. Je sens déjà le Sanctuaire répondre à votre approche.']],
+    p1: [['Roi des Abysses', 'Un premier morceau du trident. Je le sens répondre, même d\'ici.']],
+    p2: [['Roi des Abysses', 'Deux morceaux. Le trident vibre, mais il reste incomplet : il en manque un.']],
+    p3: [['Narrateur', 'Les trois morceaux vibrent ensemble, mais ne tiennent pas l\'un à l\'autre. Le métal refuse de se souder.'], ['Roi des Abysses', 'Il faut un artisan-magicien pour les réunir. Je ne puis plus quitter mon sanctuaire. Quand les cinq monstres seront tombés, venez à moi.']],
     k5: [['Narrateur', 'Le cinquième monstre s\'effondre. Au loin, quelque chose de lourd s\'ouvre dans la roche.'], ['Roi des Abysses', 'Il ne reste plus que moi. Venez au Sanctuaire du Roi.']]
   });
 
@@ -164,7 +173,7 @@
       const steps = orig(G, R, W), s = st(), pc = s.map[act], A = { pos: null, done: false };
       R.fragS = null; WB.abyssFreeSheets([M.cls]); habBuild(G, R, W);
       { const pd = R.onFoeDeath; R.onFoeDeath = function (t, k) { const n0 = G.pickups.length; if (pd) pd.call(this, t, k); if (t.road && t.road.hab && !t.road.habDone && !G.pickups.slice(n0).some(p => p.kind === 'heart')) { t.road.habDone = 1; G.addPickup({ kind: 'heart', x: t.x, y: t.y, noPick: G.t + 0.4 }); } }; }
-      steps.forEach(x => { const u = x.upd; if (u) x.upd = function (G2, R2, dt) { habUpdate(G2, R2, dt || 1 / 60); return u.apply(this, arguments); }; });
+      steps.forEach(x => { const u = x.upd; if (u) x.upd = function (G2, R2, dt) { if (!A.brief) { A.brief = true; play(R2, 'a1_fin', null, null); } if (tick(G2, R2, dt || 1 / 60)) return false; habUpdate(G2, R2, dt || 1 / 60); return u.apply(this, arguments); }; });
       // l'étape de fragment d'origine (pièce codée en dur) est retirée ; la nôtre dépend de la répartition aléatoire
       const fi = steps.findIndex(x => /^Récupère/.test(x.txt)); if (fi >= 0) steps.splice(fi, 1);
       const bi = steps.findIndex(x => /^Affronte/.test(x.txt)), B = steps[bi], bu = B.upd;
@@ -175,7 +184,7 @@
         if (!boss && !A.intro && K.party(G2).some(p => dist(p, W.pts.lair) < 1000)) { A.intro = true; if (play(R2, 'm_' + act, null, { x: W.pts.lair.x, y: W.pts.lair.y })) return false; }
         const r = bu.call(this, G2, R2, dt);
         if (r && !A.done) { A.done = true; if (!s.killed[act]) { s.killed[act] = true; s.order.push(act); commit(); }
-          if (Object.keys(s.killed).length === 5) play(R2, 'k5', null, null); }
+          const nk = Object.keys(s.killed).length; play(R2, nk >= 5 ? 'k5' : 'ko' + nk, null, null); }
         return r && !R2.scn;
       };
       if (pc) steps.push(fragStep(act, A, G, R, W)); else B.last = true;
