@@ -305,6 +305,7 @@
 
   const btn = U.button, text = U.text, panel = U.panel;
 
+  const MINI_CLS = { gardien: 1, blizzard: 1, givre: 1, froid: 1, commandant: 1, ab_croco: 1, ab_crabe: 1, ab_raie: 1, ab_devoreur: 1, ab_serpent: 1 };
   function hud(ctx, G, time) {
     const W = U.VW, H = U.VH, f = G.player, mm = G.mode;
     // pause
@@ -334,11 +335,14 @@
       const mx = W - mp.w - 10, my = 10; panel(mx - 4, my - 4, mp.w + 8, mp.h + 8, { r: 8, fill: 'rgba(0,0,0,.6)' }); ctx.drawImage(mp.cv, mx, my); if (mm.br && WB.brMini) WB.brMini(ctx, G, mx, my, mp); if (mm.road && WB.roadMini) WB.roadMini(ctx, G, mx, my, mp);
       const kx = mp.w / WB.WW, ky = mp.h / WB.WH;
       for (const o of G.F) {
-        if (!o.alive) continue; let col = null, r = 2.6;
-        if (o === f) { col = '#ffd24a'; r = 3.6; }
-        else if (o.kind === 'boss') { col = '#ff3030'; r = 3.6; }
-        else if (o.kind === 'player' || o.kind === 'bot') { if (mm.teams && o.team === f.team) col = WB.TEAM_COLORS[o.team]; else if (Math.hypot(o.x - f.x, o.y - f.y) < 650) col = mm.teams ? WB.TEAM_COLORS[o.team] : '#ffffff'; }
-        else if (o.kind === 'thrall' && o.team === f.team) col = '#8e95a3';
+        if (!o.alive || (o.ghost && o !== f && o.kind === 'thrall')) continue; let col = null, r = 2.8; const cl = o.road && o.road.cls;
+        if (o === f) { col = '#2f8bff'; r = 4; }
+        else if (cl === 'crate' || cl === 'gen') continue;
+        else if (o.team === f.team) { if (o.kind === 'player' || o.kind === 'bot' || o.kind === 'thrall' || cl) col = '#37d96a'; }
+        else if (cl && WB.isBoss(cl) && !MINI_CLS[cl]) { col = '#b45cff'; r = 4.2; }
+        else if (cl && (MINI_CLS[cl] || (WB.FOE[cl] && WB.FOE[cl].mini))) { col = '#ffd93a'; r = 3.6; }
+        else if (o.kind === 'boss') { col = '#b45cff'; r = 4.2; }
+        else if (o.kind === 'player' || o.kind === 'bot' || o.kind === 'minion' || (o.kind === 'thrall' && o.team !== 'S')) col = '#ff3b3b';
         if (col) { ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx + o.x * kx, my + o.y * ky, r, 0, PI2); ctx.fill(); ctx.stroke(); }
       }
       const v = G.view; if (v) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; ctx.strokeRect(mx + v.x0 * kx, my + v.y0 * ky, v.w * kx, v.h * ky); }

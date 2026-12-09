@@ -108,8 +108,7 @@ window.WB = window.WB || {};
   function wrap(ctx, s, x, y, w, lh) { ctx.font = 'bold 13px sans-serif'; const words = s.split(' '); let line = '', yy = y; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { U.text(line, x, yy, 13, '#fff', 'left', 3); yy += lh; line = wd; } else line = t; } U.text(line, x, yy, 13, '#fff', 'left', 3); }
   WB.roadMini = function (ctx, G, mx, my, mp) {
     const R = G.road, kx = mp.w / WB.WW, ky = mp.h / WB.WH; if (!R) return;
-    for (const m of R.marks) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(mx + m.x * kx, my + m.y * ky, 4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
-    for (const o of G.road.foes) if (o.alive) { ctx.fillStyle = WB.isBoss(o.road.cls) ? '#ff3a3a' : '#c04040'; ctx.fillRect(mx + o.x * kx - 1.5, my + o.y * ky - 1.5, 3, 3); }
+    for (const m of R.marks) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx + m.x * kx, my + m.y * ky, 4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
   };
 
   // ---------- lancement ----------

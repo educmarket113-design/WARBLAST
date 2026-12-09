@@ -150,3 +150,7 @@ Ordre des scènes, indépendant de l'ordre des combats :
 - Nouvelle carte pixel art `img/worldmap.png` (640x360), générée par `tools/worldmap_gen.py` (Python/PIL, graine fixe). Glace au nord, Foudre à l'ouest, lac des Abysses au centre-sud, volcan/désert à l'est sous brouillard (terres inconnues).
 - `roadworld.js` : l'image est affichée à l'échelle, le chemin et les jalons sont dessinés en code. Les tracés de chaque royaume sont dans `ANCH` (coordonnées de l'image) ; un niveau ajouté plus tard reçoit son tracé (ANCH[4] existe déjà, zone du Feu) et son nom dans `REG`. Flèche volante sur la première zone ouverte. Plus de défilement horizontal.
 - Testé : rendu avec 4 états de progression, clic sur un jalon (ouvre bien l'écran du niveau). Non testé sur téléphone réel.
+
+## Minicarte en jeu : code couleur
+- hud.js (boucle de la minicarte) : bleu = joueur, rouge = adversaires, vert = alliés, jaune = mini-boss/gardiens (dont les 5 monstres des Abysses et le Commandant), violet = boss. Plus de limite de distance : toutes les positions sont visibles sur la carte, tous modes confondus.
+- Les points d'objectif du Road Game passent en blanc pour ne pas se confondre avec le jaune. roadui.js : les carrés rouges de roadMini sont retirés (doublon).
