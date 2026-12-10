@@ -165,3 +165,10 @@ Ordre des scènes, indépendant de l'ordre des combats :
 - PAS fait : personnages jouables du niveau 3 (décision demandée à l'utilisateur : Roi des Abysses en boss suprême jouable ? monstres en mini-boss ? capacités à définir).
 - Affichage : helpers U.fit / U.wrap / U.para / U.tw dans ui.js ; les boutons réduisent leur libellé pour tenir ; catalogue Particuliers refait (3 colonnes, textes 11-15 px au lieu de 8, pagination) ; Collection paginée avec détails à la ligne ; bannières, barre de boss, objectif, résumé de niveau et ligne « Débloqué » ajustés. Détecteur automatique de débordement (hooks WB.dbg dans ui.js, inactifs hors test) : 0 débordement sur les 13 écrans à 860x540 et 1280x600.
 - Décompte d'arènes déplacé (il était caché derrière les boutons de durée).
+
+## Roi des Abysses jouable (boss suprême niveau 3)
+- Nouveau `roadabyssking.js` : 5 capacités exclusives (Cimeterre du Roi, Rayon de l'orbe, Colonnes d'eau, Appel des spectres, Marée du Roi), planche jouable `img/roi_ab_sheet.png` (22 vignettes, vue de face, générée par `tools/king_play_sheet.py` depuis la planche du monstre), entrée `roi_abysses` dans special.js (élément eau, faiblesse foudre).
+- Déblocage : fin du chapitre 5, puis achat dans Collection > Personnages (prix provisoire 1200 pièces, `WB.ROAD_PRICE.roi_abysses`). Le droit au boss gratuit n'est PAS étendu au Roi (il reste lié au Seigneur de la Foudre). Mention « Boss : Roi des Abysses (Collection) » sur l'écran de résultats.
+- Valeurs (dégâts 16-60, recharges 3,2 à 16 s, PV de base 470) provisoires, non équilibrées par du jeu réel. Testé : lancement des 5 capacités dans l'arène des Abysses, rendu des effets, catalogue et Collection.
+- Corrigé au passage : erreur de rendu (drawImage) dans les arènes Glaces/Abysses lancées en combat personnalisé (arbres/herbe absents du thème).
+- Non fait : marche en 8 directions (walk8) du Roi (il utilise le cycle de marche de face), sons propres, test à plusieurs.

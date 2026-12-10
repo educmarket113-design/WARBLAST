@@ -15,7 +15,8 @@ window.WB = window.WB || {};
     { id: 'gardien', name: 'Le Gardien des Tempêtes', tier: 'mini', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le mini-boss du niveau 1', excl: ['griffes', 'prison', 'charge'], caps: [], hpBase: 310, resistance: 0.32, dmgMul: 2.25, size: 1.75, auraRange: 420, sprite: 'gardien1', preview: true },
     { id: 'seigneur', name: "Le Seigneur de la Foudre", tier: 'boss', element: 'lightning', weakness: 'ice', level: 1, hint: 'Vaincre le boss du niveau 1', excl: ['jugement', 'fouet', 'orbes', 'absorption', 'cataclysme'], caps: [], hpBase: 450, resistance: 0.42, dmgMul: 2.8, size: 2.5, auraRange: 520, sprite: 'seigneur1', preview: true },
     { id: 'souverain', name: 'Le Commandant des armées glacées', tier: 'mini', element: 'ice', weakness: 'fire', level: 2, hint: 'Niveau 2, zone 6 : vaincre le Commandant des armées glacées', excl: ['epee0', 'cercle0', 'glacier0'], caps: [], hpBase: 330, resistance: 0.34, dmgMul: 2.5, size: 1.75, sprite: 'souverain', auraRange: 480 },
-    { id: 'zero', name: 'Le Dieu du Zéro Éternel', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Accepter le pouvoir du Dieu du Zéro après l’épreuve finale du chapitre 2', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 480, resistance: 0.44, dmgMul: 3.0, size: 2.5, sprite: 'boss', auraRange: 560 }
+    { id: 'zero', name: 'Le Dieu du Zéro Éternel', tier: 'boss', element: 'ice', weakness: 'fire', level: 2, hint: 'Accepter le pouvoir du Dieu du Zéro après l’épreuve finale du chapitre 2', excl: ['rayon0', 'prisons0', 'meteores0', 'colere0', 'cata0'], caps: [], hpBase: 480, resistance: 0.44, dmgMul: 3.0, size: 2.5, sprite: 'boss', auraRange: 560 },
+    { id: 'roi_abysses', name: 'Le Roi des Abysses', tier: 'boss', element: 'water', weakness: 'lightning', level: 3, hint: 'Terminer le niveau 3, puis acheter le Roi des Abysses dans la Collection', excl: ['cimeterre0', 'orbe0', 'colonnes0', 'spectres0', 'maree0'], caps: [], hpBase: 470, resistance: 0.43, dmgMul: 2.9, size: 2.5, sprite: 'roi_ab', auraRange: 560 }
   ];
   // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
   WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
@@ -44,6 +45,7 @@ window.WB = window.WB || {};
       if (chapter2.includes(id)) return !!(chapter2Done && r.unlocked && r.unlocked[id]);
       // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
       if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero);
+      if (id === 'roi_abysses') return !!(r && r.unlocked && r.unlocked.roi_abysses && r.purchasedBosses && r.purchasedBosses.roi_abysses);
       if (id === 'seigneur') return !!(r && r.unlocked && r.unlocked.seigneur && ((r.freeBossChoice === 'seigneur' && r.freeUsed) || (r.purchasedBosses && r.purchasedBosses.seigneur)));
       return !!(r && r.unlocked && r.unlocked[id]);
     } catch (e) { return false; }

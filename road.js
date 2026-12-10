@@ -21,7 +21,7 @@ window.WB = window.WB || {};
     acts: [{ id: 'a1', name: 'Acte 1', sub: 'Le village disparu', map: 'village' }, { id: 'a2', name: 'Acte 2', sub: 'Le prisonnier aux secrets', map: 'prison' }, { id: 'a3', name: 'Acte 3', sub: 'Le cœur électrique', map: 'palace' }] }];
   // Les niveaux 2 et 3 sont ajoutés par roadice.js et roadwater.js.
   // Ne pas créer de faux niveaux verrouillés : la carte n'affiche que les royaumes réellement définis.
-  WB.ROAD_PRICE = { seigneur: 800 };
+  WB.ROAD_PRICE = { seigneur: 800, roi_abysses: 1200 };   // roi_abysses : prix provisoire
   WB.roadSave = function () { const s = WB.ui.save; s.road = s.road || {}; const r = s.road; r.done = r.done || {}; r.unlocked = r.unlocked || {}; r.arenas = r.arenas || {}; r.best = r.best || {}; r.recruited = r.recruited || {}; r.purchasedBosses = r.purchasedBosses || {}; if (r.companion === undefined) r.companion = null; if (r.freeUsed && r.unlocked.seigneur && !r.freeBossChoice) r.freeBossChoice = 'seigneur'; if (r.done['1.a3']) { r.arenas.storm_hall = 1; if (!r.freeUsed && !r.freeBossChoice && !r.purchasedBosses.seigneur && !r.pending) r.pending = 'seigneur'; } if (r.done['2.z6']) { r.arenas.frozen_sanctum = 1; r.recruited.c_cmd = 1; r.recruited.c_sage = 1; r.recruited.c_heal = 1; } return r; };
   WB.roadUnlockedSaga = function (id) { const r = WB.roadSave(), lv = n => { let k = 0; for (let i = 1; i <= n; i++) if (r.done[i + '.a3']) k++; return k >= n; }; return id === 'main' ? true : id === 'sins' ? !!r.done['5.a3'] : id === 'monkey' ? !!r.done['10.a3'] : id === 'zodiac' ? !!r.done['15.a3'] : false; };
 

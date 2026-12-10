@@ -1012,8 +1012,8 @@
     WB.drawTrails(ctx, G, time);
     list.sort((a, b) => a.y - b.y);
     for (const o of list) {
-      if (o.tree != null) ctx.drawImage(S.trees[o.tree], o.x + TS / 2 - 64, o.yy + TS / 2 - 66);
-      else if (o.grass != null) { const gx = o.x, gy = o.yy; ctx.globalAlpha = 0.97; ctx.drawImage(S.grass[o.grass], gx, gy); ctx.globalAlpha = 1; }
+      if (o.tree != null) { if (S.trees[o.tree]) ctx.drawImage(S.trees[o.tree], o.x + TS / 2 - 64, o.yy + TS / 2 - 66); }
+      else if (o.grass != null) { const gx = o.x, gy = o.yy; if (S.grass && S.grass[o.grass]) { ctx.globalAlpha = 0.97; ctx.drawImage(S.grass[o.grass], gx, gy); ctx.globalAlpha = 1; } }
       else if (o.f) { if (!(pl0 && o.f !== pl0 && G.hiddenFor(pl0, o.f))) drawFighter(ctx, o.f, G, time); }
       else if (o.clown) drawClown(ctx, o.clown, time);
       else if (o.tzone) WB.drawTempleZone(ctx, o.tzone, time);

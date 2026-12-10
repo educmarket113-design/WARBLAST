@@ -451,8 +451,8 @@
           } else {
             ctx.save(); if (!have) ctx.globalAlpha = 0.58;
             const specialSpec = Object.assign({}, sp, { special: d.id });
-            const fs = specFit(specialSpec, 64, 92);
-            if (fs) WB.drawBlob(ctx, specialSpec, x + 42, cy + 12, fs, { t: time, moving: false, fx: 1, fy: 0 });
+            const fs = specFit(specialSpec, 58, 92);
+            if (fs) WB.drawBlob(ctx, specialSpec, x + 46, cy + 12, fs, { t: time, moving: false, fx: 1, fy: 0 });
             else WB.drawBlob(ctx, specialSpec, x + 42, cy + 10, 1.15, { t: time, moving: false, fx: 1, fy: 0 });
             ctx.restore();
             const tx = x + 84, mw = cardW - 84 - 12;
