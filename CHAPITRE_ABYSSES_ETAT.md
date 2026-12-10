@@ -173,6 +173,6 @@ Ordre des scènes, indépendant de l'ordre des combats :
 - Corrigé au passage : erreur de rendu (drawImage) dans les arènes Glaces/Abysses lancées en combat personnalisé (arbres/herbe absents du thème).
 - Non fait : marche en 8 directions (walk8) du Roi (il utilise le cycle de marche de face), sons propres, test à plusieurs.
 
-## Règle du boss gratuit appliquée aussi au Dieu du Zéro
-- Un seul boss gratuit à vie (freeUsed/freeBossChoice). Le Zéro y est soumis : accepter son pouvoir consomme le droit gratuit s'il est encore libre (et pas déjà réservé au Seigneur via `pending`), sinon déblocage payant en Collection (`ROAD_PRICE.zero` = 1000, provisoire). Roi des Abysses : toujours payant.
-- Sauvegardes déjà passées par le Zéro : conservées (`zeroLegacy`, posé une fois par roadSave). Testé sur 5 cas de sauvegarde (ancienne, sans droit, gratuit=zéro, gratuit=seigneur, acheté). L'écran de choix gratuit (roadfree) ne propose toujours que le Seigneur.
+## Règle du boss gratuit (version définitive)
+
+Un seul boss suprême gratuit pour toute la vie du compte, au choix du joueur parmi tous ceux qu'il a vaincus (Seigneur de la Foudre, Dieu du Zéro Éternel, Roi des Abysses). Tous les autres sont payants en Collection (prix : 800 / 1000 / 1200, les deux derniers provisoires). Aucune attribution automatique : l'écran `roadfree` liste les candidats, le joueur sélectionne puis confirme (définitif) ou choisit « Plus tard ». Possession : `freeBossChoice===id && freeUsed` ou `purchasedBosses[id]` (ou `zeroLegacy` pour les anciennes sauvegardes). Code : `WB.roadBossCands` (road.js), `specialOwned` (special.js), `sc.roadfree` et cartes Collection (roadui.js).
