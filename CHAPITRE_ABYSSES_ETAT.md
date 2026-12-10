@@ -172,3 +172,7 @@ Ordre des scènes, indépendant de l'ordre des combats :
 - Valeurs (dégâts 16-60, recharges 3,2 à 16 s, PV de base 470) provisoires, non équilibrées par du jeu réel. Testé : lancement des 5 capacités dans l'arène des Abysses, rendu des effets, catalogue et Collection.
 - Corrigé au passage : erreur de rendu (drawImage) dans les arènes Glaces/Abysses lancées en combat personnalisé (arbres/herbe absents du thème).
 - Non fait : marche en 8 directions (walk8) du Roi (il utilise le cycle de marche de face), sons propres, test à plusieurs.
+
+## Règle du boss gratuit appliquée aussi au Dieu du Zéro
+- Un seul boss gratuit à vie (freeUsed/freeBossChoice). Le Zéro y est soumis : accepter son pouvoir consomme le droit gratuit s'il est encore libre (et pas déjà réservé au Seigneur via `pending`), sinon déblocage payant en Collection (`ROAD_PRICE.zero` = 1000, provisoire). Roi des Abysses : toujours payant.
+- Sauvegardes déjà passées par le Zéro : conservées (`zeroLegacy`, posé une fois par roadSave). Testé sur 5 cas de sauvegarde (ancienne, sans droit, gratuit=zéro, gratuit=seigneur, acheté). L'écran de choix gratuit (roadfree) ne propose toujours que le Seigneur.

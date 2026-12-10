@@ -698,7 +698,12 @@ window.WB = window.WB || {};
                 ['souverain', 'Le Commandant des armées glacées']
               ];
               for (const entry of chapterCharacters) if (!r.unlocked[entry[0]]) { r.unlocked[entry[0]] = 1; R.newUnlock.push(entry[1] + ' (Particuliers)'); }
-              if (o.id === 'accept') { r.unlocked.zero = 1; R.newUnlock.push('Le Dieu du Zéro Éternel (Particuliers)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Le Dieu du Zéro Éternel rejoint les Particuliers'); }
+              if (o.id === 'accept') {
+                r.unlocked.zero = 1; r.purchasedBosses = r.purchasedBosses || {};
+                // règle unique : un seul boss gratuit à vie ; sinon le Dieu du Zéro se débloque en Collection contre des pièces
+                if (!r.freeUsed && !r.freeBossChoice && !r.pending && !r.purchasedBosses.zero) { r.freeUsed = true; r.freeBossChoice = 'zero'; R.newUnlock.push('Le Dieu du Zéro Éternel (Particuliers, boss gratuit)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Le Dieu du Zéro Éternel est ton boss gratuit'); }
+                else { R.newUnlock.push('Dieu du Zéro : déblocage payant (Collection)'); K.banner(R, 'POUVOIR ACCEPTÉ', 'Boss gratuit déjà attribué : achat en Collection'); }
+              }
               else K.banner(R, 'CHOIX CONSERVÉ', 'Tu pourras accepter ce pouvoir plus tard');
               G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit();
               R.objs = R.objs.filter(x => x.type !== 'choice'); return true;

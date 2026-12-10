@@ -231,6 +231,7 @@ window.WB = window.WB || {};
     const cards = [];
     if (roadCollTab === 'personnages') {
       unlockedSpecials.forEach(x => cards.push({ title: x.name, subtitle: WB.TIER_NAME[x.tier] || 'Particulier', detail: x.hint || 'Personnage obtenu dans le Road Game', status: 'DÉBLOQUÉ' }));
+      if (d.godChoice === 'accepted' && d.unlocked.zero && !WB.specialOwned('zero')) cards.push({ title: 'Le Dieu du Zéro Éternel', subtitle: 'Boss suprême du niveau 2', detail: 'Pouvoir accepté, mais le boss gratuit est déjà pris. Déblocage payant.', status: 'À ACHETER', buy: 'zero' });
       if (d.done['3.a9'] && !WB.specialOwned('roi_abysses')) cards.push({ title: 'Le Roi des Abysses', subtitle: 'Boss suprême du niveau 3', detail: 'Niveau 3 terminé. Déblocage payant, 5 capacités exclusives.', status: 'À ACHETER', buy: 'roi_abysses' });
       if (d.done['1.a3'] && !WB.specialOwned('seigneur') && (d.freeUsed || (d.freeBossChoice && d.freeBossChoice !== 'seigneur'))) cards.push({ title: 'Le Seigneur de la Foudre', subtitle: 'Boss suprême du niveau 1', detail: 'Non choisi comme boss gratuit. Déblocage payant disponible.', status: 'À ACHETER', buy: true });
       else if (d.pending === 'seigneur' && !WB.specialOwned('seigneur')) cards.push({ title: 'Le Seigneur de la Foudre', subtitle: 'Boss suprême du niveau 1', detail: 'Victoire acquise. Le choix gratuit est disponible, mais le boss reste verrouillé tant que tu ne l’acceptes pas.', status: 'CHOIX EN ATTENTE', pending: true });
