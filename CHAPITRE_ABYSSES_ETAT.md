@@ -194,3 +194,13 @@ Non testé : écoute réelle des musiques (seulement signal non nul, sans satura
 Nouveau code de case 7 (vide) : bloque les pas, laisse passer les tirs (`MOVEBLOCK` dans world.js). Rendu : ciel animé ou eau profonde, falaises sous les îles (`S.cliff`, `S.rim`) dans game.js. Aperçu = vraie carte (`WB.premPreview`). Déblocage dans `roadSave` (1.a3, 2.z6, 3.a9) et message « Arène premium : … » sur l'écran de résultat. Liste des arènes : premium débloquées d'abord, verrouillées visibles avec leur condition.
 Correctif : le commit 5a952bd avait supprimé par erreur les onglets Accompagnateurs, Arènes et Progression de la Collection ; restaurés.
 Non fait : les cartes de territoire du niveau 3 (campagne) n'ont pas été refaites. Non testé : parties complètes dans chaque arène, téléphone, équilibrage des bots sur les grandes cartes.
+
+## Territoires du niveau 3 refaits en fond d'océan (roadabyssgeo.js)
+Les cinq cartes de monstres sont redéfinies dans roadabyssgeo.js (chargé après roadabyssroi.js) et ne se ressemblent plus. Les trois cartes des rois (sanctuaire, atelier, trône) gardent l'ancienne arène à piliers.
+- Crocodile : chaîne d'îlots reliés par des sentiers sinueux, arène en anneau autour d'un puits avec ponts en croix.
+- Crabe : récif percé de quatre grottes (couloirs de roche), arène de lit marin avec six trous.
+- Raie : lagon en spirale autour d'un plateau central.
+- Dévoreur : ruines à terrasses (dalles, colonnade, tours, bassins) et petits îlots de ruines.
+- Serpent : grand sentier en S entre des pics de roche, arène ovale autour d'un lac en croissant.
+Décor : sols plage, lit marin, prairie d'algues, grotte et ruines (coquillages, escargots, étoiles de mer, touffes d'algues, cristaux), éponges tubulaires, palourdes, forêts d'algues et flèches de cristal en grands décors, trous (cases de vide dans les îlots), petits poissons et bulles animés dans le vide marin.
+Les acts ne lisent que W.pts.start, lair et guards : ils sont inchangés. Valeurs de géométrie provisoires, à ajuster après essai réel.

@@ -174,7 +174,7 @@ window.WB = window.WB || {};
     return [
       { txt: 'Traverse le territoire et élimine ses gardes', marks: () => A.guards.filter(f => f.alive), sub: () => 'Gardes éliminés : ' + A.killed + '/' + A.total,
         init() {
-          K.banner(R, 'TERRITOIRE DU RAIE FANTÔME', 'Chapitre 2 : suis la chaussée jusqu\'au gouffre');
+          K.banner(R, 'TERRITOIRE DU RAIE FANTÔME', 'Chapitre 2 : suis la spirale jusqu\'au plateau central');
           for (const [tx, ty, cls] of W.pts.guards) { const f = WB.roadSpawn(G, cls, tx * TS + TS / 2, ty * TS + TS / 2, { group: 'rg' + tx, alert: false, noSpawn: true }); f.road.sg = 1; f.road.oneHeart = true; A.guards.push(f); }
           A.total = A.guards.length;
         },

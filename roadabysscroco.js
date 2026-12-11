@@ -220,7 +220,7 @@ window.WB = window.WB || {};
     return [
       { txt: 'Traverse le territoire et élimine ses gardes', marks: () => A.guards.filter(f => f.alive), sub: () => 'Gardes éliminés : ' + A.killed + '/' + A.total,
         init() {
-          K.banner(R, 'TERRITOIRE DU CROCODILE DES FOSSES', 'Chapitre 2 : suis la chaussée jusqu\'à la fosse aux piliers');
+          K.banner(R, 'TERRITOIRE DU CROCODILE DES FOSSES', 'Chapitre 2 : saute d\'îlot en îlot jusqu\'à l\'anneau du puits');
           for (const [tx, ty, cls] of W.pts.guards) { const f = WB.roadSpawn(G, cls, tx * TS + TS / 2, ty * TS + TS / 2, { group: 'fg' + tx, alert: false, noSpawn: true }); f.road.sg = 1; f.road.oneHeart = true; A.guards.push(f); }
           A.total = A.guards.length;
         },
