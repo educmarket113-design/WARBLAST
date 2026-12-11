@@ -176,3 +176,14 @@ Ordre des scènes, indépendant de l'ordre des combats :
 ## Règle du boss gratuit (version définitive)
 
 Un seul boss suprême gratuit pour toute la vie du compte, au choix du joueur parmi tous ceux qu'il a vaincus (Seigneur de la Foudre, Dieu du Zéro Éternel, Roi des Abysses). Tous les autres sont payants en Collection (prix : 800 / 1000 / 1200, les deux derniers provisoires). Aucune attribution automatique : l'écran `roadfree` liste les candidats, le joueur sélectionne puis confirme (définitif) ou choisit « Plus tard ». Possession : `freeBossChoice===id && freeUsed` ou `purchasedBosses[id]` (ou `zeroLegacy` pour les anciennes sauvegardes). Code : `WB.roadBossCands` (road.js), `specialOwned` (special.js), `sc.roadfree` et cartes Collection (roadui.js).
+
+## Titres, cinématiques, musiques et carte (décembre 2026)
+
+Titres validés par l'utilisateur : niveau 1 « La Zone Électrique », niveau 2 « La Corruption Glacée », niveau 3 « Les Terres des Abysses », niveau 4 « La Poursuite de Braise » (royaume du feu, pas encore jouable). Champ `realm` ajouté aux niveaux.
+
+`roadcine.js` : cinématique avant (une fois, au premier lancement du premier acte) et après (une fois, à la fin du dernier acte, via `U.afterWin`) chaque niveau. Titre en graffiti (contour, dégradé, reflet, coulures, éclaboussures), décor animé et emblème par élément (foudre, flocon, trident, flamme), bandes de cinéma, récit tapé ligne par ligne, « Passer » ou toucher l'écran pour avancer. Fin du niveau 3 : scène de retour au royaume de la glace (peuple informé de la fin des attaques des abysses), puis annonce du vol du cœur doré au royaume du feu. Les textes de fin de niveau 4 et l'intro du niveau 4 sont écrits mais le niveau 4 n'existe pas encore. Drapeaux de vision dans `roadSave().cine`.
+
+`audio.js` : 8 thèmes générés par WebAudio (amb_/act_ storm, ice, abyss, fire) avec pad et effets propres (pluie et tonnerre, cloches, sonar, tambours). Ambiance pendant le récit, action pendant le titre.
+
+Carte : la mer des abysses est sous le royaume de glace et sur ses côtés est et sud ; la route du niveau 3 en fait le tour. Régénérer avec `python3 tools/worldmap_gen.py`.
+Non testé : écoute réelle des musiques (seulement signal non nul, sans saturation), téléphone, rendu avec une vraie police Impact.

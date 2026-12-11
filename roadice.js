@@ -11,7 +11,7 @@ window.WB = window.WB || {};
 
   // ================= niveau et zones =================
   WB.ROAD_LEVELS[1] = {
-    n: 2, name: 'Le Royaume des Glaces', boss: 'Le Dieu du Zéro Éternel', bossId: 'glace', mini: 'Le Commandant des armées glacées', ready: true, last: 'z6', theme: 'Glace',
+    n: 2, name: 'La Corruption Glacée', realm: 'Royaume des Glaces', boss: 'Le Dieu du Zéro Éternel', bossId: 'glace', mini: 'Le Commandant des armées glacées', ready: true, last: 'z6', theme: 'Glace',
     story: 'Une civilisation gelée. Son roi a brisé un sceau et libéré un dieu du froid absolu qui l\'a dévoré. La résistance se terre sous la glace : il faut reprendre trois clés, puis affronter le dieu.',
     acts: [
       { id: 'z1', name: 'Zone 1', sub: 'Les Marches du Givre', map: 'marches' },

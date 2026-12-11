@@ -25,15 +25,37 @@
     mini:   { bpm: 150, roots: [196, 196, 174.6, 185], third: [3, 3, 3, 3], arp: [0, 7, 0, 12, 3, 12, 7, 15], lead: 'square', bass: 'sawtooth', beat: true, drive: true },
     boss:   { bpm: 160, roots: [146.8, 146.8, 130.8, 138.6], third: [3, 3, 3, 3], arp: [0, 7, 12, 7, 0, 15, 12, 19], lead: 'sawtooth', bass: 'sawtooth', beat: true, drive: true },
     frost:  { bpm: 112, roots: [196, 174.6, 155.6, 164.8], third: [3, 3, 4, 3], arp: [0, 7, 12, 15, 12, 7, 3, 7], lead: 'triangle', bass: 'sine', beat: true },
+    // cinématiques du Road Game : une ambiance (pad lent) et une action par royaume. Foudre = mineur, glace = cloches, abysses = sonar, feu = tambours.
+    amb_storm: { bpm: 62, roots: [110, 98, 123.5, 110], third: [3, 3, 3, 3], arp: [0, 0, 7, 0, 12, 0, 7, 0], lead: 'triangle', bass: 'sine', beat: false, pad: 'triangle', fx: 'storm' },
+    act_storm: { bpm: 150, roots: [110, 110, 98, 82.4], third: [3, 3, 3, 3], arp: [0, 7, 12, 7, 0, 15, 12, 19], lead: 'sawtooth', bass: 'sawtooth', beat: true, drive: true, fx: 'storm2' },
+    amb_ice:   { bpm: 58, roots: [196, 174.6, 233.1, 220], third: [3, 4, 4, 3], arp: [0, 7, 12, 7, 0, 12, 7, 15], lead: 'sine', bass: 'sine', beat: false, pad: 'sine', fx: 'ice' },
+    act_ice:   { bpm: 132, roots: [196, 174.6, 155.6, 164.8], third: [3, 4, 3, 3], arp: [0, 7, 12, 15, 12, 7, 3, 7], lead: 'triangle', bass: 'sawtooth', beat: true, drive: true, fx: 'ice' },
+    amb_abyss: { bpm: 54, roots: [98, 87.3, 77.8, 82.4], third: [3, 3, 3, 3], arp: [0, 0, 7, 0, 0, 3, 7, 0], lead: 'sine', bass: 'sine', beat: false, pad: 'sine', fx: 'abyss' },
+    act_abyss: { bpm: 128, roots: [98, 98, 87.3, 82.4], third: [3, 3, 3, 3], arp: [0, 12, 7, 12, 0, 15, 7, 12], lead: 'square', bass: 'sawtooth', beat: true, drive: true, fx: 'abyss' },
+    amb_fire:  { bpm: 66, roots: [130.8, 123.5, 116.5, 123.5], third: [3, 3, 3, 3], arp: [0, 3, 7, 3, 12, 7, 3, 0], lead: 'triangle', bass: 'sine', beat: false, pad: 'sawtooth', fx: 'fire' },
+    act_fire:  { bpm: 168, roots: [130.8, 130.8, 116.5, 123.5], third: [3, 3, 3, 3], arp: [0, 7, 15, 12, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true, fx: 'fire' },
     boss2:  { bpm: 176, roots: [146.8, 138.6, 130.8, 123.5], third: [3, 3, 3, 3], arp: [0, 12, 7, 15, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true }
   };
   let mTheme = null, mNext = 0, mStep = 0, mTimer = null, mGain = null;
   const hz = (root, semi) => root * Math.pow(2, semi / 12);
-  function mNote(f, t, dur, type, vol) {
+  function mNote(f, t, dur, type, vol, att) {
     const o = S.ctx.createOscillator(), g = S.ctx.createGain(); o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.015)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(mGain); o.start(t); o.stop(t + dur + 0.05);
   }
+  function mNoise(t, dur, ftype, freq, vol) {
+    if (!S.noiseBuf) return; const src = S.ctx.createBufferSource(), f = S.ctx.createBiquadFilter(), g = S.ctx.createGain();
+    src.buffer = S.noiseBuf; f.type = ftype; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(mGain); src.start(t); src.stop(t + dur + 0.05);
+  }
+  // effets propres à chaque royaume (appelés à chaque pas de la musique)
+  const MFX = {
+    storm: function (th, st, bar, t, spb, root) { if (st % 2 === 0) mNoise(t, 0.12, 'highpass', 6500, 0.025); if (st === 0 && bar % 2 === 0 && Math.random() < 0.55) mNoise(t, 1.8, 'lowpass', 140, 0.3); },
+    storm2: function (th, st, bar, t, spb, root) { if (st === 0 || st === 4) mNoise(t, 0.35, 'lowpass', 220, 0.2); if (st === 6 && bar % 2) mNote(hz(root * 4, 0), t, spb * 0.8, 'square', 0.05); },
+    ice: function (th, st, bar, t, spb, root) { if (st % 2 === 1 && Math.random() < 0.6) mNote(hz(root * 4, [0, 7, 12, 14, 19][Math.floor(Math.random() * 5)]), t, spb * 3.5, 'sine', 0.05); },
+    abyss: function (th, st, bar, t, spb, root) { if (st === 0) mNote(hz(root * 8, 0), t, spb * 6, 'sine', 0.055); if (st === 5) mNote(hz(root * 8, 0), t, spb * 5, 'sine', 0.02); if (st === 0 && bar % 2) mNoise(t, 1.4, 'lowpass', 300, 0.08); },
+    fire: function (th, st, bar, t, spb, root) { if (st === 0 || st === 3 || st === 6) { mNoise(t, 0.25, 'lowpass', 180, 0.28); mNote(95, t, 0.22, 'sine', 0.18); } if (st === 2 || st === 5) mNoise(t, 0.08, 'bandpass', 1800, 0.05); }
+  };
   function mTick() {
     if (!S.ctx || !mTheme) return;
     if (mGain) mGain.gain.value = (S.musicOn && S.platformOn && !S.adMute) ? 0.32 * S.musicVol : 0;
@@ -46,6 +68,8 @@
       mNote(hz(root * 2, sm), mNext, spb * 1.6, th.lead, 0.07);
       if (st === 0 || st === 4) mNote(root / 2, mNext, spb * 3.2, th.bass, th.beat ? 0.16 : 0.2);
       else if (th.drive && st % 2 === 0) mNote(root / 2, mNext, spb * 0.8, th.bass, 0.1);   // pulsation de basse des combats de boss
+      if (th.pad && st === 0) { [0, third, 7].forEach(function (sm) { mNote(hz(root, sm), mNext, spb * 7.8, th.pad, 0.04, 0.6); }); }
+      if (th.fx && MFX[th.fx]) MFX[th.fx](th, st, bar, mNext, spb, root);
       if (th.beat && S.noiseBuf) { const src = S.ctx.createBufferSource(), f = S.ctx.createBiquadFilter(), g = S.ctx.createGain(); src.buffer = S.noiseBuf; f.type = st % 2 ? 'highpass' : 'lowpass'; f.frequency.value = st % 2 ? 7000 : 400; g.gain.setValueAtTime(st % 2 ? 0.06 : 0.22, mNext); g.gain.exponentialRampToValueAtTime(0.0001, mNext + (st % 2 ? 0.05 : 0.12)); src.connect(f); f.connect(g); g.connect(mGain); src.start(mNext); src.stop(mNext + 0.15); }
       mNext += spb; mStep++;
     }

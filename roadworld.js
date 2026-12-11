@@ -40,18 +40,18 @@ window.WB = window.WB || {};
 
   // ---- Carte pixel art (img/worldmap.png, 640x360, générée par tools/worldmap_gen.py) ----
   const MW = 640, MH = 360;
-  const ring = (a0, a1, n) => { const o = []; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1); o.push([385 + Math.cos(a) * 80, 238 + Math.sin(a) * 62]); } return o; };
+  const ring = (a0, a1, n) => { const o = []; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1); o.push([335 + Math.cos(a) * 112, 165 + Math.sin(a) * 85]); } return o; };
   // Tracé de chaque royaume sur la carte (coordonnées de l'image). Un royaume ajouté plus tard n'a qu'à recevoir son tracé ici.
   const ANCH = {
     1: [[92, 222], [118, 255], [150, 236], [172, 214]],
     2: [[176, 150], [205, 126], [238, 136], [270, 113], [302, 129], [335, 113]],
-    3: [[341, 150], [326, 200]].concat(ring(3.35, -0.85, 9)),
-    4: [[470, 250], [490, 215], [510, 190], [530, 168], [545, 150]]
+    3: [[335, 140], [285, 143]].concat(ring(3.4, -0.12, 9)),
+    4: [[470, 182], [496, 205], [518, 188], [530, 168], [545, 150]]
   };
   const REG = {
-    1: { name: 'Royaume de la Foudre', lx: 110, ly: 288, col: '#ffe566' },
-    2: { name: 'Royaume des Glaces', lx: 255, ly: 38, col: '#bfe9ff' },
-    3: { name: 'Royaume des Abysses', lx: 385, ly: 322, col: '#7fe6d8' }
+    1: { name: 'La Zone Électrique', lx: 110, ly: 288, col: '#ffe566' },
+    2: { name: 'La Corruption Glacée', lx: 255, ly: 38, col: '#bfe9ff' },
+    3: { name: 'Les Terres des Abysses', lx: 340, ly: 190, col: '#7fe6d8' }
   };
   let route = null, mapImg = null;
   function sample(pts) {   // points denses (1 px) le long d'une courbe de Catmull-Rom

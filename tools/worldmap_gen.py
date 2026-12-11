@@ -19,6 +19,7 @@ zIce=zone(240,75,150,80)
 zStorm=zone(120,235,115,105)
 zWater=zone(385,235,95,80)
 zFire=zone(535,170,95,110)
+zAb=zone(310,150,160,105,.25)
 zSand=zone(500,290,70,50)
 img=np.zeros((H,W,3),dtype='uint8')
 def put(m,c): img[m]=c
@@ -40,16 +41,13 @@ m=isl&(zIce<.95)&(land<.8); img[m]=(205,225,240); img[m&(n3>.4)]=(232,242,250)
 m=isl&(zWater<.9)&(land<.85); img[m]=(190,174,118); img[m&(n3>.5)]=(206,190,132)
 m=isl&(zFire<.9)&(land<.84); img[m]=(196,120,56); img[m&(n3>.5)]=(214,138,66)
 m=isl&(zSand<.8)&(land<.84); img[m]=(228,196,120)
-# lac des abysses
-lk=zone(385,238,60,46,.5)<.85; img[lk&isl]=(36,120,170)
-lk2=zone(385,238,38,28,.5)<.8; img[lk2&isl]=(20,84,140)
-lk3=zone(385,238,16,12,.4)<.8; img[lk3&isl]=(10,48,100)
-# rivière de la glace vers le lac
-def river(pts,col=(60,150,200),w=3):
-    im=Image.fromarray(img); dr=ImageDraw.Draw(im); dr.line(pts,fill=col,width=w); 
-    return np.asarray(im).copy()
-img=river([(300,120),(312,150),(330,175),(352,200),(370,215)],(70,160,210),3)
-img=river([(150,160),(175,175),(205,185),(240,205),(290,225),(335,235)],(70,160,210),2)
+# mer des abysses : sous le royaume de glace et autour de lui (côtés est et sud)
+ab=isl&(zAb<1.0)&(zIce>=.95)&(zFire>.95)&(zStorm>.92)
+img[ab]=(34,118,150)
+img[ab&(zAb<.8)]=(24,92,130)
+img[ab&(zAb<.55)]=(14,62,104)
+img[ab&(zAb<.3)]=(8,36,78)
+img[ab&(((xx//3+yy//3)%13)<1)]=(46,136,168)
 im=Image.fromarray(img); dr=ImageDraw.Draw(im)
 def inl(x,y):
     x=int(x);y=int(y); return 0<=x<W and 0<=y<H and isl[y,x]
@@ -111,7 +109,7 @@ for i in range(7):
 # --- forêts et plaines
 for i in range(90):
     x=rnd.randint(40,610);y=rnd.randint(40,330)
-    if inl(x,y) and land[y,x]<.7 and zStorm[y,x]>.95 and zIce[y,x]>1.0 and zWater[y,x]>1.0 and zFire[y,x]>1.0 and zSand[y,x]>.9:
+    if inl(x,y) and land[y,x]<.7 and zStorm[y,x]>.95 and zIce[y,x]>1.0 and zAb[y,x]>1.05 and zFire[y,x]>1.0 and zSand[y,x]>.9:
         tree(x,y,False)
 # ville / village aux départs
 house(84,214);house(95,218);house(76,220);house(88,226)
@@ -128,15 +126,23 @@ for i in range(14):
     if inl(x,y) and zSand[y,x]<.7:
         for k in range(4): px(x,y-k,(70,130,60))
         px(x-1,y-4,(70,130,60));px(x+1,y-4,(70,130,60))
-# coraux autour du lac
-for i in range(16):
-    a=rnd.random()*6.28; x=int(385+math.cos(a)*68);y=int(238+math.sin(a)*52)
-    if inl(x,y): px(x,y,(240,110,150));px(x+1,y,(240,110,150));px(x,y-1,(250,150,180))
+# coraux sur le bord de la mer des abysses, tourbillon au sud, ailerons
+for i in range(40):
+    x=rnd.randint(150,480);y=rnd.randint(140,260)
+    if 0<=x<W and 0<=y<H and ab[y,x] and zAb[y,x]>.86: px(x,y,(240,110,150));px(x+1,y,(240,110,150));px(x,y-1,(250,150,180))
+for k in range(150):
+    a_=k*0.21; r_=2+k*0.14; x=int(310+math.cos(a_)*r_*1.6); y=int(205+math.sin(a_)*r_*0.7)
+    if 0<=x<W and 0<=y<H and ab[y,x]: px(x,y,(150,226,230)); 
+for (x,y) in [(250,200),(380,185),(420,150),(205,170)]:
+    if ab[y,x]:
+        for k in range(5): px(x+k//2,y-k,(20,40,60)); 
+        px(x-1,y,(150,226,230));px(x+3,y,(150,226,230))
 im=im.convert('RGB')
 # contour pixel de la côte
 a=np.asarray(im).astype(int).copy()
+edge2=ab&(~np.roll(ab,1,0)|~np.roll(ab,-1,0)|~np.roll(ab,1,1)|~np.roll(ab,-1,1))
 edge=isl&(~np.roll(isl,1,0)|~np.roll(isl,-1,0)|~np.roll(isl,1,1)|~np.roll(isl,-1,1))
-a[edge]=(52,70,60)
+a[edge]=(52,70,60); a[edge2]=(150,226,230)
 # grain léger
 a=np.clip(a+((n3-.5)*10)[...,None].astype(int),0,255)
 Image.fromarray(a.astype('uint8')).save('/home/claude/gh-warblast/img/worldmap.png')

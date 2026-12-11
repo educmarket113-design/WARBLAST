@@ -12,7 +12,7 @@ window.WB = window.WB || {};
 
   // ================= niveau et actes =================
   WB.ROAD_LEVELS[2] = {
-    n: 3, name: 'Le Royaume des Abysses', boss: 'Le Roi des Abysses', bossId: null, mini: null, ready: true, theme: 'Abysses',
+    n: 3, name: 'Les Terres des Abysses', realm: 'Royaume des Abysses', boss: 'Le Roi des Abysses', bossId: null, mini: null, ready: true, theme: 'Abysses',
     story: 'Sous la glace s\'étend un monde englouti : cités noyées, monstres réveillés et un roi à vaincre.',
     acts: [
       { id: 'a1', name: 'Chapitre 1', sub: 'La Cité engloutie', map: 'abysse' },

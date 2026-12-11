@@ -168,8 +168,8 @@ window.WB = window.WB || {};
     U.levelProgress(ctx, W / 2, 312, 300, false);
     if (R.unlocks && R.unlocks.length) { const ut = 'Débloqué : ' + R.unlocks.join(', '); T(ut, W / 2, 378, U.fit(ut, 16, W - 40, 10), '#ffd24a', 'center', 4); }
     const r = WB.roadSave(); const by = 394;
-    if (R.win && WB.roadSave().pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.go('roadfree'); } });
-    else if (R.win) B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.go('roadlvl'); } });
+    if (R.win && WB.roadSave().pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.afterWin(function () { U.go('roadfree'); }); } });
+    else if (R.win) B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.afterWin(function () { U.go('roadlvl'); }); } });
     else B(W / 2 - 150, by - 4, 300, 56, { label: 'Reprendre ici', style: 'green', size: 22, fn: function () { WB.roadContinue(G); } });
     if (R.win) B(W / 2 - 150, by + 66, 300, 50, { label: 'Rejouer', style: 'blue', size: 18, fn: function () { U.roadLaunch(U.roadCfg); } });
     else { B(W / 2 - 150, by + 62, 146, 46, { label: 'Recommencer', style: 'red', size: 16, fn: function () { U.roadLaunch(U.roadCfg); } }); B(W / 2 + 4, by + 62, 146, 46, { label: 'Retour', style: 'blue', size: 16, fn: function () { U.go('roadlvl'); } }); }
