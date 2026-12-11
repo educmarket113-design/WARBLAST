@@ -3,8 +3,9 @@
   const TS = 64, GW0 = 72, GH0 = 44;
   WB.TS = TS; WB.GW = GW0; WB.GH = GH0; WB.WW = TS * GW0; WB.WH = TS * GH0;   // dimensions courantes : une carte du Road Game peut en demander d'autres (voir makeWorld)
   // codes : 0 sol, 1 mur, 2 eau, 3 arbre, 4 maison, 5 rocher, 6 barrière
-  const SOLID = [0, 1, 0, 1, 1, 1, 1];
-  const INSET = [0, 0, 0, 16, 0, 10, 0];
+  const SOLID = [0, 1, 0, 1, 1, 1, 1, 0];
+  const MOVEBLOCK = [0, 1, 0, 1, 1, 1, 1, 1];   // le vide (7) bloque les pas mais laisse passer les tirs
+  const INSET = [0, 0, 0, 16, 0, 10, 0, 0];
 
   function rng(seed) { let s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -22,6 +23,7 @@
 
   WB.makeWorld = function (arenaId, seed, dims) {
     // dims {w, h} (en cases) : carte plus grande, utilisée par les royaumes du Road Game ; sans dims, la taille classique 72x44 est restaurée
+    if (WB.PREMIUM && WB.PREMIUM[arenaId] && !(dims && dims.base)) return WB.makePremiumWorld(arenaId, seed);
     const GW = dims && dims.w ? dims.w : GW0, GH = dims && dims.h ? dims.h : GH0;
     WB.GW = GW; WB.GH = GH; WB.WW = TS * GW; WB.WH = TS * GH;
     // La Salle du Cœur électrique utilise la géométrie et les collisions du donjon classique.
@@ -138,7 +140,7 @@
         const r = e.r; let hit = false;
         const x0 = Math.floor((e.x - r) / TS), x1 = Math.floor((e.x + r) / TS), y0 = Math.floor((e.y - r) / TS), y1 = Math.floor((e.y + r) / TS);
         for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-          const c = W.code(tx, ty); if (!SOLID[c]) continue;
+          const c = W.code(tx, ty); if (!MOVEBLOCK[c]) continue;
           const ins = INSET[c]; if (resolve(e, tx * TS + ins, ty * TS + ins, (tx + 1) * TS - ins, (ty + 1) * TS - ins)) hit = true;
         }
         if (rects) for (const w of rects) if (resolve(e, w.x - w.w / 2, w.y - w.h / 2, w.x + w.w / 2, w.y + w.h / 2)) hit = true;

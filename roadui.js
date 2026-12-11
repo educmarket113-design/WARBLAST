@@ -137,9 +137,10 @@ window.WB = window.WB || {};
     G.rewSnap = { coins: s.coins, matches: s.stats.matches, kills: s.stats.kills, wins: s.stats.wins, lvKills: s.lvKills, level: s.level };   // permet de reprendre la partie sans garder la récompense de la défaite
     const coins = R.coins + (R.win ? 40 : 5); s.coins += coins; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     if (R.win && cfg.level >= 2) r.done[cfg.level + '.' + cfg.act] = 1;
-    if (R.win && cfg.level === 3 && cfg.act === 'a9' && !r.arenas.abyss_throne) { r.arenas.abyss_throne = true; R.unlocks = R.unlocks || []; R.unlocks.push('Arène : Trône des Abysses'); }
+    const arBefore = Object.assign({}, r.arenas);
     if (R.win && cfg.level === 3 && cfg.act === 'a9' && !WB.specialOwned('roi_abysses') && !r.roiAnnounced) { r.roiAnnounced = true; R.unlocks = R.unlocks || []; R.unlocks.push('Boss : Roi des Abysses (choix gratuit ou achat, Collection)'); }
     if (R.win) { if (cfg.act === 'a1' || cfg.act === 'a2') r.done['1.' + cfg.act] = 1; if (cfg.act === 'a3' && (R.bossDead || (R.stats && R.stats.boss))) { r.done['1.a3'] = 1; r.arenas.storm_hall = true; } }
+    if (R.win) { if (cfg.level === 3 && cfg.act === 'a9') r.done['3.a9'] = 1; WB.roadSave(); R.unlocks = R.unlocks || []; (WB.PREM_ORDER || []).forEach(function (id) { if (r.arenas[id] && !arBefore[id]) R.unlocks.push('Arène premium : ' + WB.PREMIUM[id].name); }); }
     s.lvKills = (s.lvKills || 0) + R.xp; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); }
     if (s.level >= WB.MAXLV) s.lvKills = 0;
@@ -225,7 +226,7 @@ window.WB = window.WB || {};
     tabs.forEach(function (q, i) { B(tx + i * (tw + gap), 66, tw, 42, { label: q[1], style: roadCollTab === q[0] ? 'green' : 'dark', size: 13, fn: function () { roadCollTab = q[0]; collPage = 0; WB.snd.play('click'); } }); });
     const unlockedSpecials = WB.SPECIALS.filter(x => WB.specialOwned(x.id));
     const companions = WB.COMPS ? Object.keys(WB.COMPS).map(k => WB.COMPS[k]).filter(x => d.recruited && d.recruited[x.id]) : [];
-    const arenaDefs = [{ key: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre' }, { key: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces' }, { key: 'abyss_throne', name: 'Trône des Abysses', desc: 'Arène du Royaume des Abysses' }];
+    const arenaDefs = (WB.PREM_ORDER || []).map(function (id) { const P = WB.PREMIUM[id]; return { key: id, name: P.name, desc: P.desc, level: P.level }; });
     const arenas = arenaDefs.filter(x => d.arenas && d.arenas[x.key]);
     const levelDone = WB.ROAD_LEVELS.filter(L => WB.roadLevelDone(L.n));
     const cards = [];
@@ -233,6 +234,12 @@ window.WB = window.WB || {};
       unlockedSpecials.forEach(x => cards.push({ title: x.name, subtitle: WB.TIER_NAME[x.tier] || 'Particulier', detail: x.hint || 'Personnage obtenu dans le Road Game', status: 'DÉBLOQUÉ' }));
       const BOSSC = { seigneur: ['Le Seigneur de la Foudre', 'Boss suprême du niveau 1'], zero: ['Le Dieu du Zéro Éternel', 'Boss suprême du niveau 2'], roi_abysses: ['Le Roi des Abysses', 'Boss suprême du niveau 3'] };
       WB.roadBossCands(d).forEach(id => cards.push({ title: BOSSC[id][0], subtitle: BOSSC[id][1], detail: d.freeUsed || d.freeBossChoice ? 'Boss gratuit déjà attribué. Déblocage payant.' : 'Au choix gratuit (un seul pour toute la vie du compte) ou payant.', status: d.freeUsed || d.freeBossChoice ? 'À ACHETER' : 'CHOIX GRATUIT OU ACHAT', buy: id, pending: !(d.freeUsed || d.freeBossChoice) }));
+    } else if (roadCollTab === 'accompagnateurs') {
+      companions.forEach(x => cards.push({ title: x.name, subtitle: 'Accompagnateur du Road Game', detail: x.role || 'Allié recruté dans le royaume', status: 'RECRUTÉ' }));
+    } else if (roadCollTab === 'arenes') {
+      arenaDefs.forEach(function (x) { const on = !!(d.arenas && d.arenas[x.key]); cards.push({ title: x.name, subtitle: 'Arène premium, niveau ' + x.level, detail: on ? x.desc + '. Disponible dans les combats personnalisés.' : 'Termine le niveau ' + x.level + ' pour la débloquer.', status: on ? 'DÉBLOQUÉE' : 'VERROUILLÉE', pending: !on }); });
+    } else {
+      levelDone.forEach(x => cards.push({ title: 'Niveau ' + x.n + ' : ' + x.name, subtitle: 'Royaume terminé', detail: 'Progression finale enregistrée. Les récompenses du royaume sont conservées.', status: 'TERMINÉ' }));
       if (d.freeUsed) cards.push({ title: 'Choix du boss gratuit', subtitle: 'Droit à vie utilisé', detail: 'Boss choisi : ' + ((WB.SPECIALS.find(x => x.id === d.freeBossChoice) || {}).name || d.freeBossChoice || 'choix enregistré'), status: 'DÉFINITIF' });
       else cards.push({ title: 'Choix du boss gratuit', subtitle: 'Droit à vie', detail: d.pending ? 'Un choix est disponible. Tu peux le faire maintenant ou le conserver pour un boss ultérieur.' : 'Le droit sera proposé après la victoire sur un boss suprême.', status: d.pending ? 'DISPONIBLE' : 'EN ATTENTE' });
     }

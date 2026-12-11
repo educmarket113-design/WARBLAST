@@ -473,16 +473,18 @@
   // ----- choix du mode et de la carte -----
   const prevCache = {};
   let arenaScroll = 0;
-  function availableArenas() {
-    const list = WB.ARENAS.slice();
-    const road = U.save && U.save.road;
-    if (road && road.arenas && road.arenas.storm_hall && !list.some(a => a.id === 'storm_hall')) list.push({ id: 'storm_hall', name: 'Salle du Cœur électrique', desc: 'Arène du Seigneur de la Foudre', col: '#6686d8' });
-    if (road && road.arenas && road.arenas.frozen_sanctum && !list.some(a => a.id === 'frozen_sanctum')) list.push({ id: 'frozen_sanctum', name: 'Sanctuaire du Zéro', desc: 'Arène du Royaume des Glaces', col: '#8fd2ff' });
-    if (road && road.arenas && road.arenas.abyss_throne && !list.some(a => a.id === 'abyss_throne')) list.push({ id: 'abyss_throne', name: 'Trône des Abysses', desc: 'Arène du Royaume des Abysses', col: '#58e0d0' });
-    return list;
+  // arènes classiques puis premium : celles débloquées passent en premier, les verrouillées restent visibles avec leur condition
+  function availableArenas(onlyPlayable) {
+    if (WB.roadSave) { try { WB.roadSave(); } catch (e) { } }
+    const open = [], shut = [];
+    (WB.PREM_ORDER || []).forEach(function (id) { const P = WB.PREMIUM[id], a = { id: id, name: P.name, desc: P.desc, col: P.col, premium: true, level: P.level, locked: !WB.premUnlocked(id) }; (a.locked ? shut : open).push(a); });
+    const list = open.concat(WB.ARENAS.slice());
+    return onlyPlayable ? list : list.concat(shut);
   }
+  function okArena(id) { const P = WB.PREMIUM && WB.PREMIUM[id]; return P && !WB.premUnlocked(id) ? 'nature' : id; }
   function arenaPreview(id) {
     if (prevCache[id]) return prevCache[id];
+    if (WB.PREMIUM && WB.PREMIUM[id]) { const pc = WB.premPreview(id); prevCache[id] = pc; return pc; }
     const c = document.createElement('canvas'); c.width = 200; c.height = 110; const g = c.getContext('2d');
     try {
       const S = WB.buildSprites(id), TS = 64; g.scale(0.5, 0.5);
@@ -599,7 +601,7 @@
     $('wb-fn-start').onclick = function () {
       const ids = WB.net.connected();
       if (!ids.length) return status('Aucun ami connecté.');
-      const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas()[Math.floor(Math.random() * availableArenas().length)].id : sel.arena, modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;
+      const isBr = sel.mode === 'br', arenaId = isBr ? availableArenas(true)[Math.floor(Math.random() * availableArenas(true).length)].id : okArena(sel.arena), modeId = isBr ? 'br_' + (sel.brType || 'solo') : sel.mode;
       const launchId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       const cfg = { arena: arenaId, mode: modeId, duration: U.save.duration || 240, seed: (Math.random() * 1e9) | 0, launchId: launchId };
       try {
@@ -665,10 +667,12 @@
     arenaItems.forEach(function (a, i) {
       const x = X0 + 20 + (i - arenaScroll) * 280, on = sel.arena === a.id;
       if (x > X0 + 842 || x + 262 < X0 + 18) return;
-      button(x, 212, 262, 170, { style: on ? 'green' : 'dark', sel: on, fn: function () { sel.arena = a.id; WB.snd.play('click'); }, draw: function (cx, cy) {
+      button(x, 212, 262, 170, { style: on ? 'green' : 'dark', sel: on, fn: function () { if (a.locked) { U.showToast && U.showToast('Termine le niveau ' + a.level + ' pour débloquer', '#ffd24a'); WB.snd.play('click'); return; } sel.arena = a.id; WB.snd.play('click'); }, draw: function (cx, cy) {
         ctx.drawImage(arenaPreview(a.id), cx - 100, cy - 78, 200, 110);
-        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 2; ctx.strokeRect(cx - 100, cy - 78, 200, 110);
-        text(a.name, cx, cy + 46, 22, '#fff', 'center', 5); text(a.desc, cx, cy + 68, 12, '#cfe0ff', 'center', 3);
+        ctx.strokeStyle = a.premium ? '#ffd24a' : 'rgba(0,0,0,.5)'; ctx.lineWidth = 2; ctx.strokeRect(cx - 100, cy - 78, 200, 110);
+        text(a.name, cx, cy + 46, U.fit(a.name, 20, 244, 12), '#fff', 'center', 5); U.para(a.desc, cx, cy + 62, 244, 11, '#cfe0ff', 'center', 3, 2, 13);
+        if (a.premium) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(cx - 100, cy - 78, 70, 16); text('PREMIUM', cx - 65, cy - 66, 10, '#3a2600', 'center', 0); }
+        if (a.locked) { ctx.fillStyle = 'rgba(5,8,20,.72)'; ctx.fillRect(cx - 100, cy - 78, 200, 110); text('Verrouillée', cx, cy - 30, 18, '#ffd24a', 'center', 4); text('Termine le niveau ' + a.level, cx, cy - 8, 13, '#fff', 'center', 3); }
       } });
     });
     ctx.restore();
@@ -693,7 +697,7 @@
   U.startGame = function (netOpts) {
     const s = U.save, sp = specOf();
     WB.snd.unlock(); WB.input.reset();
-    const br = sel.mode === 'br', arenaList = availableArenas(), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : sel.arena, modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
+    const br = sel.mode === 'br', arenaList = availableArenas(true), arenaId = br ? arenaList[Math.floor(Math.random() * arenaList.length)].id : okArena(sel.arena), modeId = br ? 'br_' + (sel.brType || 'solo') : sel.mode;
     WB.startMatch({ arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId, seed: netOpts && netOpts.seed, name: s.name, spec: sp, playerLevel: charLv(sp.char), ranked: U.playType === 'world', friends: U.playType === 'friends', netRole: netOpts && netOpts.role, netPeerId: netOpts && netOpts.peerId, netPlayerId: netOpts && netOpts.playerId, netLaunchId: netOpts && netOpts.launchId, duration: netOpts && netOpts.duration || (br ? 240 : (s.duration || 240)) });
     U.matchCfg = { arena: netOpts && netOpts.arena || arenaId, mode: netOpts && netOpts.mode || modeId }; U.rewardDone = false; U.doubled = false; U.paused = false; U.chainMode = false; U.chainSel = [];
     U.buildMini(); U.go('game'); WB.sdk.hideBanner();

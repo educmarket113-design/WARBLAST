@@ -967,6 +967,7 @@
       const c = W.code(tx, ty), X = tx * TS, Y = ty * TS;
       const gone = G.br && WB.brOut(G, X + TS / 2, Y + TS / 2);
       if (gone && c !== 1 && c !== 4) { WB.brVoidTile(ctx, G, tx, ty, time); if (c === 3) list.push({ y: Y + TS + 6, tree: (tx * 7 + ty * 3) % S.trees.length, x: X, yy: Y }); else if (c === 5) ctx.drawImage(S.rock, X, Y); else if (c === 6) ctx.drawImage(S.wall2, X, Y); continue; }
+      if (c === 7) { if (S.voidDraw) S.voidDraw(ctx, X, Y, time, tx, ty, W); else { ctx.fillStyle = '#05070d'; ctx.fillRect(X, Y, TS, TS); } if (S.cliff && ty > 0 && W.code(tx, ty - 1) !== 7) ctx.drawImage(S.cliff, X, Y); continue; }
       if (c === 2 && S.abyss) { WB.roadAbyssTile(ctx, X, Y, time, tx, ty, W); continue; }
       if (c === 2 && S.storm) { WB.roadChasm(ctx, X, Y, time, tx, ty); continue; }
       if (c === 2) { ctx.drawImage(S.water, X, Y); const ph = time * 1.4 + tx * 1.3 + ty * 0.7; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X + 32 + Math.sin(ph) * 8, Y + 32, 10 + Math.sin(ph * 1.3) * 3, 3.4, 5.9); ctx.stroke(); continue; }
@@ -974,6 +975,7 @@
       if (c === 4) { ctx.drawImage(S.hwall, X, Y); continue; }
       if (W.room[ty * WB.GW + tx]) ctx.drawImage(S.hfloor[(tx + ty) & 1], X, Y);
       else { const fm = W.fvar && W.fvar[ty * WB.GW + tx]; ctx.drawImage(fm ? S.floors[fm - 1] : S.floors[floorVar(S.arena, tx, ty)], X, Y); }
+      if (S.rim && ty > 0 && W.code(tx, ty - 1) === 7) { ctx.fillStyle = S.rim; ctx.fillRect(X, Y, TS, 3); }
       if (W.grass[ty * WB.GW + tx]) list.push({ y: Y + TS - 8, grass: (tx * 5 + ty * 3) % 3, x: X, yy: Y });
       if (c === 6) ctx.drawImage(S.wall2, X, Y);
       else if (c === 5) ctx.drawImage(S.rock, X, Y);

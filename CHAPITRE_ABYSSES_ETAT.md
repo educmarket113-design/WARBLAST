@@ -187,3 +187,10 @@ Titres validés par l'utilisateur : niveau 1 « La Zone Électrique », niveau 2
 
 Carte : la mer des abysses est sous le royaume de glace et sur ses côtés est et sud ; la route du niveau 3 en fait le tour. Régénérer avec `python3 tools/worldmap_gen.py`.
 Non testé : écoute réelle des musiques (seulement signal non nul, sans saturation), téléphone, rendu avec une vraie police Impact.
+
+## Arènes premium (décembre 2026)
+
+`premarena.js` : six arènes vastes (90 x 56) débloquées à la fin d'un niveau (deux par niveau). Niveau 1 : Archipel Orageux (îles flottantes, passerelles), Citadelle du Cœur électrique (`storm_hall`, forteresse à anneaux). Niveau 2 : Couronne de Givre (`frozen_sanctum`, île de glace en couronne), Labyrinthe des Reflets (`ice_maze`). Niveau 3 : Trône des Abysses (`abyss_throne`, temple englouti), Récif des Abysses (`abyss_reef`, coraux en serpentin).
+Nouveau code de case 7 (vide) : bloque les pas, laisse passer les tirs (`MOVEBLOCK` dans world.js). Rendu : ciel animé ou eau profonde, falaises sous les îles (`S.cliff`, `S.rim`) dans game.js. Aperçu = vraie carte (`WB.premPreview`). Déblocage dans `roadSave` (1.a3, 2.z6, 3.a9) et message « Arène premium : … » sur l'écran de résultat. Liste des arènes : premium débloquées d'abord, verrouillées visibles avec leur condition.
+Correctif : le commit 5a952bd avait supprimé par erreur les onglets Accompagnateurs, Arènes et Progression de la Collection ; restaurés.
+Non fait : les cartes de territoire du niveau 3 (campagne) n'ont pas été refaites. Non testé : parties complètes dans chaque arène, téléphone, équilibrage des bots sur les grandes cartes.
