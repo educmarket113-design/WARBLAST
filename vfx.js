@@ -216,6 +216,7 @@
   // ---------- auras sur les combattants ----------
   WB.vfxOver = function (c, G, t) {
     const v = G.view; if (!v) return;
+    if (WB.vfxExclLayer) WB.vfxExclLayer(c, G, t, v);
     for (const f of G.F) {
       if (!f.alive || !f.st || f.x < v.x0 - 120 || f.x > v.x0 + v.w + 120 || f.y < v.y0 - 120 || f.y > v.y0 + v.h + 120) continue;
       if (f.st.shield > 0) {
@@ -322,6 +323,21 @@
       for (let i = 0; i < 6; i++) { const ph = (t * 0.55 + i / 6) % 1, x = f.x + Math.sin(i * 2.3 + t) * R * 0.8, y = f.y + f.r * 0.4 - ph * (R + 30); c.strokeStyle = rgba('#d8ffff', 0.9 * (1 - ph)); c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, 3 + 3 * hs(i), 0, PI2); c.stroke(); }
     }
     c.restore();
+  };
+
+
+  // couche d'énergie vivante sur les zones et projectiles des capacités exclusives (dessin d'origine conservé dessous)
+  const VTMAP = { whip: 'fouet', tp: 'charge', boom: 'orbes', cloud: 'cataclysme', slam: 'jugement', sky: 'jugement', print: 'prison' };
+  WB.vfxExclLayer = function (c, G, t, v) {
+    const items = []; if (G.exfx) for (const e of G.exfx) items.push([e, e.ab, e.x, e.y, e.R || e.r]);
+    if (G.vt) for (const e of G.vt) { const id = VTMAP[e.k]; if (id) items.push([e, id, e.x != null ? e.x : e.x1 != null ? e.x1 : e.f && e.f.x, e.y != null ? e.y : e.y1 != null ? e.y1 : e.f && e.f.y, e.R]); }
+    let n = 0;
+    for (const [e, id, x, y, R0] of items) {
+      if (n >= 9) break; const P = XP[id]; if (!P || x == null || y == null || e.k === 'mark' || e.k === 'dischWarn' || e.k === 'bolt' || e.k === 'strikeLine' || e.t >= e.life) continue;
+      if (x < v.x0 - 300 || x > v.x0 + v.w + 300 || y < v.y0 - 300 || y > v.y0 + v.h + 300) continue; n++;
+      const R = Math.min(R0 || 70, 300), fade = Math.min(1, e.t / 0.25, (e.life - e.t) / 0.4), o = { x: x, y: y, r: Math.min(R * 0.55, 130) };
+      add(c); glow(c, x, y, Math.min(R, 220) * 0.7, P[0], 0.16 * fade); MOT[P[3]](c, o, (e.t * 0.7) % 1, 0.5 * fade, t, P, 1); c.restore();
+    }
   };
 
   // fioriture au lancement d'une capacité exclusive

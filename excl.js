@@ -350,7 +350,8 @@ window.WB = window.WB || {};
     }
     c.restore();
   }
-  WB.exH = { add: add, hit: hit, foes: foes, nearestFoe: nearestFoe, marker: marker, snd: snd, clamp: clamp, zig: zig, glowLine: glowLine, dist: dist, inArc: inArc, segDist: segDist };
+  function lead(tg, t) { return { x: tg.x + (tg.vx || 0) * t, y: tg.y + (tg.vy || 0) * t }; }   // position anticipée d'une cible (utilisée par l'épée du Commandant)
+  WB.exH = { lead: lead, add: add, hit: hit, foes: foes, nearestFoe: nearestFoe, marker: marker, snd: snd, clamp: clamp, zig: zig, glowLine: glowLine, dist: dist, inArc: inArc, segDist: segDist };
   WB.exLayout = function (f, W, H) {
     const n = f.excl.abs.length, sw = n <= 3 ? 74 : 62, gap = 12, M = 14, tot = n * sw + (n - 1) * gap, x0 = W - M - tot, y = H - M - sw - 16, out = [];
     for (let i = 0; i < n; i++) out.push({ x: x0 + i * (sw + gap), y: y, w: sw, h: sw, i: i });
