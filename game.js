@@ -1010,7 +1010,7 @@
     // balises de téléportation (visibles par l'équipe seulement)
     for (const f of G.F) if (f.beacon && f.alive && (f.team === G.player.team)) { const b = f.beacon, a = 0.6 + Math.sin(time * 5) * 0.3; ctx.fillStyle = 'rgba(220,160,255,' + a + ')'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, PI2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 12 + Math.sin(time * 4) * 2, 0, PI2); ctx.stroke(); }
     // trous noirs
-    for (const h of G.holes) { const u = Math.min(1, (1.7 - h.life) / 0.4), r = h.r * u; ctx.save(); ctx.translate(h.x, h.y); const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(24,6,50,.9)'); g.addColorStop(1, 'rgba(140,80,240,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, PI2); ctx.fill(); ctx.strokeStyle = 'rgba(210,170,255,.7)'; ctx.lineWidth = 2.5; ctx.rotate(time * 5); for (let k = 0; k < 3; k++) { ctx.rotate(PI2 / 3); ctx.beginPath(); for (let a = 0; a < 4.2; a += 0.15) { const rr = 6 + a * r * 0.2; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); } ctx.restore(); }
+    for (const h of G.holes) { if (WB.vfxHole && WB.vfxHole(ctx, h, time)) continue; const u = Math.min(1, (1.7 - h.life) / 0.4), r = h.r * u; ctx.save(); ctx.translate(h.x, h.y); const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(24,6,50,.9)'); g.addColorStop(1, 'rgba(140,80,240,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, PI2); ctx.fill(); ctx.strokeStyle = 'rgba(210,170,255,.7)'; ctx.lineWidth = 2.5; ctx.rotate(time * 5); for (let k = 0; k < 3; k++) { ctx.rotate(PI2 / 3); ctx.beginPath(); for (let a = 0; a < 4.2; a += 0.15) { const rr = 6 + a * r * 0.2; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); } ctx.restore(); }
     WB.drawTrails(ctx, G, time);
     list.sort((a, b) => a.y - b.y);
     for (const o of list) {
@@ -1028,6 +1028,7 @@
     for (const p of G.projs) drawProj(ctx, p, time);
     // effets
     for (const e of G.fxs) drawFx(ctx, e, G, time);
+    if (WB.vfxOver) WB.vfxOver(ctx, G, time);
     if (WB.drawHands) WB.drawHands(ctx, G, time);
     // toits : ils s'effacent quand on est dans la maison
     for (const h of W.houses) {
@@ -1163,6 +1164,7 @@
   }
   function drawProj(ctx, p, time) {
     if (p.draw) { p.draw(ctx, p, time); return; }
+    if (WB.vfxProj && WB.vfxProj(ctx, p, time)) return;
     if (p.kind === 'bomb') {
       const u = Math.min(1, p.u), h = Math.sin(u * Math.PI) * 46; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 9, 4, 0, 0, PI2); ctx.fill();
       ctx.strokeStyle = 'rgba(255,170,60,.35)'; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.arc(p.tx, p.ty, 74, 0, PI2); ctx.stroke(); ctx.setLineDash([]);
@@ -1176,6 +1178,7 @@
   }
   function drawFx(ctx, e, G, time) {
     const u = Math.min(1, e.t / e.life), a = Math.max(0, 1 - u);
+    if (WB.vfxFx && WB.vfxFx(ctx, e, G, time, u, a)) return;
     switch (e.type) {
       case 'beam': { // rayon d'énergie : cœur clair, bordure colorée, scintillement
         const w = (e.w || 18) * (0.7 + 0.3 * Math.sin(u * 40)) * Math.min(1, (1 - u) * 2.5 + 0.3); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.lineCap = 'round';

@@ -204,3 +204,10 @@ Les cinq cartes de monstres sont redéfinies dans roadabyssgeo.js (chargé aprè
 - Serpent : grand sentier en S entre des pics de roche, arène ovale autour d'un lac en croissant.
 Décor : sols plage, lit marin, prairie d'algues, grotte et ruines (coquillages, escargots, étoiles de mer, touffes d'algues, cristaux), éponges tubulaires, palourdes, forêts d'algues et flèches de cristal en grands décors, trous (cases de vide dans les îlots), petits poissons et bulles animés dans le vide marin.
 Les acts ne lisent que W.pts.start, lair et guards : ils sont inchangés. Valeurs de géométrie provisoires, à ajuster après essai réel.
+
+## Refonte visuelle des capacités (vfx.js)
+Nouveau fichier vfx.js (chargé avant main.js), branché par quatre crochets dans game.js : WB.vfxFx (effets), WB.vfxProj (projectiles), WB.vfxHole (trou noir), WB.vfxOver (auras sur les combattants).
+- Refaits en détail : boule de feu (traînée de flammes), rayon de feu, tourbillon de feu, onde de glace (pointes, flocons, hexagones), éclair (branches, impact, onde), télégraphe électrique, arcs de chaîne, trou noir (spirale, débris aspirés), aura de bouclier (dôme hexagonal), glace sur les cibles gelées.
+- Effets génériques remplacés pour tout le jeu, en couleurs saturées et lumière additive : anneaux, éclats, explosions, vagues en cône, coups d'arc.
+- Chaque capacité (19) a une animation d'activation propre (feu : flammes qui montent, glace : flocon, tp : vortex, dash : lignes de vitesse, faux : croissants, araignée : toile, clown : confettis, nécro : âmes, tourelle : engrenage et viseur, saut : chevrons, gloutonnerie : spirale, invocation : pentagramme, annulation : fissures, clone : double fantôme, mur : pointes, etc.).
+Non refait : animations propres des évolutions de niveau 5 (evolve.js, volt.js, icefx.js, necro.js, clone.js, turret.js, invoc*.js) qui gardent leur dessin d'origine ; boutons de capacité du HUD. Palettes dans WB.VFX_PAL.
