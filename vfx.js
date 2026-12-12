@@ -227,6 +227,25 @@
         const sa = t * 1.9; c.strokeStyle = rgba('#ffffff', 0.9 * blink); c.lineWidth = 3; c.beginPath(); c.arc(f.x, f.y, R * pul, sa, sa + 1.1); c.stroke();   // reflet qui tourne
         c.restore();
       }
+      // aura d'évolution : plus le niveau de la capacité lancée est haut, plus l'aura est riche (anneaux, runes, colonnes de lumière)
+      if (f._vfxAb && f._vfxL >= 3) {
+        const age = (performance.now() - f._vfxT) / 1000, dur = f._vfxL >= 5 ? 2.2 : f._vfxL >= 4 ? 1.5 : 1.0;
+        if (age < dur) {
+          const P = PAL[f._vfxAb] || PAL.shield, L = f._vfxL, fa = age < 0.2 ? age / 0.2 : (dur - age) / (dur - 0.2), R = f.r + 26 + 8 * L; add(c);
+          glow(c, f.x, f.y, R * 1.5, P[0], 0.35 * fa);
+          c.lineWidth = 3; c.strokeStyle = rgba(P[1], 0.9 * fa); c.beginPath(); c.ellipse(f.x, f.y + 12, R, R * 0.5, 0, 0, PI2); c.stroke();
+          c.strokeStyle = rgba(P[2], 0.85 * fa); poly(c, f.x, f.y + 12, R * 0.85, L >= 5 ? 8 : 6, t * (L >= 5 ? 2.4 : 1.6)); c.stroke();
+          for (let i = 0; i < L + 1; i++) { const a = t * 3 + i / (L + 1) * PI2; glow(c, f.x + Math.cos(a) * R, f.y + 12 + Math.sin(a) * R * 0.5, 7, i & 1 ? P[1] : P[0], fa); }
+          if (L >= 4) for (let i = 0; i < 4; i++) { const a = i / 4 * PI2 + t, x = f.x + Math.cos(a) * R * 0.8, y = f.y + 12 + Math.sin(a) * R * 0.4, g2 = c.createLinearGradient(x, y, x, y - 70); g2.addColorStop(0, rgba(P[1], 0.8 * fa)); g2.addColorStop(1, rgba(P[0], 0)); c.fillStyle = g2; c.fillRect(x - 4, y - 70, 8, 70); }
+          if (L >= 5) { glow(c, f.x, f.y - 20, R * 2.1, P[2], 0.3 * fa); for (let i = 0; i < 12; i++) { const ph = (t * 1.1 + i / 12) % 1, a = i * 0.9 + ph * 6; glow(c, f.x + Math.cos(a) * R * (1 - ph * 0.6), f.y - ph * 110 + 12, 5, i & 1 ? '#ffffff' : P[1], (1 - ph) * fa); } c.strokeStyle = rgba('#ffffff', 0.8 * fa); c.lineWidth = 2; star(c, f.x, f.y + 12, R * 1.05, 12, -t * 1.2, 0.82); c.stroke(); }
+          c.restore();
+        }
+      }
+      // états : brûlure, silence, racines, invisibilité
+      if (f.dots && f.dots.some(d => d.ab === 'fire')) { add(c); for (let i = 0; i < 5; i++) { const ph = (t * 1.8 + i / 5) % 1, x = f.x + (hs(i + 2) - 0.5) * f.r * 1.5, y = f.y + f.r * 0.5 - ph * (f.r + 28); glow(c, x, y, 10 * (1 - ph) + 3, ph < 0.4 ? '#ffe14a' : '#ff4a00', 0.85 * (1 - ph * 0.6)); } c.restore(); }
+      if (f.st.silence > 0) { c.save(); c.strokeStyle = 'rgba(255,230,0,.95)'; c.lineWidth = 3; c.setLineDash([5, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(f.x, f.y - f.r - 22, 11, 0, PI2); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(f.x - 8, f.y - f.r - 14); c.lineTo(f.x + 8, f.y - f.r - 30); c.stroke(); c.restore(); }
+      if (f.st.root > 0) { c.save(); c.strokeStyle = '#7dff2a'; c.lineWidth = 3.4; c.lineCap = 'round'; for (let i = 0; i < 5; i++) { const a = i / 5 * PI2 + 0.4; c.beginPath(); c.moveTo(f.x + Math.cos(a) * (f.r + 14), f.y + f.r * 0.6 + Math.sin(a) * 6); c.quadraticCurveTo(f.x + Math.cos(a) * (f.r + 4), f.y + f.r * 0.3, f.x + Math.cos(a + 0.5) * f.r * 0.7, f.y + f.r * 0.7); c.stroke(); } c.restore(); }
+      if (f.st.invis > 0) { add(c); c.strokeStyle = rgba('#a56bff', 0.6); c.lineWidth = 2; c.setLineDash([4, 7]); c.lineDashOffset = -t * 25; c.beginPath(); c.arc(f.x, f.y, f.r + 12 + 2 * Math.sin(t * 5), 0, PI2); c.stroke(); c.setLineDash([]); for (let i = 0; i < 4; i++) { const ph = (t * 0.8 + i / 4) % 1; glow(c, f.x + Math.sin(i * 3 + t) * f.r, f.y - ph * 40, 4, '#00e5ff', 0.8 * (1 - ph)); } c.restore(); }
       if (f.st.frozen > 0) {
         const R = f.r + 10; add(c); glow(c, f.x, f.y, R * 1.8, '#17e0ff', 0.4); c.restore(); c.save();
         c.fillStyle = 'rgba(160,245,255,.35)'; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 2.6; poly(c, f.x, f.y, R * 1.12, 6, 0.5); c.fill(); c.stroke();
@@ -236,13 +255,21 @@
     }
   };
 
+  // lueur sur le bouton de capacité prête (hud.js)
+  WB.vfxBtn = function (c, id, cx, cy, r) {
+    const P = PAL[id]; if (!P) return; const t = performance.now() / 1000, p = 0.5 + 0.5 * Math.sin(t * 3.2 + cx * 0.01); c.save(); c.globalCompositeOperation = 'lighter';
+    glow(c, cx, cy, r * (1.55 + 0.12 * p), P[0], 0.38 + 0.2 * p); c.strokeStyle = rgba(P[1], 0.55 + 0.35 * p); c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, r + 4 + 3 * p, 0, PI2); c.stroke();
+    for (let i = 0; i < 3; i++) { const a = t * 2 + i * PI2 / 3; glow(c, cx + Math.cos(a) * (r + 5), cy + Math.sin(a) * (r + 5), 5, i ? P[2] : P[1], 0.9); }
+    c.restore();
+  };
+
   // ---------- fioriture à l'activation de chaque capacité ----------
   function wrapAll() {
     const A = WB.ABIL; if (!A) return;
     for (const id in A) {
       if (!PAL[id] || !A[id] || typeof A[id].cast !== 'function' || A[id]._vfx) continue;
       const orig = A[id].cast; A[id]._vfx = 1;
-      A[id].cast = function (f) { const r = orig.apply(this, arguments); try { if (r !== false && WB.G && f) WB.G.fx('v_cast', f.x, f.y, { ab: id, r: (f.r || 20) + 22, life: 0.6, seed: Math.floor(f.x + f.y) % 97 }); } catch (e) { } return r; };
+      A[id].cast = function (f, ab) { const r = orig.apply(this, arguments); try { if (r !== false && f && ab) { f._vfxAb = id; f._vfxL = ab.lvl || 1; f._vfxT = performance.now(); } } catch (e) { } try { if (r !== false && WB.G && f) WB.G.fx('v_cast', f.x, f.y, { ab: id, r: (f.r || 20) + 22, life: 0.6, seed: Math.floor(f.x + f.y) % 97 }); } catch (e) { } return r; };
     }
   }
   wrapAll(); WB.vfxWrapAll = wrapAll;

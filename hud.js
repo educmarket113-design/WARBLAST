@@ -136,6 +136,7 @@
   U.unassignAtk = function (i) { const f = WB.G.player; if (f.fusion) { U.showToast('Défusionne pour changer les capacités', '#ffd0a0'); return false; } normLoadout(f); const k = f.loadout.indexOf(i); if (k >= 0 && f.loadout.length > 1) { f.loadout[k] = null; return true; } return false; };
   function drawAbilityDisc(ctx, f, ab, cx, cy, r, o) {
     const def = A[ab.id], G = WB.G, n = ab.n == null ? 5 : ab.n, nx = WB.nextRecharge(ab), recharge = ab.cd > 0 || n <= 0, blocked = f.st.silence > 0 || f.st.frozen > 0 || f.swallowed, mx = def.cd(ab.lvl) * WB.cdMul(ab.id);
+    if (!recharge && !blocked && !o.drag && WB.vfxBtn) WB.vfxBtn(ctx, ab.id, cx, cy, r);
     ctx.save(); ctx.globalAlpha = o.drag ? 0.9 : 1;
     const g = ctx.createRadialGradient(cx, cy - r * 0.15, 3, cx, cy, r); g.addColorStop(0, '#1c2447'); g.addColorStop(1, '#0c1230'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, PI2); ctx.fill();
     if (o.prog) { const fr = WB.abilProgress(ab), RR = r - 3; if (fr > 0) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, RR, 0, PI2); ctx.clip(); const top = cy + RR - 2 * RR * fr; ctx.fillStyle = def.col; ctx.globalAlpha = 0.8; ctx.fillRect(cx - RR, top, 2 * RR, cy + RR - top + 1); ctx.restore(); } }
