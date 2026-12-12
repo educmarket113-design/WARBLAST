@@ -230,3 +230,9 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - `roadabyss.js` : `WB.ROAD_LEVELS[3]` = « La Poursuite de Braise », Royaume du Feu, `ready: false`, sans actes. `roadworld.js` : libellé et région du niveau 4 sur la carte (le tracé du royaume du feu existait déjà).
 - Sur la carte de la campagne : nœud verrouillé (cadenas) avec le titre en orange ; un appui affiche « Niveau 4 : pas encore disponible ». Aucun contenu jouable.
 - Vérifié : carte affichée (capture), 4 niveaux listés, niveau 4 non ouvrable, 0 erreur JS. Non testé : appui sur le nœud à l'écran.
+
+## Décision du 12/12 : la campagne passe de 20 à 11 niveaux
+- Un niveau par capacité qui a besoin d'un boss : Glace, Feu, Eau, Vent, Électricité, Trou noir, Araignée, Nécromancien, Tourelle, Invocation, Clonage explosif. Les autres capacités n'ont pas de niveau.
+- Déjà faits ou amorcés : Électricité (niveau 1, Royaume de la Foudre), Glace (niveau 2), Eau (niveau 3, Abysses), Feu (niveau 4, titre et carte seulement).
+- À venir : Vent, Trou noir, Araignée, Nécromancien, Tourelle, Invocation, Clonage explosif. L'ordre définitif et l'histoire qui relie certains boss seront donnés par l'utilisateur ; rien n'est inventé avant.
+- Le libellé « 20 niveaux » de la carte de la campagne n'est pas encore changé (en attente de son accord).
