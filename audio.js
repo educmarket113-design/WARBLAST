@@ -32,8 +32,11 @@
     act_ice:   { bpm: 132, roots: [196, 174.6, 155.6, 164.8], third: [3, 4, 3, 3], arp: [0, 7, 12, 15, 12, 7, 3, 7], lead: 'triangle', bass: 'sawtooth', beat: true, drive: true, fx: 'ice' },
     amb_abyss: { bpm: 54, roots: [98, 87.3, 77.8, 82.4], third: [3, 3, 3, 3], arp: [0, 0, 7, 0, 0, 3, 7, 0], lead: 'sine', bass: 'sine', beat: false, pad: 'sine', fx: 'abyss' },
     act_abyss: { bpm: 128, roots: [98, 98, 87.3, 82.4], third: [3, 3, 3, 3], arp: [0, 12, 7, 12, 0, 15, 7, 12], lead: 'square', bass: 'sawtooth', beat: true, drive: true, fx: 'abyss' },
-    amb_fire:  { bpm: 66, roots: [130.8, 123.5, 116.5, 123.5], third: [3, 3, 3, 3], arp: [0, 3, 7, 3, 12, 7, 3, 0], lead: 'triangle', bass: 'sine', beat: false, pad: 'sawtooth', fx: 'fire' },
-    act_fire:  { bpm: 168, roots: [130.8, 130.8, 116.5, 123.5], third: [3, 3, 3, 3], arp: [0, 7, 15, 12, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true, fx: 'fire' },
+    // Feu : ambiance = tambours lents, bourdon grave et grondements de volcan, mode phrygien (demi-ton au-dessus de la tonique) ; action = poursuite au galop, caisse claire, accords de cuivres
+    amb_fire:  { bpm: 60, roots: [130.8, 130.8, 123.5, 138.6], third: [3, 3, 3, 3], arp: [0, 1, 7, 1, 12, 8, 7, 1], lead: 'triangle', bass: 'sine', beat: false, pad: 'sawtooth', fx: 'fire' },
+    act_fire:  { bpm: 172, roots: [130.8, 130.8, 123.5, 138.6], third: [3, 3, 3, 3], arp: [0, 1, 7, 8, 12, 13, 8, 7], lead: 'sawtooth', bass: 'square', beat: true, drive: true, fx: 'fire2' },
+    // musique de la poursuite continue du niveau 4 (à brancher sur le niveau quand il sera jouable) : plus tendue, sirène montante toutes les 4 mesures
+    chase_fire: { bpm: 184, roots: [130.8, 138.6, 130.8, 155.6], third: [3, 3, 3, 3], arp: [0, 1, 0, 7, 0, 8, 7, 12], lead: 'sawtooth', bass: 'sawtooth', beat: true, drive: true, fx: 'fire3' },
     boss2:  { bpm: 176, roots: [146.8, 138.6, 130.8, 123.5], third: [3, 3, 3, 3], arp: [0, 12, 7, 15, 0, 19, 12, 24], lead: 'sawtooth', bass: 'square', beat: true, drive: true }
   };
   let mTheme = null, mNext = 0, mStep = 0, mTimer = null, mGain = null;
@@ -54,7 +57,31 @@
     storm2: function (th, st, bar, t, spb, root) { if (st === 0 || st === 4) mNoise(t, 0.35, 'lowpass', 220, 0.2); if (st === 6 && bar % 2) mNote(hz(root * 4, 0), t, spb * 0.8, 'square', 0.05); },
     ice: function (th, st, bar, t, spb, root) { if (st % 2 === 1 && Math.random() < 0.6) mNote(hz(root * 4, [0, 7, 12, 14, 19][Math.floor(Math.random() * 5)]), t, spb * 3.5, 'sine', 0.05); },
     abyss: function (th, st, bar, t, spb, root) { if (st === 0) mNote(hz(root * 8, 0), t, spb * 6, 'sine', 0.055); if (st === 5) mNote(hz(root * 8, 0), t, spb * 5, 'sine', 0.02); if (st === 0 && bar % 2) mNoise(t, 1.4, 'lowpass', 300, 0.08); },
-    fire: function (th, st, bar, t, spb, root) { if (st === 0 || st === 3 || st === 6) { mNoise(t, 0.25, 'lowpass', 180, 0.28); mNote(95, t, 0.22, 'sine', 0.18); } if (st === 2 || st === 5) mNoise(t, 0.08, 'bandpass', 1800, 0.05); }
+    // ambiance : coup de tambour grave sur le premier temps, deux coups faibles, grondement de volcan une mesure sur deux, cuivre lointain à la mesure 3
+    fire: function (th, st, bar, t, spb, root) {
+      if (st === 0) { mNoise(t, 0.35, 'lowpass', 150, 0.34); mNote(62, t, 0.5, 'sine', 0.26); }
+      if (st === 3 || st === 6) { mNoise(t, 0.2, 'lowpass', 190, 0.16); mNote(78, t, 0.3, 'sine', 0.12); }
+      if (st === 0 && bar % 2 === 1) mNoise(t, 2.2, 'lowpass', 120, 0.2);
+      if (st === 0 && bar === 2) { mNote(hz(root, 0), t, spb * 7, 'sawtooth', 0.03, 0.9); mNote(hz(root, 7), t, spb * 7, 'sawtooth', 0.025, 0.9); }
+      if (st % 2 === 1 && Math.random() < 0.35) mNoise(t, 0.05, 'highpass', 3500, 0.05);   // crépitement de braises
+    },
+    // poursuite : galop (temps 0, 3, 6), caisse claire sur 2 et 6, charleston en croches, accord de cuivres à chaque mesure
+    fire2: function (th, st, bar, t, spb, root) {
+      if (st === 0 || st === 3 || st === 6) { mNoise(t, 0.16, 'lowpass', 200, 0.3); mNote(70, t, 0.18, 'sine', 0.24); }
+      if (st === 2 || st === 6) mNoise(t, 0.14, 'bandpass', 1900, 0.13);
+      if (st % 2 === 1) mNoise(t, 0.04, 'highpass', 8000, 0.035);
+      if (st === 0) { mNote(hz(root, 0), t, spb * 3, 'sawtooth', 0.06); mNote(hz(root, 7), t, spb * 3, 'sawtooth', 0.05); mNote(hz(root * 2, 0), t, spb * 3, 'sawtooth', 0.04); }
+      if (st === 4 && bar % 2 === 1) mNoise(t, 0.6, 'bandpass', 900, 0.06);
+    },
+    // poursuite continue : même galop, plus serré, avec une sirène qui monte sur la dernière mesure et une cymbale à chaque début de cycle
+    fire3: function (th, st, bar, t, spb, root) {
+      if (st === 0 || st === 2 || st === 3 || st === 6) { mNoise(t, 0.12, 'lowpass', 220, 0.3); mNote(72, t, 0.14, 'sine', 0.24); }
+      if (st === 4) mNoise(t, 0.12, 'bandpass', 2100, 0.15);
+      mNoise(t, 0.03, 'highpass', 9000, 0.03);
+      if (st === 0 && bar === 0) mNoise(t, 1.4, 'highpass', 5000, 0.07);
+      if (bar === 3) mNote(hz(root * 4, st * 2), t, spb * 1.2, 'triangle', 0.055);
+      if (st === 0) { mNote(hz(root, 0), t, spb * 3.4, 'sawtooth', 0.06); mNote(hz(root, 8), t, spb * 3.4, 'sawtooth', 0.045); }
+    }
   };
   function mTick() {
     if (!S.ctx || !mTheme) return;
