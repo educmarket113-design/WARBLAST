@@ -225,3 +225,8 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - Demande réelle : introduire le niveau (titre, cinématique d'intro existante avec titre en graffiti) et sa musique, sans créer de scène nouvelle. Une scène animée complète (volcan, généraux dorés, cœur doré) avait été ajoutée par erreur (commit 17e8315) ; elle est retirée, `roadcine.js` revient à la version d'avant (scène `fire` d'origine). Pour la récupérer : `git show 17e8315:roadcine.js`.
 - Musique conservée (`audio.js`) : `amb_fire` (ambiance), `act_fire` (action), `chase_fire` (poursuite, pas encore branchée). Tempos et volumes provisoires. Jouées et mesurées dans Chromium, pas écoutées.
 - Le niveau 4 lui-même n'est pas construit. Décisions en attente : nombre de généraux dorés, poursuite continue ou par vagues.
+
+## Niveau 4 : titre et carte ajoutés au Road Game (12/12)
+- `roadabyss.js` : `WB.ROAD_LEVELS[3]` = « La Poursuite de Braise », Royaume du Feu, `ready: false`, sans actes. `roadworld.js` : libellé et région du niveau 4 sur la carte (le tracé du royaume du feu existait déjà).
+- Sur la carte de la campagne : nœud verrouillé (cadenas) avec le titre en orange ; un appui affiche « Niveau 4 : pas encore disponible ». Aucun contenu jouable.
+- Vérifié : carte affichée (capture), 4 niveaux listés, niveau 4 non ouvrable, 0 erreur JS. Non testé : appui sur le nœud à l'écran.

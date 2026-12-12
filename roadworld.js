@@ -14,7 +14,8 @@ window.WB = window.WB || {};
   const REGION = {   // décor de chaque royaume
     1: { name: 'Royaume de la Foudre', c0: '#3b2a7a', c1: '#7b5be0', deco: 'storm' },
     2: { name: 'Royaume des Glaces', c0: '#1d4f86', c1: '#8fd2ff', deco: 'ice' },
-    3: { name: 'Royaume des Abysses', c0: '#07506b', c1: '#42c4b8', deco: 'water' }
+    3: { name: 'Royaume des Abysses', c0: '#07506b', c1: '#42c4b8', deco: 'water' },
+    4: { name: 'Royaume du Feu', c0: '#6a1a0a', c1: '#ff7a2a', deco: 'fire' }
   };
   const FOG = { name: 'Terres inconnues', c0: '#20243c', c1: '#3a4066', deco: 'fog' };
   let nodes = null, scroll = 0, target = 0, drag = null, lastScreenT = -1;
@@ -51,7 +52,8 @@ window.WB = window.WB || {};
   const REG = {
     1: { name: 'La Zone Électrique', lx: 110, ly: 288, col: '#ffe566' },
     2: { name: 'La Corruption Glacée', lx: 255, ly: 38, col: '#bfe9ff' },
-    3: { name: 'Les Terres des Abysses', lx: 340, ly: 190, col: '#7fe6d8' }
+    3: { name: 'Les Terres des Abysses', lx: 340, ly: 190, col: '#7fe6d8' },
+    4: { name: 'La Poursuite de Braise', lx: 505, ly: 225, col: '#ffb347' }
   };
   let route = null, mapImg = null;
   function sample(pts) {   // points denses (1 px) le long d'une courbe de Catmull-Rom

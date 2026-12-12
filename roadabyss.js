@@ -26,6 +26,9 @@ window.WB = window.WB || {};
       { id: 'a9', name: 'Chapitre 5', sub: 'Le combat final', map: 'abysse_trone', needs: ['a8'] }
     ]
   };
+  // Niveau 4 : seulement le titre et sa carte pour l'instant (ready: false, pas d'actes) ; le contenu sera ajouté plus tard
+  WB.ROAD_LEVELS[3] = { n: 4, name: 'La Poursuite de Braise', realm: 'Royaume du Feu', boss: null, bossId: null, mini: null, ready: false, theme: 'Feu',
+    story: 'Le cœur doré est volé. Le seigneur du royaume du feu lance ses généraux dorés à tes trousses.' };
   WB.ROAD_MAP_THEME.abysse = 'abyss';
   WB.ROAD_MAP_DIMS.abysse = { w: GWm, h: GHm };
 
