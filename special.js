@@ -42,6 +42,8 @@ window.WB = window.WB || {};
         if (repaired && WB.ui && WB.ui.commit) WB.ui.commit();
         return true;
       }
+      // Répare les sauvegardes où l'acte est gagné mais l'indicateur individuel manque (le Commandant est vaincu dans la zone 6)
+      if (id === 'souverain' && chapter2Done) { if (!r.unlocked.souverain) { r.unlocked.souverain = 1; if (WB.ui && WB.ui.commit) WB.ui.commit(); } return true; }
       if (chapter2.includes(id)) return !!(chapter2Done && r.unlocked && r.unlocked[id]);
       // Le Dieu du Zéro n'est jouable que si le joueur accepte explicitement son pouvoir.
       if (id === 'zero') return !!(r && r.godChoice === 'accepted' && r.unlocked && r.unlocked.zero && ((r.freeBossChoice === 'zero' && r.freeUsed) || (r.purchasedBosses && r.purchasedBosses.zero) || r.zeroLegacy));

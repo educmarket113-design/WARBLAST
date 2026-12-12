@@ -249,5 +249,13 @@ window.WB = window.WB || {};
   // ---------- déblocage ----------
   WB.premPal = id => THEMES[PREM[id].theme].pal;
   WB.PREM_REQ = { 1: 'Termine le niveau 1', 2: 'Termine le niveau 2', 3: 'Termine le niveau 3' };
-  WB.premUnlocked = function (id) { const r = WB.roadSave ? WB.roadSave() : null; return !!(r && r.arenas && r.arenas[id]); };
+  // une arène premium est débloquée dès que son niveau de la Route est terminé (déblocage automatique), ou si elle a été accordée explicitement
+  WB.premUnlocked = function (id) {
+    const r = WB.roadSave ? WB.roadSave() : null; if (!r) return false;
+    if (r.arenas && r.arenas[id]) return true;
+    const P = PREM[id]; if (!P || !P.level || !WB.roadLevelDone) return false;
+    let ok = false; try { ok = !!WB.roadLevelDone(P.level); } catch (e) { }
+    if (ok) { r.arenas = r.arenas || {}; r.arenas[id] = true; }
+    return ok;
+  };
 })(window.WB);
