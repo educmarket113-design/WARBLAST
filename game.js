@@ -764,7 +764,8 @@
       let sp = f.speed; if (st.slowT > 0) sp *= 1 - (st.slowAmt || 0.4) * (st.slowT / (st.slowMax || 1));
       if (f.cn && WB.cnSlow) sp *= 1 - WB.cnSlow(f);
       const inWater = W.isWaterAt(f.x, f.y) && !st.jump; if (inWater && !W.abyss) sp *= 0.4;
-      const mvx = canMove ? f.want.x * sp : 0, mvy = canMove ? f.want.y * sp : 0;
+      let mvx = canMove ? f.want.x * sp : 0, mvy = canMove ? f.want.y * sp : 0;
+      if (f.scnV) { mvx = f.scnV.x; mvy = f.scnV.y; }   // scène du Road Game : vitesse imposée par le metteur en scène (roadscene.js)
       const a = Math.min(1, dt * 14); f.vx += (mvx - f.vx) * a; f.vy += (mvy - f.vy) * a;
       f.moving = Math.hypot(f.vx, f.vy) > 25; if (f.moving) f.walk += dt * 11;
       if (st.jump) {

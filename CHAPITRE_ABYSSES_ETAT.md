@@ -244,3 +244,10 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - Niveau 3 : garde sa propre bulle (`WB.roadBubble`, roadabyssact.js) pour ses scènes ; ses `say` passent par la nouvelle bulle.
 - Testé : Commandant (niveau 2, zone 6), Prisonnier, Narrateur, nom inconnu : captures, 0 erreur. NON testé : les autres locuteurs en situation réelle (Murmure, Garde, Survivant, Gardien du savoir, Princesse), le niveau 1 en partie réelle, téléphone.
 - NON fait : les scènes où les personnages se déplacent après chaque acte (mise en scène animée). Seul le format des dialogues a changé.
+
+## Scènes animées dans le moteur : metteur en scène + première scène (12/12)
+- `roadscene.js` : `WB.roadScene.run(G, R, id, build, dt)` joue une liste d'étapes : `cam` (cadrage d'un ou plusieurs personnages), `walk` (un personnage marche vraiment vers un point ou un autre personnage, avec animation de marche), `face`, `say` (bulle au-dessus de la tête, voir roadbubble.js), `wait`, `fn`. Bandes noires, bouton Passer (coin haut droit, ou Échap), toucher pour passer la réplique. Tout le monde reste immobile et invulnérable sauf les acteurs qui marchent.
+- `game.js` : une seule ligne ajoutée dans la physique (`f.scnV` impose la vitesse d'un personnage pendant une scène).
+- Première scène branchée : niveau 1, acte 2, fin d'escorte (« Écoute le prisonnier ») : la caméra cadre le joueur et le prisonnier, le prisonnier marche jusqu'au joueur, se tourne vers lui et dit ses 4 répliques (textes d'origine) dans des bulles.
+- Testé : l'étape réelle jouée dans le jeu (prisonnier qui marche de 330 à 82 px, 4 bulles successives, fin de scène : caméra et contrôles rendus, acte conclu), 0 erreur JS. Non testé : appui sur Passer, téléphone, les autres scènes.
+- Reste à faire : brancher le metteur en scène sur les autres fins d'acte des niveaux 1 à 3 (en attente de la validation du rendu par l'utilisateur) ; masquer les joysticks et le panneau d'objectif pendant les scènes (pas fait).

@@ -101,7 +101,20 @@ window.WB = window.WB || {};
           if (dist(npc, P.safe) < 230) { npc.road.hold = true; R.escort = false; if (tr < 4) tr = 4; return foesOf(G, null).length === 0 || safe; }
           return false;
         } },
-      { txt: 'Écoute le prisonnier', marks: () => [], init() { R.escort = false; R.stormTo = 0.3; for (const l of [['Prisonnier', 'Le Seigneur de la Foudre n\'est pas si puissant. Sa force ne lui appartient pas.'], ['Prisonnier', 'Dans son palais bat un ancien CŒUR ÉLECTRIQUE. Il lui donne son pouvoir.'], ['Prisonnier', 'Mais une partie de cette énergie est instable. Si tu atteins le cœur, tu peux le faire céder.'], ['Prisonnier', 'Détruis ses défenses, coupe les barrières, puis affronte-le dans la salle du cœur.']]) say(R, l[0], l[1], 4.6); R.revT = 0; }, upd(G, R, dt) { return R.dlg.length === 0 && (R.revT += dt) > 1.2; } }
+      { txt: 'Écoute le prisonnier', marks: () => [], init() { R.escort = false; R.stormTo = 0.3; },
+        // scène : le prisonnier s'approche du joueur, la caméra les cadre, puis il parle (bulle au-dessus de sa tête)
+        upd(G, R, dt) {
+          return WB.roadScene.run(G, R, 'a2_prisonnier', () => [
+          { cam: [G.player, npc], snap: true },
+          { walk: npc, to: G.player, stop: 90, speed: 120, face: G.player },
+          { face: G.player, to: npc },
+          { say: ['Prisonnier', 'Le Seigneur de la Foudre n\'est pas si puissant. Sa force ne lui appartient pas.'], dur: 4.6 },
+          { say: ['Prisonnier', 'Dans son palais bat un ancien CŒUR ÉLECTRIQUE. Il lui donne son pouvoir.'], dur: 4.6 },
+          { say: ['Prisonnier', 'Mais une partie de cette énergie est instable. Si tu atteins le cœur, tu peux le faire céder.'], dur: 4.6 },
+          { say: ['Prisonnier', 'Détruis ses défenses, coupe les barrières, puis affronte-le dans la salle du cœur.'], dur: 4.6 },
+          { cam: G.player, snap: true }
+        ], dt);
+        } }
     ];
   }
 
