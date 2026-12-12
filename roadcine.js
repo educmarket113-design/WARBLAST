@@ -21,7 +21,7 @@ window.WB = window.WB || {};
       outro: ['Le Roi des Abysses est tombé. Retour au royaume de la glace : son peuple apprend qu\'aucun monstre des profondeurs ne l\'attaquera plus.', 'Reste une étape : voler le cœur doré au royaume du feu pour dégeler la partie du royaume encore prisonnière du gel.'], outroScene: 'ice' },
     4: { key: 'fire', title: 'LA POURSUITE DE BRAISE', realm: 'Royaume du Feu', pal: { a: '#fff2a0', b: '#ff5a1f', edge: '#4a0c06', glow: '#ffb347', bg0: '#120403', bg1: '#6a1a0a' }, emblem: 'flame',
       intro: ['Le cœur doré est volé. Le seigneur du royaume du feu entre dans une rage noire.', 'Ses généraux dorés sont lancés à tes trousses. Ne t\'arrête pas.'],
-      outro: ['Le cœur doré est enfin à l\'abri des flammes.', 'La glace commence à fondre.'], outroScene: 'fireend' }
+      outro: ['Le cœur doré est enfin à l\'abri des flammes.', 'La glace commence à fondre.'] }
   };
   WB.CINE = LV;
 
@@ -36,32 +36,6 @@ window.WB = window.WB || {};
   function sky(c, W, H, a, b) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   function ridge(c, W, H, y, amp, col, seed, step) { const r = rng(seed); c.fillStyle = col; c.beginPath(); c.moveTo(0, H); let x = 0; while (x <= W + step) { c.lineTo(x, y - r() * amp); x += step; } c.lineTo(W, H); c.closePath(); c.fill(); }
   function bolt(c, x, y, s, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y); let px = x, py = y; const r = rng((x * 7 + y) | 0); while (py < y + s) { px += (r() - 0.5) * s * 0.16; py += s * 0.1; c.lineTo(px, py); } c.stroke(); }
-
-
-  // général doré : silhouette sombre, armure et cimier dorés, cape qui flotte, yeux rougeoyants ; jambes et cape animées par le temps
-  function general(c, x, y, s, t, ph) {
-    const run = Math.sin(t * 11 + ph), bob = Math.abs(run) * s * 0.12;
-    c.save(); c.translate(x, y - bob); c.lineJoin = 'round'; c.lineCap = 'round';
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, bob + 2, s * 0.7, s * 0.14, 0, 0, TAU); c.fill();
-    // cape
-    c.fillStyle = '#5a0a08'; c.beginPath(); c.moveTo(s * 0.2, -s * 1.3); c.quadraticCurveTo(s * (1.1 + 0.25 * Math.sin(t * 9 + ph)), -s * 0.9, s * (1.5 + 0.35 * Math.sin(t * 8 + ph)), -s * (0.3 - 0.12 * run)); c.quadraticCurveTo(s * 0.7, -s * 0.4, s * 0.1, -s * 0.2); c.fill();
-    // jambes
-    c.strokeStyle = '#2a1204'; c.lineWidth = s * 0.28; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.5); c.lineTo(-s * 0.12 + run * s * 0.45, -s * 0.02); c.moveTo(s * 0.12, -s * 0.5); c.lineTo(s * 0.12 - run * s * 0.45, -s * 0.02); c.stroke();
-    // torse doré
-    let g = c.createLinearGradient(0, -s * 1.4, 0, -s * 0.4); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#a8661a'); c.fillStyle = g; c.strokeStyle = '#3a1a04'; c.lineWidth = s * 0.07;
-    c.beginPath(); c.moveTo(-s * 0.42, -s * 1.3); c.lineTo(s * 0.42, -s * 1.3); c.lineTo(s * 0.3, -s * 0.5); c.lineTo(-s * 0.3, -s * 0.5); c.closePath(); c.fill(); c.stroke();
-    // épaulières
-    c.fillStyle = '#f2c14a'; c.beginPath(); c.arc(-s * 0.46, -s * 1.28, s * 0.22, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(s * 0.46, -s * 1.28, s * 0.22, 0, TAU); c.fill(); c.stroke();
-    // bras tendu vers l'avant avec une lance dorée
-    c.strokeStyle = '#d9a32c'; c.lineWidth = s * 0.16; c.beginPath(); c.moveTo(-s * 0.4, -s * 1.15); c.lineTo(-s * 0.95, -s * (1.0 + 0.1 * run)); c.stroke();
-    c.strokeStyle = '#7a4a10'; c.lineWidth = s * 0.07; c.beginPath(); c.moveTo(-s * 1.7, -s * (0.55 - 0.1 * run)); c.lineTo(-s * 0.4, -s * (1.25 + 0.1 * run)); c.stroke();
-    c.fillStyle = '#fff2a0'; c.beginPath(); c.moveTo(-s * 1.95, -s * (0.45 - 0.1 * run)); c.lineTo(-s * 1.65, -s * (0.62 - 0.1 * run)); c.lineTo(-s * 1.7, -s * (0.4 - 0.1 * run)); c.fill();
-    // casque, cimier, yeux
-    c.fillStyle = '#f2c14a'; c.beginPath(); c.arc(0, -s * 1.55, s * 0.3, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = '#d83a10'; c.beginPath(); c.moveTo(-s * 0.04, -s * 1.8); c.quadraticCurveTo(s * (0.5 + 0.2 * Math.sin(t * 10 + ph)), -s * 2.15, s * 0.7, -s * 1.7); c.quadraticCurveTo(s * 0.3, -s * 1.8, s * 0.04, -s * 1.76); c.fill();
-    c.fillStyle = '#ff4a1a'; c.fillRect(-s * 0.26, -s * 1.57, s * 0.3, s * 0.07);
-    c.restore();
-  }
 
   const BG = {
     storm: function (c, W, H, t) {
@@ -88,58 +62,14 @@ window.WB = window.WB || {};
       c.strokeStyle = '#010a12'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(W * 0.92, H); c.bezierCurveTo(W * 0.78, H * 0.62 + Math.sin(t) * 18, W * 0.98, H * 0.4, W * 0.84, H * 0.22 + Math.cos(t * 0.8) * 12); c.stroke();
       c.strokeStyle = 'rgba(190,255,245,.6)'; c.lineWidth = 1.4; P.bub.forEach(d => { const yy = (1 - ((d.y + t * d.s) % 1)) * H, xx = d.x * W + Math.sin(t * 1.3 + d.r) * 8; c.beginPath(); c.arc(xx, yy, d.r, 0, TAU); c.stroke(); });
     },
-    // La Poursuite de Braise : volcan en éruption, coulées de lave, cœur doré qui bat, généraux dorés lancés à la course, braises et chaleur
     fire: function (c, W, H, t) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 1.3), erupt = Math.max(0, Math.sin(t * 0.9 - 0.4)) ** 3;   // éruption toutes les ~7 s
-      sky(c, W, H, '#0a0101', '#8a2408');
-      // lueur du cratère qui colore tout le ciel
-      let g = c.createRadialGradient(W * 0.5, H * 0.42, 6, W * 0.5, H * 0.42, W * (0.55 + 0.1 * erupt)); g.addColorStop(0, 'rgba(255,200,80,' + (0.55 + 0.3 * erupt) + ')'); g.addColorStop(0.4, 'rgba(255,90,20,.3)'); g.addColorStop(1, 'rgba(255,40,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-      // nuages de fumée qui défilent
-      for (let k = 0; k < 7; k++) { const x = ((k * 0.19 + t * 0.012 * (1 + k % 3)) % 1.3 - 0.15) * W, y = H * (0.12 + (k % 4) * 0.07); g = c.createRadialGradient(x, y, 4, x, y, 130); g.addColorStop(0, 'rgba(40,12,8,.55)'); g.addColorStop(1, 'rgba(40,12,8,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 190, 62, 0, 0, TAU); c.fill(); }
-      // éclairs volcaniques rouges
-      if (Math.max(0, Math.sin(t * 2.1) * Math.sin(t * 6.7)) > 0.88) { c.fillStyle = 'rgba(255,120,60,.18)'; c.fillRect(0, 0, W, H); bolt(c, W * (0.3 + 0.4 * ((Math.floor(t * 2.1) * 0.41) % 1)), H * 0.1, H * 0.35, '#ffd9a0', 2.4); }
-      // montagnes lointaines
-      ridge(c, W, H, H * 0.62, 70, '#2a0a05', 41, 54);
-      // le volcan
-      const vx = W * 0.5, top = H * 0.44, base = H * 0.9;
-      c.fillStyle = '#170503'; c.beginPath(); c.moveTo(W * 0.22, base); c.lineTo(vx - W * 0.055, top + 6); c.lineTo(vx - W * 0.02, top - 4); c.lineTo(vx + W * 0.025, top + 2); c.lineTo(vx + W * 0.06, top + 8); c.lineTo(W * 0.78, base); c.closePath(); c.fill();
-      // coulées de lave qui descendent (dégradé animé)
-      c.lineCap = 'round'; for (let k = 0; k < 5; k++) { const r = rng(k * 19 + 3); let x = vx + (k - 2) * W * 0.012, y = top + 4; c.beginPath(); c.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (k - 2) * W * 0.03 + (r() - 0.5) * 18; y += (base - top) / 6.4; c.lineTo(x, y); } const a = 0.55 + 0.35 * Math.sin(t * 2.2 + k * 1.7); c.strokeStyle = 'rgba(255,' + (110 + k * 22) + ',30,' + a + ')'; c.lineWidth = 5 - k % 3; c.stroke(); c.strokeStyle = 'rgba(255,230,140,' + a * 0.6 + ')'; c.lineWidth = 1.4; c.stroke(); }
-      // cratère incandescent et jets de lave (trajectoires paraboliques, relancées en boucle)
-      g = c.createRadialGradient(vx, top, 2, vx, top, 70 + 60 * erupt); g.addColorStop(0, 'rgba(255,250,200,.95)'); g.addColorStop(0.35, 'rgba(255,170,50,.7)'); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(vx, top, 70 + 60 * erupt, 0, TAU); c.fill();
-      for (let k = 0; k < 26; k++) { const ph = ((t * (0.55 + (k % 5) * 0.07) + k * 0.137) % 1), vxk = (((k * 37) % 21) - 10) / 10, hgt = (90 + (k % 7) * 26) * (0.6 + 0.7 * erupt + 0.3 * pulse), x = vx + vxk * W * 0.13 * ph, y = top - (4 * hgt * ph * (1 - ph)) + 30 * ph * ph; c.globalAlpha = 1 - ph * 0.6; c.fillStyle = k % 3 ? '#ff8a2a' : '#ffe27a'; c.beginPath(); c.arc(x, y, 2.4 + (k % 3), 0, TAU); c.fill(); } c.globalAlpha = 1;
-      // le cœur doré qui bat, tenu en l'air à gauche, avec ses rayons
-      const hx = W * 0.2, hy = H * 0.72, hs = 1 + 0.12 * Math.sin(t * 5.2) ** 2 + 0.05 * pulse;
-      g = c.createRadialGradient(hx, hy, 4, hx, hy, 110); g.addColorStop(0, 'rgba(255,240,150,.8)'); g.addColorStop(1, 'rgba(255,190,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 110, 0, TAU); c.fill();
-      c.save(); c.translate(hx, hy); c.rotate(t * 0.3); c.strokeStyle = 'rgba(255,230,140,.35)'; c.lineWidth = 2; for (let k = 0; k < 10; k++) { const a = k * TAU / 10; c.beginPath(); c.moveTo(Math.cos(a) * 36, Math.sin(a) * 36); c.lineTo(Math.cos(a) * (70 + 24 * Math.sin(t * 3 + k)), Math.sin(a) * (70 + 24 * Math.sin(t * 3 + k))); c.stroke(); } c.restore();
-      c.save(); c.translate(hx, hy); c.scale(hs, hs); c.beginPath(); c.moveTo(0, 22); c.bezierCurveTo(-34, -2, -22, -30, 0, -14); c.bezierCurveTo(22, -30, 34, -2, 0, 22); c.closePath(); g = c.createLinearGradient(0, -24, 0, 24); g.addColorStop(0, '#fff2a0'); g.addColorStop(1, '#e8a21a'); c.fillStyle = g; c.fill(); c.lineWidth = 3; c.strokeStyle = '#7a4a10'; c.stroke(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-9, -9, 5, 3, -0.6, 0, TAU); c.fill(); c.restore();
-      // sol rocheux au premier plan + fissures de lave
-      ridge(c, W, H, H * 0.9, 42, '#0b0201', 31, 36);
-      c.strokeStyle = 'rgba(255,120,30,' + (0.4 + 0.3 * pulse) + ')'; c.lineWidth = 2; for (let k = 0; k < 9; k++) { const r = rng(k * 5 + 2); let x = W * (0.04 + k * 0.115), y = H * 0.93; c.beginPath(); c.moveTo(x, y); for (let q = 0; q < 3; q++) { x += (r() - 0.3) * 40; y += (r() - 0.2) * 8; c.lineTo(x, y); } c.stroke(); }
-      // les généraux dorés : une escouade qui traverse l'écran de droite à gauche vers le cœur, plus une seconde ligne plus petite
-      for (let k = 0; k < 4; k++) { const sp = 0.07 + k * 0.012, x = W * (1.15 - ((t * sp + k * 0.27) % 1.45)), sz = k % 2 ? 0.8 : 1; general(c, x, H * (k % 2 ? 0.865 : 0.93), 34 * sz, t, k * 1.3); }
-      // brume de chaleur (bandes qui ondulent) puis braises
-      c.globalAlpha = 0.06; c.fillStyle = '#ffb060'; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(0, H * (0.5 + k * 0.08)); for (let x = 0; x <= W; x += 24) c.lineTo(x, H * (0.5 + k * 0.08) + Math.sin(x * 0.02 + t * 2 + k) * 6); c.lineTo(W, H * (0.5 + k * 0.08) + 22); c.lineTo(0, H * (0.5 + k * 0.08) + 22); c.fill(); } c.globalAlpha = 1;
-      P.emb.forEach(d => { const yy = (1 - ((d.y + t * d.s * (1 + erupt)) % 1)) * H, xx = (d.x * W + Math.sin(t * 1.5 + d.w) * 18) % W; c.fillStyle = d.r > 2 ? '#ffd24a' : '#ff6a1a'; c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + d.w); c.beginPath(); c.arc(xx, yy, d.r, 0, TAU); c.fill(); }); c.globalAlpha = 1;
-      // vignette rouge qui bat avec l'éruption
-      g = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(60,0,0,0)'); g.addColorStop(1, 'rgba(60,0,0,' + (0.5 + 0.2 * erupt) + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    },
-    // fin du niveau 4 : le cœur doré à l'abri sur un socle de glace, la glace fond goutte à goutte, vapeur et rayons dorés
-    fire_end: function (c, W, H, t) {
-      sky(c, W, H, '#0d1f3e', '#e9b56a'); BG._stars(c, W, H, t, 0.35);
-      const cx = W * 0.5, cy = H * 0.5, beat = 1 + 0.08 * Math.sin(t * 2.6);
-      c.save(); c.translate(cx, cy); c.rotate(t * 0.08); for (let k = 0; k < 14; k++) { c.rotate(TAU / 14); const g = c.createLinearGradient(0, 0, W * 0.7, 0); g.addColorStop(0, 'rgba(255,230,150,.28)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -6); c.lineTo(W * 0.7, -34 - 12 * Math.sin(t + k)); c.lineTo(W * 0.7, 34 + 12 * Math.sin(t + k)); c.lineTo(0, 6); c.fill(); } c.restore();
-      ridge(c, W, H, H * 0.74, 90, '#cfe6f6', 3, 50); ridge(c, W, H, H * 0.84, 46, '#8fb8da', 8, 36);
-      // socle de glace qui fond : le niveau baisse lentement et des gouttes tombent
-      const melt = Math.min(1, t / 14);
-      c.fillStyle = '#bfe3fb'; c.beginPath(); c.moveTo(cx - 90, H * 0.88); c.lineTo(cx - 62, H * (0.64 + 0.05 * melt)); c.lineTo(cx + 62, H * (0.64 + 0.05 * melt)); c.lineTo(cx + 90, H * 0.88); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(cx - 50, H * (0.64 + 0.05 * melt), 24, H * 0.2);
-      for (let k = 0; k < 14; k++) { const ph = (t * (0.5 + (k % 4) * 0.12) + k * 0.31) % 1, x = cx - 80 + (k * 37) % 160; c.fillStyle = 'rgba(150,215,255,' + (0.9 - ph * 0.8) + ')'; c.beginPath(); c.ellipse(x, H * 0.7 + ph * H * 0.18, 2.2, 3.8, 0, 0, TAU); c.fill(); }
-      // le cœur doré
-      let g = c.createRadialGradient(cx, cy - 20, 6, cx, cy - 20, 170 * beat); g.addColorStop(0, 'rgba(255,245,170,.95)'); g.addColorStop(0.5, 'rgba(255,200,80,.35)'); g.addColorStop(1, 'rgba(255,180,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy - 20, 170 * beat, 0, TAU); c.fill();
-      c.save(); c.translate(cx, cy - 20 + Math.sin(t * 1.6) * 4); c.scale(2.6 * beat, 2.6 * beat); c.beginPath(); c.moveTo(0, 22); c.bezierCurveTo(-34, -2, -22, -30, 0, -14); c.bezierCurveTo(22, -30, 34, -2, 0, 22); c.closePath(); g = c.createLinearGradient(0, -24, 0, 24); g.addColorStop(0, '#fffbd0'); g.addColorStop(1, '#f0b020'); c.fillStyle = g; c.fill(); c.lineWidth = 1.6; c.strokeStyle = '#8a5a14'; c.stroke(); c.restore();
-      // vapeur qui monte de la glace
-      for (let k = 0; k < 10; k++) { const ph = (t * 0.1 + k * 0.1) % 1, x = W * (0.12 + k * 0.085) + Math.sin(t + k) * 16, y = H * (0.86 - ph * 0.45); g = c.createRadialGradient(x, y, 2, x, y, 40); g.addColorStop(0, 'rgba(255,255,255,' + 0.35 * (1 - ph) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 40, 0, TAU); c.fill(); }
-      c.fillStyle = '#fff'; P.snow.forEach(d => { const yy = ((d.y + t * d.s * 0.5) % 1) * H, xx = (d.x * W) % W; c.globalAlpha = 0.55; c.beginPath(); c.arc(xx, yy, d.r * 0.7, 0, TAU); c.fill(); }); c.globalAlpha = 1;
+      sky(c, W, H, '#0c0202', '#7a2008');
+      const g = c.createRadialGradient(W * 0.5, H * 0.78, 10, W * 0.5, H * 0.78, W * 0.6); g.addColorStop(0, 'rgba(255,180,60,.55)'); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#1a0502'; c.beginPath(); c.moveTo(W * 0.3, H); c.lineTo(W * 0.46, H * 0.46); c.lineTo(W * 0.5, H * 0.52); c.lineTo(W * 0.56, H * 0.44); c.lineTo(W * 0.74, H); c.fill();
+      c.strokeStyle = '#ff8a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(W * 0.465, H * 0.47); c.lineTo(W * 0.5, H * 0.53); c.lineTo(W * 0.545, H * 0.45); c.stroke();
+      ridge(c, W, H, H * 0.88, 50, '#0e0201', 31, 38);
+      c.fillStyle = '#ff7a1a'; for (let i = 0; i < 7; i++) { const x = W * (0.05 + i * 0.15); c.globalAlpha = 0.7; c.fillRect(x, H * 0.95 - Math.sin(t * 2 + i) * 3, 60, 4); } c.globalAlpha = 1;
+      P.emb.forEach(d => { const yy = (1 - ((d.y + t * d.s) % 1)) * H, xx = (d.x * W + Math.sin(t * 1.5 + d.w) * 18) % W; c.fillStyle = d.r > 2 ? '#ffd24a' : '#ff6a1a'; c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + d.w); c.beginPath(); c.arc(xx, yy, d.r, 0, TAU); c.fill(); }); c.globalAlpha = 1;
     },
     // retour au royaume de la glace après les Abysses : ciel clair, village, peuple, lueur dorée du feu au loin
     ice_return: function (c, W, H, t) {
@@ -204,7 +134,7 @@ window.WB = window.WB || {};
     S = { lv: lv, kind: o.kind, then: o.then, t: 0, last: null, theme: null, sprays: { list: [] }, level: o.level, done: false };
     S.lines = o.kind === 'outro' ? lv.outro : lv.intro;
     S.tTitle = 2.0; S.tLines = 4.6; S.dur = S.tLines + 3.4 * S.lines.length + 1.6;
-    S.scene = (o.kind === 'outro' && lv.outroScene === 'ice') ? 'ice_return' : (o.kind === 'outro' && lv.outroScene === 'fireend') ? 'fire_end' : lv.key;
+    S.scene = (o.kind === 'outro' && lv.outroScene === 'ice') ? 'ice_return' : lv.key;
     const d = WB.roadSave(); d.cine = d.cine || {}; d.cine[o.level + '.' + o.kind] = 1; if (U.commit) U.commit();
     U.go('roadcine'); setMusic(true);
   };

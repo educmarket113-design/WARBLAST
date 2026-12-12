@@ -221,10 +221,7 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - Réparation de sauvegarde : le Commandant (souverain) est considéré acquis dès que la zone 6 est terminée.
 - Testé : 60 combinaisons mode x arène x personnage (avec et sans Commandant), 0 problème ; déblocage par niveau vérifié (vide, niv.1, niv.2, niv.3).
 
-## Niveau 4 « La Poursuite de Braise » : animation et musique préparées (12/12)
-- Cinématique d'ouverture (`roadcine.js`, scène `fire`) : volcan en éruption (jets de lave paraboliques, coulées animées, cratère incandescent, éruption toutes les ~7 s), éclairs volcaniques rouges, fumée, brume de chaleur, braises, vignette qui bat, cœur doré qui bat avec ses rayons, escouade de 4 généraux dorés qui courent vers le cœur (cape, lance, cimier animés, fonction `general`).
-- Cinématique de fin (scène `fire_end`, `outroScene: 'fireend'`) : cœur doré rayonnant sur un socle de glace qui fond goutte à goutte, vapeur, rayons dorés.
-- Musique (`audio.js`) : `amb_fire` (60 bpm, tambours lents, bourdon, grondements, mode phrygien), `act_fire` (172 bpm, galop, caisse claire, accords de cuivres), nouveau `chase_fire` (184 bpm, sirène montante) prévu pour la poursuite du niveau, pas encore branché.
-- Textes des cinématiques inchangés. Valeurs de tempo et de volume provisoires.
-- Testé : rendu des deux cinématiques (captures), 0 erreur JS ; thèmes joués dans Chromium : le son est produit (niveau comparable au thème de glace) et le rythme est celui attendu. Non testé : écoute humaine, téléphone.
-- Non fait : le niveau 4 lui-même (cartes, ennemis, généraux dorés, boss). Il manque deux décisions : nombre de généraux dorés, poursuite continue ou par vagues.
+## Niveau 4 « La Poursuite de Braise » : introduction et musique (12/12)
+- Demande réelle : introduire le niveau (titre, cinématique d'intro existante avec titre en graffiti) et sa musique, sans créer de scène nouvelle. Une scène animée complète (volcan, généraux dorés, cœur doré) avait été ajoutée par erreur (commit 17e8315) ; elle est retirée, `roadcine.js` revient à la version d'avant (scène `fire` d'origine). Pour la récupérer : `git show 17e8315:roadcine.js`.
+- Musique conservée (`audio.js`) : `amb_fire` (ambiance), `act_fire` (action), `chase_fire` (poursuite, pas encore branchée). Tempos et volumes provisoires. Jouées et mesurées dans Chromium, pas écoutées.
+- Le niveau 4 lui-même n'est pas construit. Décisions en attente : nombre de généraux dorés, poursuite continue ou par vagues.
