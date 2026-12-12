@@ -98,7 +98,7 @@ window.WB = window.WB || {};
     // bannière
     if (R.banner) { const bn = R.banner, a = Math.min(1, bn.t * 3, (bn.dur - bn.t) * 2); ctx.globalAlpha = clamp(a, 0, 1); T(bn.txt, W / 2, H * 0.25, U.fit(bn.txt, 40, W - 40, 18), '#ffd24a', 'center', 8); if (bn.sub) T(bn.sub, W / 2, H * 0.25 + 38, U.fit(bn.sub, 20, W - 40, 11), '#fff', 'center', 5); ctx.globalAlpha = 1; }
     // dialogue
-    if (R.dlg.length) { const d = R.dlg[0], dw = Math.min(400, W * 0.5 - 70), dx = 66, a = Math.min(1, d.t * 4, (d.dur - d.t) * 3); ctx.globalAlpha = clamp(a, 0, 1); P(dx, H - 112, dw, 78, { r: 14, fill: 'rgba(8,10,26,.9)', stroke: 'rgba(255,214,120,.6)' }); T(d.who, dx + 14, H - 96, 12, '#ffd24a', 'left', 3); wrap(ctx, d.txt, dx + 14, H - 78, dw - 28, 16); ctx.globalAlpha = 1; }
+    if (R.dlg.length && !(WB.roadSayBubble && WB.roadSayBubble(ctx, G, W, H, R.dlg[0]))) { const d = R.dlg[0], dw = Math.min(400, W * 0.5 - 70), dx = 66, a = Math.min(1, d.t * 4, (d.dur - d.t) * 3); ctx.globalAlpha = clamp(a, 0, 1); P(dx, H - 112, dw, 78, { r: 14, fill: 'rgba(8,10,26,.9)', stroke: 'rgba(255,214,120,.6)' }); T(d.who, dx + 14, H - 96, 12, '#ffd24a', 'left', 3); wrap(ctx, d.txt, dx + 14, H - 78, dw - 28, 16); ctx.globalAlpha = 1; }
     // à terre
     if (!f.alive && !G.over) { const al2 = G.F.some(p => p.team === 0 && p.alive && p !== f); P(W / 2 - 170, H * 0.3, 340, 70, { fill: 'rgba(40,6,10,.8)', stroke: '#ff6a6a' }); T('À terre', W / 2, H * 0.3 + 22, 26, '#ff8a8a', 'center', 5); T(al2 ? 'Un allié peut te relever (' + Math.round((R.rev[f.id] || 0) * 100) + ' %)' : 'Plus personne pour te relever', W / 2, H * 0.3 + 50, 15, '#fff', 'center', 4); }
     // cinéma

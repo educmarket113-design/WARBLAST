@@ -236,3 +236,11 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - Déjà faits ou amorcés : Électricité (niveau 1, Royaume de la Foudre), Glace (niveau 2), Eau (niveau 3, Abysses), Feu (niveau 4, titre et carte seulement).
 - À venir : Vent, Trou noir, Araignée, Nécromancien, Tourelle, Invocation, Clonage explosif. L'ordre définitif et l'histoire qui relie certains boss seront donnés par l'utilisateur ; rien n'est inventé avant.
 - Le libellé « 20 niveaux » de la carte de la campagne n'est pas encore changé (en attente de son accord).
+
+## Dialogues en bulles de BD dans le Road Game (12/12)
+- Nouveau `roadbubble.js` (chargé après roadui.js) : `WB.roadSpeaker(G, nom)` retrouve l'entité qui parle (prisonnier, survivant, Gardien des Tempêtes, Seigneur de la Foudre, 3 gardiens de glace, Commandant, Dieu du Zéro, compagnons Guerrier/Sage/Princesse, ou par nom) ; `WB.roadSayBubble` dessine la bulle au-dessus de sa tête, pointe vers lui, nom en rouge, évite mini-carte et barre de boss.
+- Narrateur : bandeau en bas à gauche, texte centré (évite bouton de bombe et joysticks).
+- Un locuteur introuvable à l'écran (par ex. un personnage qui parle de loin) voit sa bulle ancrée sur le joueur plutôt que perdue ; sans joueur, retour au cadre du bas.
+- Niveau 3 : garde sa propre bulle (`WB.roadBubble`, roadabyssact.js) pour ses scènes ; ses `say` passent par la nouvelle bulle.
+- Testé : Commandant (niveau 2, zone 6), Prisonnier, Narrateur, nom inconnu : captures, 0 erreur. NON testé : les autres locuteurs en situation réelle (Murmure, Garde, Survivant, Gardien du savoir, Princesse), le niveau 1 en partie réelle, téléphone.
+- NON fait : les scènes où les personnages se déplacent après chaque acte (mise en scène animée). Seul le format des dialogues a changé.
