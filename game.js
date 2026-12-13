@@ -422,7 +422,7 @@
       const isFighter = t.kind === 'player' || t.kind === 'bot' || t.kind === 'boss';
       if (killer && killer !== t) {
         if (isFighter) { killer.kills++; const pts = t.kind === 'boss' ? 3 : 1; if (killer.kind === 'player' || killer.kind === 'bot') G.score[killer.team] = (G.score[killer.team] || 0) + pts; }
-        else killer.mk++;
+        else { killer.mk++; killer.kills++; if (t.kind === 'minion' && (killer.kind === 'player' || killer.kind === 'bot')) G.score[killer.team] = (G.score[killer.team] || 0) + 1; }
         levelAbility(killer, ab);
         if (killer === G.player) { G.text(killer.x, killer.y - 60, t.kind === 'minion' ? 'Sbire éliminé' : 'ÉLIMINÉ !', '#ffd24a', 18); }
       }

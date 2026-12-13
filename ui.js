@@ -690,7 +690,8 @@
     }
     if (fr) text('Connexion locale : même Wi-Fi ou partage de connexion. Aucun serveur Internet.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
     else text('Ton niveau est ' + charLv() + ' (le même pour tous tes personnages) : ' + WB.slotCount(charLv()) + ' case' + (charLv() > 1 ? 's' : '') + ' de capacité.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
-    button(W / 2 - 200, H - 86, 400, 64, { label: fr ? 'CONNECTER LES AMIS' : 'LANCER LA PARTIE', style: 'red', size: 30, fn: function () { if (fr) U.openFriendNetwork(); else U.startGame(); } });
+    if (fr) button(W / 2 - 200, H - 86, 400, 64, { label: 'CONNECTER LES AMIS', style: 'red', size: 30, fn: function () { U.openFriendNetwork(); } });
+    else { button(W / 2 - 310, H - 86, 300, 64, { label: 'LANCER LA PARTIE', sub: 'contre des bots', style: 'red', size: 24, fn: function () { U.startGame(); } }); button(W / 2 + 10, H - 86, 300, 64, { label: 'JOUER EN LIGNE', sub: 'rencontrer d\'autres joueurs', style: 'blue', size: 24, fn: function () { U.openOnlineMatch(); } }); }
     drawToast();
   };
 

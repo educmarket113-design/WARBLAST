@@ -258,3 +258,10 @@ Mise à jour : Suivant enchaîne aussi sur le premier acte du niveau suivant apr
 
 ## Changer de compte (13/12/2026)
 Réglages : ligne Compte (e-mail) + bouton « Changer de compte ». Il envoie la progression au compte en ligne, efface la copie locale (sinon elle écraserait le compte suivant), déconnecte et recharge sur l'écran de connexion. Si la sauvegarde en ligne échoue, rien n'est déconnecté. En mode hors ligne, le bouton devient « Se connecter ».
+
+## Sbires = kills, matchmaking en ligne (13/12/2026)
+- Un sbire tué compte 1 kill et 1 point de score (joueur ou bot), en plus de mk. Les boss valaient déjà 3.
+- Bouton JOUER EN LIGNE (écran World Game) : online.js. Cherche un salon public (collection Firestore matchRooms) et le rejoint, sinon ouvre 3 salons et attend. Lancement 10 s après la première connexion ou quand 4 joueurs sont là. Tie-break : un hôte ne rejoint que des salons au code plus petit que le sien.
+- Utilise la partie « entre amis » : joueurs seulement, sans sbires ni boss en ligne (non synchronisés). Mode Battle Royal remplacé par solo en ligne.
+- Relais STUN Google ajouté. Pas de TURN : certains réseaux stricts ne pourront pas se connecter.
+- À FAIRE PAR ALOU : publier firestore.rules dans la console Firebase (nouvelle collection matchRooms), sinon la recherche est refusée.

@@ -1,6 +1,6 @@
 'use strict';
 (function (WB) {
-  // Connexions WebRTC directes, sans serveur STUN/TURN : transport limité au réseau local.
+  // Connexions WebRTC directes. Un relais STUN public permet de traverser la plupart des box et réseaux mobiles ; pas de TURN, donc certains réseaux stricts restent impossibles.
   // L'invitation et la réponse SDP sont échangées manuellement entre les téléphones.
   const peers = new Map();
   const N = WB.net = {
@@ -31,7 +31,7 @@
     _new: id => {
       if (!id || peers.has(id)) throw new Error('Identifiant joueur invalide ou déjà utilisé.');
       if (!window.RTCPeerConnection) throw new Error('WebRTC n’est pas disponible dans ce navigateur.');
-      const pc = new RTCPeerConnection({ iceServers: [] });
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
       const entry = { pc, channel: null }; peers.set(id, entry);
       pc.onconnectionstatechange = () => {
         // Le canal de données peut s'ouvrir après l'état "connected" du pair.
@@ -67,13 +67,14 @@
       return N._pack({ type: 'answer', peerId: id, sdp: e.pc.localDescription.sdp });
     },
     // Salon à code court : Firestore sert uniquement à échanger les descriptions WebRTC.
-    _roomDb: () => {
+    _roomDb: coll => {
       const A = WB.auth;
       if (!A || !A.user || !A.db) throw new Error('Connecte-toi à ton compte WARBLAST pour créer ou rejoindre un salon.');
-      return A.db.collection('friendRooms');
+      return A.db.collection(coll || 'friendRooms');
     },
-    createShortRoom: async id => {
-      const db = N._roomDb(), alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    createShortRoom: async (id, opts) => {
+      opts = opts || {}; const ttl = opts.ttl || 10 * 60 * 1000;
+      const db = N._roomDb(opts.coll), alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '', ref = null;
       for (let tries = 0; tries < 12; tries++) {
         code = ''; for (let i = 0; i < 4; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
@@ -86,7 +87,7 @@
       await ref.set({
         code, hostUid: WB.auth.user.uid, peerId: id, offer,
         guestUid: null, answer: null, status: 'waiting',
-        expiresAt: Date.now() + 10 * 60 * 1000,
+        expiresAt: Date.now() + ttl,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       return { code, ref };
@@ -100,10 +101,10 @@
         if (d.answer && d.guestUid && !d.answerApplied) onAnswer(d);
       }, err => { if (onClosed) onClosed('Erreur de salon : ' + (err.message || 'connexion Firestore')); });
     },
-    joinShortRoom: async code => {
+    joinShortRoom: async (code, coll) => {
       const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!/^[A-Z0-9]{4}$/.test(clean)) throw new Error('Entre le code de salon à 4 caractères.');
-      const db = N._roomDb(), ref = db.doc(clean);
+      const db = N._roomDb(coll), ref = db.doc(clean);
       const data = await db.firestore.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) throw new Error('Code introuvable. Vérifie les 4 caractères.');
@@ -118,6 +119,13 @@
       const peerId = N.lastAcceptedPeerId || data.peerId;
       await ref.update({ answer, status: 'answered' });
       return { peerId, code: clean };
+    },
+    // Matchmaking : salons publics en attente (collection matchRooms), hors les miens, dont le code est inférieur à maxCode si donné
+    findPublicRooms: async (maxCode) => {
+      const snap = await N._roomDb('matchRooms').where('status', '==', 'waiting').limit(12).get();
+      const me = WB.auth.user.uid, now = Date.now(), out = [];
+      snap.forEach(d => { const v = d.data(); if (v.hostUid !== me && !v.guestUid && (!v.expiresAt || v.expiresAt > now) && (!maxCode || d.id < maxCode)) out.push(d.id); });
+      return out;
     },
     closeShortRoom: async ref => {
       if (!ref) return;
