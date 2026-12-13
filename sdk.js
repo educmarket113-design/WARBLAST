@@ -153,7 +153,7 @@
 
   let saveTimer = null, pendingData = null;
   function writeNow() {
-    if (!pendingData) return;
+    if (S.frozen || !pendingData) return;
     const data = pendingData; pendingData = null; clearTimeout(saveTimer); saveTimer = null;
     let s; try { data.v = SAVE_VERSION; data.ts = Date.now(); s = JSON.stringify(data); } catch (e) { return; }
     try {
@@ -171,6 +171,12 @@
   };
   // écriture immédiate quand la page se cache ou se ferme, pour ne rien perdre
   S.flush = writeNow;
+  // changement de compte : on efface la copie locale pour qu'elle ne soit pas poussée dans le compte suivant
+  S.clearLocal = function () {
+    S.frozen = true; pendingData = null; clearTimeout(saveTimer);
+    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_BAK); } catch (e) {}
+    if (S.ready) { try { S.bridge.storage.delete(KEY); } catch (e) {} }
+  };
   document.addEventListener('visibilitychange', function () { if (document.hidden) writeNow(); });
   window.addEventListener('pagehide', writeNow);
 })(window.WB);

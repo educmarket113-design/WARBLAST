@@ -255,3 +255,6 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 ## Bouton Suivant (13/12/2026)
 Écran de fin d'acte (victoire) du Road Game : bouton Suivant qui lance directement l'acte suivant du même niveau (si jouable et débloqué), même taille de groupe. Continuer et Rejouer passent en dessous. Pas de Suivant sur le dernier acte d'un niveau, ni quand le choix du boss gratuit est en attente.
 Mise à jour : Suivant enchaîne aussi sur le premier acte du niveau suivant après le dernier acte (si ce niveau est jouable et ouvert). Si le choix du boss gratuit est en attente, il reste accessible par le bouton « Boss gratuit » sous Suivant. Après le niveau 3, pas de Suivant tant que le niveau 4 n'est pas jouable.
+
+## Changer de compte (13/12/2026)
+Réglages : ligne Compte (e-mail) + bouton « Changer de compte ». Il envoie la progression au compte en ligne, efface la copie locale (sinon elle écraserait le compte suivant), déconnecte et recharge sur l'écran de connexion. Si la sauvegarde en ligne échoue, rien n'est déconnecté. En mode hors ligne, le bouton devient « Se connecter ».

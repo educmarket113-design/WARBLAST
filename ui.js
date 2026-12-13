@@ -724,7 +724,12 @@
     button(X0 + 94, 333, 212, 48, { label: 'Règles du jeu', style: 'gray', size: 18, fn: function () { U.go('rules'); } });
     button(X0 + 324, 333, 212, 48, { label: 'Les pouvoirs', style: 'gold', size: 18, fn: function () { U.go('powers'); } });
     button(X0 + 554, 333, 212, 48, { label: 'Commandes', style: 'gray', size: 18, fn: function () { U.go('help'); } });
-    text('Warblast 1.0', W / 2, 424, 15, 'rgba(210,225,255,.55)', 'center', 3);
+    panel(X0 + 80, 404, 700, 70, { r: 16 }); const au = WB.auth, em = au && au.user ? (au.user.email || au.user.displayName || 'Compte connecté') : 'Mode hors ligne';
+    text('Compte', X0 + 120, 428, 16, '#cfe0ff', 'left', 3); text(em, X0 + 120, 452, U.fit ? U.fit(em, 15, 260, 10) : 14, '#ffe27a', 'left', 3);
+    button(X0 + 410, 415, 340, 48, { label: au && au.user ? 'Changer de compte' : 'Se connecter', sub: au && au.user ? 'sauvegarde puis déconnexion' : 'retrouver ma progression', style: 'red', size: 18, fn: function () {
+      if (au && au.user) { if (!window.confirm('Ta progression est enregistrée en ligne. Se déconnecter pour utiliser un autre compte ?')) return; U.showToast('Sauvegarde en cours...', '#ffe27a'); au.switchAccount().then(function (ok) { if (ok === false) U.showToast('Sauvegarde en ligne impossible, vérifie ta connexion', '#ffb0b0'); }); }
+      else { WB.sdk.flush(); location.reload(); } } });
+    text('Warblast 1.0', W / 2, 500, 15, 'rgba(210,225,255,.55)', 'center', 3);
   };
   // texte découpé en lignes pour rester dans son cadre
   function wrapLines(str, maxW, size) {

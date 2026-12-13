@@ -156,6 +156,19 @@
     return cloud;
   };
 
+  // envoie la progression au compte actuel, efface la copie locale, déconnecte, puis recharge sur l'écran de connexion
+  A.switchAccount = async function () {
+    if (!A.user || !A.db) { location.reload(); return; }
+    try {
+      WB.sdk.flush();
+      const data = JSON.parse(JSON.stringify(WB.ui.save)); data.ts = Date.now();
+      await A.db.collection('players').doc(A.user.uid).set({ uid: A.user.uid, email: A.user.email || null, save: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    } catch (e) { return false; }   // sauvegarde en ligne impossible : on ne déconnecte pas, pour ne rien perdre
+    WB.sdk.clearLocal();
+    try { await A.auth.signOut(); } catch (e) {}
+    location.reload(); return true;
+  };
+
   A.saveCloud = function (data) {
     if (!A.user || !A.db || !data) return;
     clearTimeout(saveTimer);
