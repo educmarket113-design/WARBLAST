@@ -2,7 +2,7 @@
 // Matchmaking en ligne du World Game : le joueur cherche une partie ouverte, sinon en ouvre une et attend d'autres joueurs.
 // Réutilise la partie "entre amis" (l'hôte simule, les invités envoient leurs commandes) avec des salons publics (collection matchRooms).
 (function (WB) {
-  const U = WB.ui, COLL = 'matchRooms', SLOTS = 3, HOST_TTL = 90000, GRACE = 10000, MAX_WAIT = 90000;
+  const U = WB.ui, COLL = 'matchRooms', SLOTS = 3, HOST_TTL = 90000, GRACE = 10000, MAX_WAIT = 30000;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function okArena(id) { const P = WB.PREMIUM && WB.PREMIUM[id]; return P && WB.premUnlocked && !WB.premUnlocked(id) ? 'nature' : id; }
 
@@ -22,7 +22,11 @@
     let closed = false, launched = false, role = 'search', guestPeer = null, guestLaunching = false, guestLaunchId = null;
     const rooms = [], connected = new Set(); let firstAt = 0, answered = 0, ownMin = null;
 
-    function showRetry(msg) { status(msg); $('wb-on-retry').style.display = 'block'; }
+    // aucun joueur ou connexion impossible : on joue contre des bots, sans rien demander
+    function showRetry(msg) {
+      if (launched) return; launched = true; status(msg + ' Partie contre des bots…');
+      setTimeout(function () { if (closed) return; cleanup(false).then(function () { U.playType = 'world'; U.startGame(); }); }, 1200);
+    }
     async function cleanup(keepNet) {
       closed = true;
       for (const r of rooms) { try { if (r.unsub) r.unsub(); await WB.net.closeShortRoom(r.ref); } catch (e) {} }
@@ -60,7 +64,7 @@
           guestHandlers();
           const res = await WB.net.joinShortRoom(code, COLL); guestPeer = res.peerId; role = 'guest';
           status('Joueur trouvé, connexion directe en cours…');
-          for (let i = 0; i < 40 && !closed; i++) { await wait(500); if (connected.has(guestPeer) || WB.net.connected().includes(guestPeer)) { status('Connecté. En attente du lancement de la partie…'); return true; } }
+          for (let i = 0; i < 40 && !closed; i++) { await wait(500); if (connected.has(guestPeer) || WB.net.connected().includes(guestPeer)) { status('Connecté. En attente du lancement de la partie…'); setTimeout(function () { if (!closed && !launched && !guestLaunching) showRetry('L’hôte n’a pas lancé la partie.'); }, 30000); return true; } }
           WB.net.close(guestPeer); guestPeer = null; role = 'search';   // connexion impossible : on essaie un autre salon
         } catch (e) { /* salon pris ou expiré : suivant */ }
       }
@@ -128,7 +132,7 @@
             lastSearch = now; const low = await WB.net.findPublicRooms(ownMin);
             if (low.length && !closed) { for (const r of rooms) { try { r.unsub && r.unsub(); await WB.net.closeShortRoom(r.ref); } catch (e) {} } rooms.length = 0; if (await tryJoin(low)) return; if (closed) return; hostSetup(); await openSlots(); }
           }
-          if (!connected.size && now - t0 > MAX_WAIT) { for (const r of rooms) { try { r.unsub && r.unsub(); await WB.net.closeShortRoom(r.ref); } catch (e) {} } rooms.length = 0; showRetry('Aucun joueur trouvé pour le moment. Réessaie dans quelques instants.'); return; }
+          if (!connected.size && now - t0 > MAX_WAIT) { for (const r of rooms) { try { r.unsub && r.unsub(); await WB.net.closeShortRoom(r.ref); } catch (e) {} } rooms.length = 0; showRetry('Aucun joueur trouvé pour le moment.'); return; }
         }
       } catch (e) { if (!closed) showRetry(e && e.message ? e.message : 'Connexion impossible.'); }
     })();

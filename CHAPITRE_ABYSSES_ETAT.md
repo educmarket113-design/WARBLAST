@@ -265,3 +265,4 @@ Réglages : ligne Compte (e-mail) + bouton « Changer de compte ». Il envoie la
 - Utilise la partie « entre amis » : joueurs seulement, sans sbires ni boss en ligne (non synchronisés). Mode Battle Royal remplacé par solo en ligne.
 - Relais STUN Google ajouté. Pas de TURN : certains réseaux stricts ne pourront pas se connecter.
 - À FAIRE PAR ALOU : publier firestore.rules dans la console Firebase (nouvelle collection matchRooms), sinon la recherche est refusée.
+Mise à jour : sans joueur trouvé après 30 s, ou en cas d'erreur (réseau, Firestore refusé, hôte qui ne lance pas), JOUER EN LIGNE lance automatiquement une partie normale contre des bots.
