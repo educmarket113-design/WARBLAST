@@ -170,7 +170,17 @@ window.WB = window.WB || {};
     if (R.unlocks && R.unlocks.length) { const ut = 'Débloqué : ' + R.unlocks.join(', '); T(ut, W / 2, 378, U.fit(ut, 16, W - 40, 10), '#ffd24a', 'center', 4); }
     const r = WB.roadSave(); const by = 394;
     if (R.win && WB.roadSave().pending) B(W / 2 - 150, by, 300, 56, { label: 'Choisir ton boss gratuit', style: 'gold', size: 20, fn: function () { U.afterWin(function () { U.go('roadfree'); }); } });
-    else if (R.win) B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.afterWin(function () { U.go('roadlvl'); }); } });
+    else if (R.win) {
+      const cf = U.roadCfg || {}, lv = cf.level || U.roadLevel || 1, LV = WB.ROAD_LEVELS[lv - 1], ai = LV && LV.acts ? LV.acts.findIndex(a => a.id === cf.act) : -1;
+      const nx = ai >= 0 ? LV.acts[ai + 1] : null;
+      if (nx && nx.playable !== false && WB.roadActOpen(lv, nx.id)) {
+        B(W / 2 - 150, by, 300, 56, { label: 'Suivant', style: 'green', size: 22, fn: function () { U.afterWin(function () { U.roadActStart(lv, nx.id, cf.party || 1); }); } });
+        B(W / 2 - 150, by + 62, 146, 46, { label: 'Continuer', style: 'blue', size: 16, fn: function () { U.afterWin(function () { U.go('roadlvl'); }); } });
+        B(W / 2 + 4, by + 62, 146, 46, { label: 'Rejouer', style: 'blue', size: 16, fn: function () { U.roadLaunch(U.roadCfg); } });
+        return;
+      }
+      B(W / 2 - 150, by, 300, 56, { label: 'Continuer', style: 'green', size: 22, fn: function () { U.afterWin(function () { U.go('roadlvl'); }); } });
+    }
     else B(W / 2 - 150, by - 4, 300, 56, { label: 'Reprendre ici', style: 'green', size: 22, fn: function () { WB.roadContinue(G); } });
     if (R.win) B(W / 2 - 150, by + 66, 300, 50, { label: 'Rejouer', style: 'blue', size: 18, fn: function () { U.roadLaunch(U.roadCfg); } });
     else { B(W / 2 - 150, by + 62, 146, 46, { label: 'Recommencer', style: 'red', size: 16, fn: function () { U.roadLaunch(U.roadCfg); } }); B(W / 2 + 4, by + 62, 146, 46, { label: 'Retour', style: 'blue', size: 16, fn: function () { U.go('roadlvl'); } }); }

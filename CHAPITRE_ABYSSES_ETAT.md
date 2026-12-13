@@ -251,3 +251,6 @@ Lot 4 : couche d'énergie vivante (WB.vfxExclLayer) sur les zones et projectiles
 - Première scène branchée : niveau 1, acte 2, fin d'escorte (« Écoute le prisonnier ») : la caméra cadre le joueur et le prisonnier, le prisonnier marche jusqu'au joueur, se tourne vers lui et dit ses 4 répliques (textes d'origine) dans des bulles.
 - Testé : l'étape réelle jouée dans le jeu (prisonnier qui marche de 330 à 82 px, 4 bulles successives, fin de scène : caméra et contrôles rendus, acte conclu), 0 erreur JS. Non testé : appui sur Passer, téléphone, les autres scènes.
 - Reste à faire : brancher le metteur en scène sur les autres fins d'acte des niveaux 1 à 3 (en attente de la validation du rendu par l'utilisateur) ; masquer les joysticks et le panneau d'objectif pendant les scènes (pas fait).
+
+## Bouton Suivant (13/12/2026)
+Écran de fin d'acte (victoire) du Road Game : bouton Suivant qui lance directement l'acte suivant du même niveau (si jouable et débloqué), même taille de groupe. Continuer et Rejouer passent en dessous. Pas de Suivant sur le dernier acte d'un niveau, ni quand le choix du boss gratuit est en attente.
