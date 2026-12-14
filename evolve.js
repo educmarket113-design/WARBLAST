@@ -234,11 +234,12 @@
   F.cast = function (f, ab, aim) {
     const g = state(G()), L = ab.lvl, base = Math.atan2(aim.y, aim.x);
     if (g.fireCh.some(function (c) { return c.f === f; })) return false;     // un seul jet à la fois par lanceur
+    g.fx('cn_firecast', f.x, f.y, { dx: aim.x, dy: aim.y, life: 0.42 });   // charge puis lancement
     if (L <= 2) {
       for (let i = 0; i < L; i++) {
         const a = base + (i - (L - 1) / 2) * 0.22;
         g.proj({ x: f.x, y: f.y, dx: Math.cos(a), dy: Math.sin(a), speed: 560, life: 0.78, r: 13, owner: f, ab: 'fire', lvl: L, kind: 'fire',
-          onHit: function (p, t) { g.damage(t, 10 + 3 * L, f, 'fire'); g.burn(t, 16 + 7 * L, 4, f, 'fire'); g.fx('burst', p.x, p.y, { col: '#ff9a3c', n: 10, life: 0.4 }); return true; } });
+          onHit: function (p, t) { g.damage(t, 10 + 3 * L, f, 'fire'); g.burn(t, 16 + 7 * L, 4, f, 'fire'); g.fx('burst', p.x, p.y, { col: '#ff9a3c', n: 10, life: 0.4 }); g.fx('cn_firehit', p.x, p.y, { life: 1.15 }); return true; } });
       }
     } else if (L <= 4) {
       const nb = L - 2, dirs = []; for (let i = 0; i < nb; i++) dirs.push(base + (i - (nb - 1) / 2) * 0.3);
@@ -631,7 +632,7 @@ WB.GUIDE.wind = ['Poire', 'Repousse et étourdit, mais les ennemis gardent leurs
       Object.assign(z, { kind: 'trap', x: px, y: py, r: TRAP.r, life: TRAP.life, prog: new Map(), exploded: false });
       g.fx('ring', px, py, { r: TRAP.r, col: '#bff0ff', life: 0.5, w: 6 });
     }
-    g.iceZ.push(z); g.fx('snow', f.x, f.y, { r: 90, life: 0.5 }); g.sfx('ice');
+    g.iceZ.push(z); g.fx('cn_flake', f.x, f.y, { r: z.kind === 'trap' ? 90 : Math.min(z.r || 130, 150), life: 0.85 }); g.sfx('ice');
   };
 
   WB.updateIce = function (dt) {
@@ -681,7 +682,7 @@ WB.GUIDE.wind = ['Poire', 'Repousse et étourdit, mais les ennemis gardent leurs
   };
 
   // ---------- dessin ----------
-  function spike(c, x, y, h, w, a) { if (h < 1) return; c.globalAlpha = a; const gr = c.createLinearGradient(x, y, x, y - h); gr.addColorStop(0, '#6fc8ee'); gr.addColorStop(1, '#f2fcff'); c.fillStyle = gr; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w * 0.08, y - h); c.lineTo(x + w / 2, y); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1; c.stroke(); c.fillStyle = 'rgba(40,110,160,.25)'; c.beginPath(); c.ellipse(x, y + 1, w * 0.5, 3, 0, 0, PI2); c.fill(); }
+  function spike(c, x, y, h, w, a) { if (h < 1) return; if (WB.cineCrystal) { c.save(); WB.cineCrystal(c, x, y, h, w * 0.5, ((x * 7 + y * 3) % 5 - 2) * 0.03, a, (x | 0) & 1); c.restore(); return; } c.globalAlpha = a; c.fillStyle = '#bfefff'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w * 0.08, y - h); c.lineTo(x + w / 2, y); c.closePath(); c.fill(); }
   function flake(c, x, y, r, rot) { c.strokeStyle = 'rgba(235,250,255,.95)'; c.lineWidth = 1.3; for (let k = 0; k < 3; k++) { const a = rot + k * Math.PI / 3; c.beginPath(); c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); } }
   WB.drawIce = function (c, g, time) {
     if (!g.iceZ) return;

@@ -182,6 +182,7 @@
   SIGREF.s = SIG;
   // ---------- dispatch ----------
   WB.vfxFx = function (c, e, G, time, u, a) {
+    if (e.type.charCodeAt(0) === 99 && WB.cineFx && WB.cineFx(c, e)) return true;   // effets en plusieurs temps (cine.js)
     switch (e.type) {
       case 'beam': if (e.col === '#ff7a1c') { FX.fireBeam(c, e, u, a, e.t); return true; } break;
       case 'whirl': FX.fireWhirl(c, e, u, a, e.t); return true;

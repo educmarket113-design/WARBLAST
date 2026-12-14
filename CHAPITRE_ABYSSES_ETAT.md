@@ -266,3 +266,9 @@ Réglages : ligne Compte (e-mail) + bouton « Changer de compte ». Il envoie la
 - Relais STUN Google ajouté. Pas de TURN : certains réseaux stricts ne pourront pas se connecter.
 - À FAIRE PAR ALOU : publier firestore.rules dans la console Firebase (nouvelle collection matchRooms), sinon la recherche est refusée.
 Mise à jour : sans joueur trouvé après 30 s, ou en cas d'erreur (réseau, Firestore refusé, hôte qui ne lance pas), JOUER EN LIGNE lance automatiquement une partie normale contre des bots.
+
+## Animations en plusieurs temps (14/12/2026), cine.js
+- Glace : au lancement, flocon de glace qui se forme sous le lanceur, lumières qui convergent, onde de choc givrée (cn_flake). Les pointes des niveaux 3, 4 et 5 sont maintenant des cristaux à facettes avec halo bleu (spike() dans evolve.js).
+- Feu niveaux 1 et 2 : charge de la boule (braises aspirées), lancement en gerbe, à l'impact éclair + onde + pilier de flammes qui se tord, étincelles et fumée (cn_firecast, cn_firehit). La charge s'ajoute aussi aux niveaux 3 à 5.
+- cine.js contient aussi cn_ice (couronne de cristaux qui jaillissent puis se brisent), cn_warn et cn_bolt (cercle runique, foudre dentelée, impact avec débris hexagonaux), prêts mais non branchés : Électricité (volt.js) a déjà son propre système en plusieurs temps (marteau, orbe) et la Glace a sa spécification officielle.
+- Aucun changement de dégâts, de portée ni de délais.
