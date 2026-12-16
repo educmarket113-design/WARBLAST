@@ -145,6 +145,154 @@
     const db = seg(t, 0.03, 0.8); if (db > 0 && db < 1) for (let i = 0; i < 9; i++) { const a = hs(i + s0 + 2) * PI2, v = 70 + 90 * hs(i + 1), tau = db * 0.85, px = x + Math.cos(a) * v * tau, py = y - 150 * tau * (0.6 + hs(i)) + 360 * tau * tau * 0.8 + Math.sin(a) * 12; c.save(); c.translate(px, py); c.rotate(db * 7 + i); c.fillStyle = rgba(i & 1 ? '#8fdcff' : '#e8fbff', 1 - db); c.beginPath(); for (let k = 0; k < 6; k++) { const q = k / 6 * PI2; k ? c.lineTo(Math.cos(q) * 5, Math.sin(q) * 5) : c.moveTo(5, 0); } c.closePath(); c.fill(); c.restore(); }
   }
 
+
+  // ---------------- TROU NOIR ----------------
+  function drawHole(c, h, time) {
+    const open = back(h.age / 0.45), shut = h.closing > 0 ? Math.max(0, h.closing / (h.got >= h.cap ? 0.35 : 0.4)) : 1, u = Math.min(1.08, open) * shut;
+    const R = (h.L >= 5 ? h.pull : h.pull * 0.92) * u; if (R < 3) return;
+    const core = Math.max(10, h.core * u), x = h.x, y = h.y, sd = h.sd = h.sd != null ? h.sd : Math.random() * 40;
+    c.save(); c.translate(x, y);
+    // ouverture : onde d'espace qui se propage ; fermeture : implosion lumineuse
+    if (h.age < 0.7) { const w = h.age / 0.7; c.strokeStyle = rgba('#d9a8ff', 0.8 * (1 - w)); c.lineWidth = 4 * (1 - w) + 1; ell(c, 0, 0, R * (0.4 + 0.9 * ease(w)), R * (0.4 + 0.9 * ease(w)) * 0.82); c.stroke(); }
+    if (h.closing > 0) { const w = 1 - shut; add(c); glow(c, 0, 0, R * (1 - w) + 12, '#ffffff', 0.6 * w); glow(c, 0, 0, R * 0.6, '#ff3fd8', 0.4 * w); c.restore(); }
+    // fond sombre, comme une flaque d'ombre qui aspire la lumière
+    let g = c.createRadialGradient(0, 0, core * 0.3, 0, 0, R); g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(0.45, 'rgba(18,0,38,0.78)'); g.addColorStop(1, 'rgba(70,10,130,0)'); c.fillStyle = g; ell(c, 0, 0, R, R * 0.86); c.fill();
+    // tentacules d'encre qui ondulent autour du cœur (noir bordé de magenta)
+    for (let i = 0; i < 7; i++) {
+      const a0 = i / 7 * PI2 + hs(i + sd) * 0.6 + time * 0.35, L = R * (0.46 + 0.4 * hs(i + sd + 3)) * (0.85 + 0.15 * Math.sin(time * 3 + i)), wob = Math.sin(time * 4 + i * 1.7) * 0.5;
+      const ex = Math.cos(a0 + wob * 0.4) * L, ey = Math.sin(a0 + wob * 0.4) * L * 0.86, mx = Math.cos(a0 - 0.5 + wob) * L * 0.55, my = Math.sin(a0 - 0.5 + wob) * L * 0.55 * 0.86;
+      c.lineCap = 'round'; c.strokeStyle = rgba('#ff3fd8', 0.35); c.lineWidth = 9; c.beginPath(); c.moveTo(Math.cos(a0) * core * 0.6, Math.sin(a0) * core * 0.6); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      c.strokeStyle = 'rgba(6,0,14,0.95)'; c.lineWidth = 5.5; c.beginPath(); c.moveTo(Math.cos(a0) * core * 0.6, Math.sin(a0) * core * 0.6); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      c.fillStyle = rgba('#ff5cf0', 0.8); c.beginPath(); c.arc(ex, ey, 2.2, 0, PI2); c.fill();
+    }
+    // disque d'accrétion : bras spiralés plus rapides près du centre
+    add(c);
+    for (let arm = 0; arm < 5; arm++) {
+      let px = 0, py = 0;
+      for (let k = 0; k <= 26; k++) {
+        const q = k / 26, rr = core * 0.9 + (R * 0.95 - core * 0.9) * q, ang = arm / 5 * PI2 + q * 3.6 + time * (2.2 + 5.5 * (1 - q)), X = Math.cos(ang) * rr, Y = Math.sin(ang) * rr * 0.86;
+        if (k) { c.strokeStyle = rgba(q < 0.35 ? '#ffffff' : q < 0.7 ? '#ff4de0' : '#8a3cff', (0.15 + 0.7 * (1 - q)) * Math.min(1, u)); c.lineWidth = 1 + 2.4 * (1 - q); c.beginPath(); c.moveTo(px, py); c.lineTo(X, Y); c.stroke(); }
+        px = X; py = Y;
+      }
+    }
+    // poussière aspirée : traînées tangentielles qui se resserrent
+    for (let i = 0; i < 26; i++) {
+      const ph = (time * 0.55 + hs(i + sd)) % 1, rr = R * (1 - ph) + core * 0.9 * ph, ang = hs(i + 5) * PI2 + time * 1.4 + ph * 5, X = Math.cos(ang) * rr, Y = Math.sin(ang) * rr * 0.86;
+      c.strokeStyle = rgba(i & 1 ? '#ffffff' : '#ff9af0', 0.85 * (0.2 + ph) * Math.min(1, u)); c.lineWidth = 1.6; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - Math.sin(ang) * 7 * (1 + ph), Y + Math.cos(ang) * 6 * (1 + ph)); c.stroke();
+    }
+    c.restore();
+    // horizon des événements : disque noir, anneau de lumière déformée qui palpite
+    g = c.createRadialGradient(0, 0, core * 0.2, 0, 0, core * 1.05); g.addColorStop(0, '#000'); g.addColorStop(0.8, '#05000c'); g.addColorStop(1, 'rgba(5,0,12,0)'); c.fillStyle = g; ell(c, 0, 0, core * 1.05, core * 0.9); c.fill();
+    add(c); const pul = 1 + 0.06 * Math.sin(time * 9);
+    c.strokeStyle = rgba('#ff5cf0', 0.9); c.lineWidth = 3; ell(c, 0, 0, core * pul, core * pul * 0.86); c.stroke();
+    c.strokeStyle = rgba('#ffffff', 0.9); c.lineWidth = 1.3; ell(c, 0, 0, core * pul + 3, (core * pul + 3) * 0.86, 0, time * 3, time * 3 + 4.2); c.stroke();
+    glow(c, 0, 0, core * 1.9, '#b030ff', 0.28); c.restore();
+    c.restore();
+    c.save(); c.translate(x, y);
+    if (h.L >= 5) { const left = Math.max(0, h.life - h.age) / h.life; c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + PI2 * left); c.stroke(); }
+    else if (h.cap > 1) for (let k = 0; k < h.cap; k++) { c.fillStyle = k < h.got ? '#ffffff' : 'rgba(20,0,40,.8)'; c.strokeStyle = '#c8a8ff'; c.lineWidth = 1.5; c.beginPath(); c.arc((k - (h.cap - 1) / 2) * 14, -R - 8, 4.5, 0, PI2); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  WB.drawBlackHoles = function (c, g, time) { if (!g.bh) return; for (const h of g.bh) drawHole(c, h, time); };
+
+  // ---------------- VENT : tornade et rafales ----------------
+  function drawTornado(c, w, time) {
+    const fade = Math.min(1, (w.life - w.t) / 0.4, w.t / 0.25 + 0.15), grow = ease(w.t / 0.35), H = 120 * grow, sd = w.sd = w.sd != null ? w.sd : Math.random() * 30;
+    if (fade <= 0.01) return;
+    c.save(); c.globalAlpha = 0.25 * fade; c.fillStyle = '#000'; ell(c, w.x, w.y + 6, 26, 9); c.fill(); c.globalAlpha = 1;
+    // poussière au pied qui tourbillonne
+    for (let i = 0; i < 8; i++) { const a = w.rot * 0.6 + i * 0.8, d = 22 + 10 * hs(i + sd); c.fillStyle = 'rgba(210,225,215,' + 0.22 * fade + ')'; c.beginPath(); c.arc(w.x + Math.cos(a) * d, w.y + 4 + Math.sin(a) * d * 0.35, 7 + 4 * hs(i), 0, PI2); c.fill(); }
+    // silhouette de l'entonnoir : bords qui ondulent
+    const prof = u => 7 + 33 * Math.pow(u, 1.35), wob = u => Math.sin(time * 5 + u * 7 + sd) * 3.5 * u;
+    c.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 14, y = w.y + 4 - u * H; i ? c.lineTo(w.x - prof(u) + wob(u), y) : c.moveTo(w.x - prof(u) + wob(u), y); } for (let i = 14; i >= 0; i--) { const u = i / 14, y = w.y + 4 - u * H; c.lineTo(w.x + prof(u) + wob(u), y); } c.closePath();
+    const gr = c.createLinearGradient(0, w.y + 4, 0, w.y - H); gr.addColorStop(0, 'rgba(95,140,130,0.75)'); gr.addColorStop(1, 'rgba(225,245,240,0.3)'); c.globalAlpha = fade; c.fillStyle = gr; c.fill();
+    // filets de vent en hélice : fins, nombreux, à vitesses différentes
+    c.lineCap = 'round';
+    for (let i = 0; i < 16; i++) {
+      const u = i / 15, y = w.y + 4 - u * H, rx = prof(u), ry = rx * 0.3, ph = w.rot * (1.5 - u * 0.7) + i * 1.7, sx = wob(u);
+      c.strokeStyle = i & 1 ? 'rgba(255,255,255,' + 0.85 * fade + ')' : 'rgba(150,225,210,' + 0.8 * fade + ')'; c.lineWidth = 1.2 + 1.2 * (1 - u); c.beginPath(); c.ellipse(w.x + sx, y, rx, ry, 0, ph, ph + 2.2 + 1.2 * hs(i + sd)); c.stroke();
+    }
+    // débris : feuilles et poussière entraînées vers le haut
+    for (let i = 0; i < 16; i++) {
+      const ph = (time * 0.7 + hs(i + sd)) % 1, u = ph, a = w.rot * (2 - u) + i * 2.1, rx = prof(u) * (1.05 + 0.2 * hs(i)), X = w.x + Math.cos(a) * rx + wob(u), Y = w.y + 4 - u * H + Math.sin(a) * rx * 0.3;
+      c.save(); c.translate(X, Y); c.rotate(a * 2); c.globalAlpha = fade * (1 - u * 0.5); c.fillStyle = i % 3 === 0 ? '#7ab648' : i % 3 === 1 ? '#c9b78a' : '#ffffff'; c.beginPath(); c.ellipse(0, 0, 3.4 - u, 1.6, 0, 0, PI2); c.fill(); c.restore();
+    }
+    c.restore();
+  }
+  WB.cineTornado = drawTornado;
+  function gust(c, e, u, a, t) {   // souffle : filets courbes qui partent du centre en tourbillonnant, nuage de poussière devant
+    const R = e.r, front = R * ease(u * 1.6), half = e.half, n = Math.max(7, Math.round(half * 15)), s0 = e._s = e._s != null ? e._s : Math.random() * 20;
+    if (half > 1.2) {   // souffle à 360° : arcs qui tournent en s'éloignant, comme une onde de vent
+      c.save(); c.translate(e.x, e.y); c.lineCap = 'round';
+      for (let i = 0; i < 18; i++) {
+        const f = cl(u * 1.6 - hs(i * 3 + s0) * 0.2), rr = R * ease(f) * (0.4 + 0.6 * hs(i + 1)), a0 = i * PI2 / 18 + t * 2.4 + hs(i + 4), len = 0.5 + 0.9 * hs(i + 7);
+        if (rr < 6) continue; const fa = a * (1 - f * 0.4);
+        c.strokeStyle = 'rgba(140,220,205,' + 0.4 * fa + ')'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, rr, a0, a0 + len); c.stroke();
+        c.strokeStyle = 'rgba(240,255,252,' + 0.9 * fa + ')'; c.lineWidth = 1.5; c.stroke();
+        const ex = Math.cos(a0 + len) * rr, ey = Math.sin(a0 + len) * rr; c.beginPath(); c.arc(ex, ey, 3 + 2 * hs(i + 9), a0 + len, a0 + len + 4.2); c.stroke();
+      }
+      c.strokeStyle = 'rgba(255,255,255,' + 0.55 * a + ')'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, front, 0, PI2); c.stroke();
+      c.restore();
+      for (let i = 0; i < 8; i++) { const an = hs(i + s0) * PI2, d = front * (0.5 + 0.5 * hs(i + 2)); c.fillStyle = 'rgba(215,225,215,' + 0.2 * a + ')'; c.beginPath(); c.arc(e.x + Math.cos(an) * d, e.y + Math.sin(an) * d, 8 + 10 * u, 0, PI2); c.fill(); }
+      return;
+    }
+    c.save(); c.translate(e.x, e.y); c.rotate(e.ang); c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const q = n === 1 ? 0.5 : i / (n - 1), an = -half + 2 * half * q + (hs(i + s0) - 0.5) * 0.15, lag = hs(i * 3 + s0) * 0.35, f = cl((u * 1.6 - lag * 0.5)), d1 = R * ease(f), d0 = Math.max(0, d1 - R * (0.32 + 0.2 * hs(i)));
+      if (d1 < 4) continue; const sw = 0.2 * (hs(i + 5) - 0.5) + Math.sin(t * 9 + i) * 0.03;
+      c.strokeStyle = 'rgba(235,255,250,' + 0.9 * a + ')'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(Math.cos(an) * d0, Math.sin(an) * d0); c.quadraticCurveTo(Math.cos(an + sw * 1.8) * (d0 + d1) / 2, Math.sin(an + sw * 1.8) * (d0 + d1) / 2, Math.cos(an + sw) * d1, Math.sin(an + sw) * d1); c.stroke();
+      c.strokeStyle = 'rgba(140,220,205,' + 0.45 * a + ')'; c.lineWidth = 4.5; c.stroke();
+      if (f > 0.1 && f < 0.95) { const cx = Math.cos(an + sw) * d1, cy = Math.sin(an + sw) * d1; c.strokeStyle = 'rgba(255,255,255,' + 0.8 * a + ')'; c.lineWidth = 1.3; c.beginPath(); c.arc(cx, cy, 4 + 3 * hs(i + 9), t * 10 + i, t * 10 + i + 4); c.stroke(); }   // petit tourbillon en tête
+    }
+    if (half > 1) { c.strokeStyle = 'rgba(255,255,255,' + 0.5 * a + ')'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, front, -half, half); c.stroke(); }
+    c.restore();
+    for (let i = 0; i < 6; i++) { const an = e.ang + (hs(i + s0) * 2 - 1) * half, d = front * (0.6 + 0.4 * hs(i + 2)); c.fillStyle = 'rgba(215,225,215,' + 0.2 * a + ')'; c.beginPath(); c.arc(e.x + Math.cos(an) * d, e.y + Math.sin(an) * d, 8 + 10 * u, 0, PI2); c.fill(); }
+  }
+
+  // ---------------- EAU : vague ----------------
+  function drawTide(c, e, time) {
+    const s = cl(e.t / e.T), d = e.D * ease(s), post = e.t > e.T ? seg(e.t, e.T, e.T + 0.3) : 0, W = e.w * 1.15, ca = Math.cos(e.ang), sa = Math.sin(e.ang), sd = e.k * 7 + 3;
+    const P = (x, y) => [e.x + ca * x - sa * y, e.y + sa * x + ca * y];   // repère de la vague -> écran
+    const rise = back(seg(s, 0, 0.25)), H = (22 + 8 * e.k) * rise * (1 - post * 0.8), fadeAll = 1 - post * 0.7;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    // sillage mouillé derrière la vague
+    const tail = Math.max(0, d - 190); let p0 = P(tail, -W * 0.5), p1 = P(d, -W), p2 = P(d, W), p3 = P(tail, W * 0.5);
+    c.globalAlpha = 0.28 * fadeAll; c.fillStyle = '#1b5fbf'; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.lineTo(p3[0], p3[1]); c.closePath(); c.fill();
+    // rides qui s'élargissent derrière
+    for (let i = 1; i <= 3; i++) { const dd = d - 40 * i - 10 * Math.sin(time * 6 + i), ww = W * (1 - 0.1 * i); if (dd < 10) continue; c.globalAlpha = (0.55 - 0.13 * i) * fadeAll; c.strokeStyle = '#bfe9ff'; c.lineWidth = 2; c.beginPath(); for (let j = 0; j <= 10; j++) { const y = (j / 10 * 2 - 1) * ww, x = dd - 18 * (1 - (y / ww) ** 2) * 0 - Math.abs(y) * 0.28, q = P(x + 20 * (1 - (y / ww) ** 2), y); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
+    // mur d'eau : la ligne de front (en arc) est extrudée vers le haut ; face dégradée du bleu profond à la crête claire
+    const crest = y => d + 30 * (1 - (y / W) ** 2) * (0.85 + 0.15 * Math.sin(time * 7 + y * 0.2 + sd));
+    const N = 26, base = [], top = [], back1 = [];
+    for (let j = 0; j <= N; j++) { const y = (j / N * 2 - 1) * W, tw = Math.sin(time * 9 + j * 0.9 + sd) * 2.2, pt = P(crest(y), y), pb = P(Math.max(0, crest(y) - 64), y * 0.9); base.push([pt[0], pt[1]]); top.push([pt[0], pt[1] - H + tw]); back1.push([pb[0], pb[1] - H * 0.82]); }
+    let y0 = 1e9, y1 = -1e9; for (const p of top) y0 = Math.min(y0, p[1]); for (const p of base) y1 = Math.max(y1, p[1]);
+    // dessus de la vague (arrière de la crête), clair et translucide
+    c.globalAlpha = 0.6 * fadeAll; c.fillStyle = '#7fd0ff'; c.beginPath(); top.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); for (let j = N; j >= 0; j--) c.lineTo(back1[j][0], back1[j][1]); c.closePath(); c.fill();
+    // face avant
+    const gr = c.createLinearGradient(0, y0, 0, y1 + 2); gr.addColorStop(0, '#e8fbff'); gr.addColorStop(0.18, '#7fd3ff'); gr.addColorStop(0.55, '#2a86ea'); gr.addColorStop(1, '#0a3f9e');
+    c.globalAlpha = 0.95 * fadeAll; c.fillStyle = gr; c.beginPath(); top.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); for (let j = N; j >= 0; j--) c.lineTo(base[j][0], base[j][1]); c.closePath(); c.fill();
+    // filets d'eau qui coulent sur la face, courbes et clairs
+    c.lineWidth = 1.5; for (let k = 1; k < 12; k++) { const j = Math.round(k / 12 * N), a0 = base[j], a1 = top[j], wv = Math.sin(time * 5 + k * 2 + sd) * 3; c.globalAlpha = (0.22 + 0.2 * hs(k + sd)) * fadeAll; c.strokeStyle = '#ffffff'; c.beginPath(); c.moveTo(a0[0], a0[1]); c.quadraticCurveTo((a0[0] + a1[0]) / 2 + wv, (a0[1] + a1[1]) / 2, a1[0], a1[1] + 3); c.stroke(); }
+    // ombre au pied de la face : l'eau est sombre là où elle touche le sol
+    c.globalAlpha = 0.35 * fadeAll; c.strokeStyle = '#06265f'; c.lineWidth = 5; c.beginPath(); base.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+    // crête d'écume : trait épais irrégulier + lèvres qui s'enroulent vers l'avant
+    c.globalAlpha = fadeAll; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.beginPath(); top.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+    c.lineWidth = 1.8; for (let j = 1; j < N; j += 2) { const p = top[j], rr = 5 + 4 * hs(j + sd), ph = time * 6 + j; c.beginPath(); c.arc(p[0] + ca * 4, p[1] + sa * 4 + 2, rr, ph, ph + 4.2); c.stroke(); }
+    c.globalAlpha = 0.5 * fadeAll; c.lineWidth = 1.4; c.beginPath(); top.forEach((p, j) => j ? c.lineTo(p[0], p[1] + H * 0.22) : c.moveTo(p[0], p[1] + H * 0.22)); c.stroke();
+    // écume accrochée au pied
+    for (let j = 0; j <= N; j += 2) { const p = base[j], r = 4 + 3 * hs(j + sd + 5); c.globalAlpha = 0.55 * fadeAll; c.fillStyle = '#eaf9ff'; c.beginPath(); c.arc(p[0] + Math.sin(time * 4 + j) * 3, p[1] + 1, r, 0, PI2); c.fill(); }
+    // mousse et gouttes projetées devant la crête, qui retombent en arc
+    for (let i = 0; i < 22; i++) {
+      const y = (hs(i + sd) * 2 - 1) * W, ph = (time * 1.5 + hs(i + 9 + sd)) % 1, pt = P(crest(y) + 4 + 34 * ph, y), up = Math.sin(ph * Math.PI) * (16 + 22 * hs(i + 3));
+      c.globalAlpha = (1 - ph * 0.6) * fadeAll; c.fillStyle = i & 1 ? '#ffffff' : '#bfe9ff'; c.beginPath(); c.arc(pt[0], pt[1] - H * 0.6 - up, 1.6 + 1.8 * hs(i + 1) * (1 - ph * 0.5), 0, PI2); c.fill();
+    }
+    if (post > 0) {   // la vague retombe en gerbe d'écume
+      for (let i = 0; i < 16; i++) { const y = (hs(i) * 2 - 1) * W, pt = P(d + 10 + 24 * post * hs(i + 4), y), up = Math.sin(post * Math.PI) * (26 + 30 * hs(i + 2)); c.globalAlpha = (1 - post) * 0.9; c.fillStyle = '#eaf9ff'; c.beginPath(); c.arc(pt[0], pt[1] - up, 2.4 + 2 * hs(i + 6), 0, PI2); c.fill(); }
+      c.globalAlpha = 0.5 * (1 - post); c.strokeStyle = '#bfe9ff'; c.lineWidth = 3; const m = P(d, 0); ell(c, m[0], m[1], W * (0.4 + 0.9 * post), W * (0.4 + 0.9 * post) * SQ); c.stroke();
+    }
+    c.restore();
+  }
+  WB.drawTide = function (ctx, e, time) { drawTide(ctx, e, time); };
+
   WB.cineCrystal = crystal; WB.cineSnowflake = snowflake;
   WB.cineFx = function (c, e) {
     switch (e.type) {
@@ -153,6 +301,7 @@
       case 'cn_firehit': fireHit(c, e); return true;
       case 'cn_warn': boltWarn(c, e); return true;
       case 'cn_bolt': boltStrike(c, e); return true;
+      case 'wave': if (e.col === '#d6f4ee') { gust(c, e, cl(e.t / e.life), Math.max(0, 1 - e.t / e.life), e.t); return true; } return false;
     }
     return false;
   };

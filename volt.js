@@ -26,23 +26,31 @@
   // ---------- éclairs : tracé irrégulier, ramifié, qui change plusieurs fois par seconde ----------
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // points d'un éclair entre deux points ; amp = dérive latérale maximale
-  function bolt(x1, y1, x2, y2, seed, amp, segs) {
-    const r = mulberry(seed | 0), pts = [[x1, y1]], dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len; segs = segs || Math.max(4, Math.round(len / 22));
-    for (let i = 1; i < segs; i++) { const u = i / segs, o = (r() - 0.5) * 2 * amp * Math.sin(u * PI) ** 0.6; pts.push([x1 + dx * u + nx * o, y1 + dy * u + ny * o]); }
-    pts.push([x2, y2]); return pts;
+  function bolt(x1, y1, x2, y2, seed, amp, segs) {   // tracé fractal (déplacement du milieu) : beaucoup de petits décrochements, comme une vraie foudre
+    const r = mulberry(seed | 0), dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const want = Math.min(64, Math.max(8, Math.round(len / 9))); let n = 2; while (n < want) n *= 2;
+    const off = new Array(n + 1).fill(0); let step = n, am = amp;
+    while (step > 1) { const h = step >> 1; for (let i = h; i < n; i += step) off[i] = (off[i - h] + off[i + h]) / 2 + (r() - 0.5) * 2 * am; step = h; am *= 0.56; }
+    const pts = []; for (let i = 0; i <= n; i++) { const u = i / n; pts.push([x1 + dx * u + nx * off[i], y1 + dy * u + ny * off[i]]); } return pts;
   }
   function strokePts(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
-  // éclair complet : halo bleu profond, corps bleu, cœur blanc, ramifications
+  // éclair complet : lueur large très légère, corps fin bleu, cœur blanc très fin, filaments fantômes qui frémissent, ramifications qui se subdivisent
   function drawBolt(c, x1, y1, x2, y2, seed, w, amp, branches, alpha) {
-    const pts = bolt(x1, y1, x2, y2, seed, amp); c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.lineJoin = 'round'; c.lineCap = 'round';
-    c.strokeStyle = 'rgba(40,90,255,.35)'; c.lineWidth = w * 4.2; strokePts(c, pts);
-    c.strokeStyle = '#4aa4ff'; c.lineWidth = w * 1.9; strokePts(c, pts);
-    c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1, w * 0.7); strokePts(c, pts);
-    if (branches) { const r = mulberry(seed * 7 + 3); for (let k = 0; k < branches; k++) { const i = 1 + Math.floor(r() * (pts.length - 2)), p = pts[i], a = Math.atan2(y2 - y1, x2 - x1) + (r() - 0.5) * 2.2, L = (Math.hypot(x2 - x1, y2 - y1)) * (0.12 + r() * 0.16), bp = bolt(p[0], p[1], p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L, seed + k * 13, amp * 0.5, 4);
-      c.strokeStyle = '#7fc2ff'; c.lineWidth = w * 0.9; strokePts(c, bp); c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(0.8, w * 0.35); strokePts(c, bp); } }
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; const a0 = alpha == null ? 1 : alpha, pts = bolt(x1, y1, x2, y2, seed, amp);
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.globalAlpha = a0 * 0.14; c.strokeStyle = '#3a78ff'; c.lineWidth = w * 2.8; strokePts(c, pts);
+    c.globalAlpha = a0 * 0.55; c.strokeStyle = '#5db4ff'; c.lineWidth = Math.max(0.9, w * 0.62); strokePts(c, pts);
+    c.globalAlpha = a0; c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(0.6, w * 0.22); strokePts(c, pts);
+    for (let k = 0; k < 2; k++) { const g2 = bolt(x1, y1, x2, y2, seed * 5 + k * 31 + 7, amp * 1.3); c.globalAlpha = a0 * 0.4; c.strokeStyle = '#cfe9ff'; c.lineWidth = 0.7; strokePts(c, g2); }   // frémissement
+    const r = mulberry(seed * 7 + 3), nb = branches ? branches * 2 + 1 : 0, ang0 = Math.atan2(y2 - y1, x2 - x1);
+    for (let k = 0; k < nb; k++) {
+      const i = 1 + Math.floor(r() * (pts.length - 2)), p = pts[i], a = ang0 + (r() - 0.5) * 2.4, Lb = L * (0.1 + r() * 0.22), q = [p[0] + Math.cos(a) * Lb, p[1] + Math.sin(a) * Lb], bp = bolt(p[0], p[1], q[0], q[1], seed + k * 13, amp * 0.6);
+      c.globalAlpha = a0 * 0.45; c.strokeStyle = '#5db4ff'; c.lineWidth = Math.max(0.8, w * 0.38); strokePts(c, bp); c.globalAlpha = a0 * 0.9; c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(0.5, w * 0.14); strokePts(c, bp);
+      if (r() < 0.55) { const m = bp[Math.floor(bp.length * 0.55)], a2 = a + (r() - 0.5) * 2, q2 = [m[0] + Math.cos(a2) * Lb * 0.5, m[1] + Math.sin(a2) * Lb * 0.5], sp = bolt(m[0], m[1], q2[0], q2[1], seed + k * 29, amp * 0.35); c.globalAlpha = a0 * 0.7; c.strokeStyle = '#bfe4ff'; c.lineWidth = Math.max(0.5, w * 0.12); strokePts(c, sp); }   // sous-branche
+    }
     c.restore();
   }
-  const SEED = time => Math.floor(time * 16);   // l'éclair « tremble » 16 fois par seconde
+  const SEED = time => Math.floor(time * 30);   // l'éclair « tremble » 30 fois par seconde
 
   // ---------- sons (distance au joueur) ----------
   function snd(f, n, v) { const g = G(), pl = g.player; if (!pl) return; const dd = dist(pl, f), vv = (f === pl ? 1 : Math.max(0, 1 - dd / 760) * 0.85) * (v == null ? 1 : v); if (vv > 0.04) WB.snd.play(n, vv); }

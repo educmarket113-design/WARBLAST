@@ -482,7 +482,7 @@ WB.GUIDE.fire = ['Piment', 'Boules de feu, rayons, puis lance-flammes. La brûlu
   }
   const upd = WB.updateHands, drw = WB.drawHands;
   WB.updateHands = function (dt) { upd(dt); WB.updateWhirls(dt); };
-  WB.drawHands = function (ctx, g, time) { drw(ctx, g, time); if (g.whirls) for (const w of g.whirls) drawTornado(ctx, w, time); };
+  WB.drawHands = function (ctx, g, time) { drw(ctx, g, time); if (g.whirls) for (const w of g.whirls) (WB.cineTornado || drawTornado)(ctx, w, time); };
 })(window.WB);
 WB.GUIDE.wind = ['Poire', 'Repousse et étourdit, mais les ennemis gardent leurs capacités.', ['Un souffle qui repousse un seul ennemi.', 'Onde à 360° : tous les ennemis dans un rayon deux fois plus grand.', 'Un tourbillon visible qui tourne autour de toi puis s\'éloigne ; il capture 2 ennemis au plus et les projette.', 'Deux tourbillons qui t\'accompagnent ; celui qui capture s\'éloigne avec sa prise.', 'Onde 360°, puis 4 tourbillons : 2 gardes autour de toi, 2 chasseurs qui poursuivent les ennemis.']];
 
