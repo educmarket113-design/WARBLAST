@@ -1158,6 +1158,7 @@ WB.GUIDE.wall = ['Fruit de terre', 'Mur ou terre qui protège et blesse.', ['Un 
     }
     if (g.shw) for (const w of g.shw) { const u = w.t / 0.6; c.strokeStyle = 'rgba(255,230,140,' + (1 - u) + ')'; c.lineWidth = 12 * (1 - u) + 2; c.beginPath(); c.arc(w.x, w.y, w.R * u, 0, PI2); c.stroke(); }
   };
+  WB.SHV = { P: P, DUR: DUR, ZONE: ZONE, panelAng: panelAng, faceAng: faceAng };   // lu par cine2.js (dessin du bouclier)
   const u1 = WB.updateHands, d1 = WB.drawHands;
   WB.updateHands = function (dt) { u1(dt); WB.updateShields(dt); };
   WB.drawHands = function (ctx, g, time) { d1(ctx, g, time); WB.drawShields(ctx, g, time); };
