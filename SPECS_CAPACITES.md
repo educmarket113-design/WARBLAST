@@ -660,3 +660,12 @@ Les aperçus des personnages spéciaux sortaient du cadre (échelle fixe 3,3 pou
 
 ## Niveau 3, Acte 1 (2026-12-06)
 Décisions : carte 176x112 tuiles par monde (les modes classiques restent 72x44) ; abysse = tuile 2 avec `W.abyss`, mort après 0,55 s ; 70 hostiles avec ids stables, un cœur par mort ; civils non combattants hors de G.F ; cinématique via `R.cin` (R.cine est réservé au Seigneur de la Foudre). Valeurs provisoires, détail dans CHAPITRE_ABYSSES_ETAT.md.
+
+## Vie des invocations (décision du propriétaire, 16/12/2026, appliquée le 21/12), en attente de validation
+Règle : chaque invocation a sa propre vie, et l'adversaire peut s'en débarrasser avant qu'elle n'agisse sur lui. Elle remplace la mention « sans PV » du dragon plus haut.
+- Déjà conforme avant : squelettes, chevalier, golems, bras et titan, tourelles, clones, murs de la prison du titan, araignée géante (barre de vie propre).
+- Ajouté dans `summons.js` : petites araignées rouges (45 PV), têtes de dragon (100 / 160 / 240 / 340 / 560 PV selon le niveau, touchables dès qu'elles ont émergé), requins à zone durable (niveaux 2, 4 et 5 : 150 / 280 / 450 PV, touchables à la nageoire ou au centre de la flaque). Valeurs de vie provisoires.
+- Quand une invocation meurt, ses attaques déjà lancées mais pas encore résolues s'annulent (griffes et crocs du dragon, toiles en file des araignées). Barre de vie au-dessus dès qu'elle est touchée, éclat blanc au coup, éclats à la mort.
+- Touché par : zones (`splash`), arcs, élans (Vitesse), projectiles, mêlée de la faux. Jamais par son propre camp.
+- Limites connues : les capacités qui ne passent pas par ces cinq chemins de dégâts (rayons de feu, zones de glace, foudre, trou noir, tornades) ne touchent pas encore les invocations. Les bots ne visent pas les invocations exprès. Le temple du nécromancien, les requins instantanés (niveaux 1 et 3) et les flammes au sol du dragon n'ont pas de vie.
+- Testé : araignées (45 PV, 2 coups de 30 les tuent, un coup ami ne fait rien), dragon niveau 3 (240 PV) et niveau 1 (2 griffes en cours annulées à la mort), requin niveau 2 (150 PV), 0 erreur JS. Pas testé : téléphone, multijoueur réseau, niveaux 2, 4, 5 du dragon, niveaux 4 et 5 du requin.

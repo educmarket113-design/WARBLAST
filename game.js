@@ -487,6 +487,7 @@
         const a = Math.atan2(t.y - y, t.x - x); if (o.knock) G.knock(t, Math.cos(a), Math.sin(a), o.knock); if (o.stun) G.status(t, 'stun', o.stun);
       }
       for (const s of G.spiders) if (s.alive && Math.hypot(s.x - x, s.y - y) < r + s.r) G.hitSpider(s, dmg, f);
+      if (WB.sumHit) WB.sumHit(G, x, y, r, dmg, f);
       for (const w of G.walls) if (rectDist(w, x, y) < r) hitWall(w, dmg);
       for (const tu of G.turrets) if (tu.owner.team !== f.team && Math.hypot(tu.x - x, tu.y - y) < r + 18) hitTurret(tu, dmg);
       return hit;
@@ -499,6 +500,7 @@
         if (Math.abs(da) <= half || d < 40) { G.damage(t, dmg, f, ab); G.knock(t, Math.cos(ang), Math.sin(ang), 200); }
       }
       for (const s of G.spiders) if (s.alive && Math.hypot(s.x - x, s.y - y) < r) G.hitSpider(s, dmg, f);
+      if (WB.sumHit) WB.sumHit(G, x, y, r, dmg, f);
       for (const w of G.walls) if (rectDist(w, x, y) < r) hitWall(w, dmg);
     };
     function rectDist(w, x, y) { const dx = Math.max(Math.abs(x - w.x) - w.w / 2, 0), dy = Math.max(Math.abs(y - w.y) - w.h / 2, 0); return Math.hypot(dx, dy); }
@@ -777,6 +779,7 @@
         f.x += d.dx * step; f.y += d.dy * step; W.collide(f, G.walls);
         for (const t of G.F) if (t.alive && t.team !== f.team && !d.hit.has(t.id) && !(t.st.jump || t.ghost) && dist(f, t) < f.r + t.r + 6) { d.hit.add(t.id); G.damage(t, d.dmg, f, 'dash'); G.knock(t, d.dx, d.dy, 350); G.fx('burst', t.x, t.y, { col: '#ffe27a', n: 8, life: 0.4 }); }
         for (const s of G.spiders) if (s.alive && dist(f, s) < f.r + s.r + 6) G.hitSpider(s, d.dmg, f);
+        if (WB.sumHit && d.dmg > 0) { d.sumHit = (d.sumHit || 0) - dt; if (d.sumHit <= 0) { d.sumHit = 0.12; WB.sumHit(G, f.x, f.y, f.r + 8, d.dmg, f); } }
         if (d.t <= 0) { f.dash = null; f.vx = d.dx * 160; f.vy = d.dy * 160; }
       } else {
         f.x += (f.vx + f.kx) * dt; f.y += (f.vy + f.ky) * dt;
@@ -844,6 +847,7 @@
           if (dead) break;
           for (const sp of G.spiders) if (sp.alive && Math.hypot(sp.x - p.x, sp.y - p.y) < sp.r + p.r) { G.hitSpider(sp, 14, p.owner); dead = true; break; }
           if (dead) break;
+          if (WB.sumHit && p.owner && WB.sumHit(G, p.x, p.y, p.r, 14, p.owner)) { dead = true; break; }
           if (WB.shieldProj) { const sr = WB.shieldProj(p); if (sr === 1) { dead = true; break; } }
           for (const t of G.F) {
             if (!t.alive || t.team === p.owner.team || (t.st.jump || t.ghost)) continue;

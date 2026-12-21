@@ -288,3 +288,6 @@ Visuel seulement, dégâts, portées, durées et cycles inchangés. cine2.js est
 - Vitesse : ruban effilé derrière l'élan, filets blancs, images rémanentes, arc de choc devant, onde et poussière au départ.
 - Testé en jeu : bouclier 1, 2, 5, téléportation 1 et 3, mur 1, 3, 4, élan de vitesse (déclenché directement) : 0 erreur, 61 à 63 images par seconde sur ordinateur. NON testé : téléphone, bouclier 3 et 4, téléportation 2, 4 et 5, mur 2 et 5, la pluie de météorites du mur 4 (il faut un ennemi), les charges de Vitesse vers un ennemi, la fin du bouclier (pas de brisure dessinée).
 - Capacités pas encore reprises : Fourche, Invisibilité, Araignée, Clown, Nécromancien, Tourelle, Rebond, Voleur, Invocation, Annulation, Clonage explosif, Saut.
+
+## Vie des invocations (21/12/2026), summons.js
+Voir SPECS_CAPACITES.md, section « Vie des invocations ». Petites araignées, dragons et requins (zones durables) ont maintenant des points de vie et peuvent être détruits par les adversaires avant d'agir. Cinq chemins de dégâts de game.js et evolve.js appellent `WB.sumHit`. Valeurs de vie provisoires.

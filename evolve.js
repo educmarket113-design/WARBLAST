@@ -588,6 +588,7 @@ WB.GUIDE.wind = ['Poire', 'Repousse et étourdit, mais les ennemis gardent leurs
           hs.add(t); g.damage(t, a.dmg, f, 'scythe'); g.knock(t, Math.cos(ps.seg.kdir), Math.sin(ps.seg.kdir), 200); applyPoison(g, a, t);
         }
         for (const s of (g.spiders || [])) if (s.alive && Math.hypot(s.x - f.x, s.y - f.y) < reach && !(fk.sp && fk.sp.has(s))) { fk.sp = fk.sp || new Set(); fk.sp.add(s); g.hitSpider(s, a.dmg, f); }
+        if (WB.sumHit && !(fk.sm && fk.sm > g.t - 0.3)) { fk.sm = g.t; WB.sumHit(g, f.x, f.y, reach, a.dmg, f); }
       }
       if (!anyLive) g.forks.splice(i, 1);
     }
