@@ -291,3 +291,6 @@ Visuel seulement, dégâts, portées, durées et cycles inchangés. cine2.js est
 
 ## Vie des invocations (21/12/2026), summons.js
 Voir SPECS_CAPACITES.md, section « Vie des invocations ». Petites araignées, dragons et requins (zones durables) ont maintenant des points de vie et peuvent être détruits par les adversaires avant d'agir. Cinq chemins de dégâts de game.js et evolve.js appellent `WB.sumHit`. Valeurs de vie provisoires.
+
+## Araignée géante niveau 5 (21/12/2026)
+Nouveau dessin original (cine2.js, `WB.drawMount`) : araignée de braise, corps noir en plaques, fissures orange qui pulsent, genoux incandescents, huit pattes à deux segments avec pas alternés, six yeux ambrés, crochets avec goutte de venin. Gameplay inchangé (PV 1,6x, 15 s, échelle 1,45, barre de vie et libellé identiques). Le dessin de référence fourni n'est pas reproduit. Testé : rendu isolé (repos, marche, flash de coup), lancer en jeu niveau 5, 0 erreur JS, 62 fps sur Chromium desktop. Non testé : téléphone réel.

@@ -165,4 +165,60 @@
       c.restore();
     }
   };
+
+  // ---------------- ARAIGNÉE GÉANTE (niveau 5) : araignée de braise, dessin original ----------------
+  // Corps noir en plaques, fissures de braise qui pulsent, huit pattes à deux articulations qui marchent, six yeux ambrés, deux crochets.
+  function emberSpider(c, f, m, time) {
+    const ang = Math.atan2(f.face.y, f.face.x), mv = Math.hypot(f.vx || 0, f.vy || 0) > 25, ph = time * (mv ? 14 : 2.4), fl = m.flash > 0, pul = 0.5 + 0.5 * Math.sin(time * 3);
+    c.save(); c.translate(f.x, f.y);
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 13, 74, 28, 0, 0, PI2); c.fill();
+    glow(c, -18, 0, 66, '#ff6a1a', 0.16 + 0.1 * pul);
+    c.rotate(ang); c.lineCap = 'round'; c.lineJoin = 'round';
+    // pattes : quatre paires, deux segments, pas alternés (les pattes 1 et 3 d'un côté avec 2 et 4 de l'autre)
+    const rootX = [17, 7, -6, -17], aOut = [0.62, 1.28, 1.86, 2.5], L1 = [32, 38, 38, 35], L2 = [38, 44, 44, 41];
+    for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
+      const sw = Math.sin(ph + i * 1.7 + (sd > 0 ? 0 : Math.PI)) * (mv ? 0.34 : 0.07), a = aOut[i] * sd + sw * 0.55, kx = rootX[i] + Math.cos(a) * L1[i], ky = sd * 7 + Math.sin(a) * L1[i];
+      const b = a - sd * 0.5 + sw * 0.5, fx = kx + Math.cos(b) * L2[i], fy = ky + Math.sin(b) * L2[i];
+      for (const [col, w1, w2] of [[fl ? '#ffffff' : '#140709', 9, 6], [fl ? '#ffd0c0' : '#3c1218', 5.5, 3.2]]) {
+        c.strokeStyle = col; c.lineWidth = w1; c.beginPath(); c.moveTo(rootX[i], sd * 7); c.lineTo(kx, ky); c.stroke(); c.lineWidth = w2; c.beginPath(); c.moveTo(kx, ky); c.lineTo(fx, fy); c.stroke();
+      }
+      c.fillStyle = '#ff8a2a'; c.globalAlpha = 0.5 + 0.5 * pul; c.beginPath(); c.arc(kx, ky, 3.2, 0, PI2); c.fill(); c.globalAlpha = 1;       // genou incandescent
+      c.strokeStyle = 'rgba(255,150,60,.75)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(rootX[i] + (kx - rootX[i]) * 0.45, sd * 7 + (ky - sd * 7) * 0.45 - 2.5); c.lineTo(rootX[i] + (kx - rootX[i]) * 0.45, sd * 7 + (ky - sd * 7) * 0.45 + 2.5); c.stroke();   // anneau sur la cuisse
+      c.fillStyle = '#e6d2b4'; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + Math.cos(b + 0.35) * 8, fy + Math.sin(b + 0.35) * 8); c.lineTo(fx + Math.cos(b - 0.35) * 5, fy + Math.sin(b - 0.35) * 5); c.closePath(); c.fill();   // pointe de la patte
+    }
+    // abdomen : plaques, fissures de braise, poche de venin qui pulse
+    const ag = c.createRadialGradient(-26, -6, 4, -30, 0, 40); ag.addColorStop(0, fl ? '#ffe0d8' : '#3a1418'); ag.addColorStop(1, fl ? '#ffb0a0' : '#0e0507');
+    c.fillStyle = ag; c.strokeStyle = '#080304'; c.lineWidth = 3; c.beginPath(); c.ellipse(-31, 0, 37, 29, 0, 0, PI2); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(120,36,40,.9)'; c.lineWidth = 2.6; for (const dx of [-52, -42, -31, -20]) { c.beginPath(); c.ellipse(-31 + (dx + 31) * 0.55, 0, 8 + (dx + 52) * 0.1, 25 - Math.abs(dx + 31) * 0.5, 0, -1.25, 1.25); c.stroke(); }
+    const crack = [[[-31, 0], [-40, -8], [-48, -6], [-56, -14]], [[-31, 0], [-24, 9], [-30, 17], [-24, 25]], [[-31, 0], [-44, 8], [-54, 7], [-60, 12]], [[-31, 0], [-22, -10], [-27, -18], [-20, -24]]];
+    for (const [w, col, al] of [[4.5, '#ff5a10', 0.45], [1.8, '#ffd070', 0.95]]) { c.strokeStyle = rgba(col, al * (0.6 + 0.4 * pul)); c.lineWidth = w; for (const cr of crack) { c.beginPath(); cr.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } }
+    glow(c, -31, 0, 17, '#ffb040', 0.55 + 0.35 * pul); c.fillStyle = rgba('#fff2c0', 0.7 * pul); c.beginPath(); c.ellipse(-31, 0, 6, 4.5, 0, 0, PI2); c.fill();
+    // épines dorsales
+    c.fillStyle = '#d8c4a4'; c.strokeStyle = '#1a0a0c'; c.lineWidth = 1.3; for (let i = 0; i < 7; i++) { const x = -62 + i * 8.5, h = 6 + 4 * Math.sin(i * 0.9 + 1); c.beginPath(); c.moveTo(x - 3, 0); c.lineTo(x, -h - 2); c.lineTo(x + 3, 0); c.closePath(); c.fill(); c.stroke(); }
+    // céphalothorax
+    const hg = c.createRadialGradient(10, -5, 3, 14, 0, 28); hg.addColorStop(0, fl ? '#fff0ea' : '#5a2024'); hg.addColorStop(1, fl ? '#ffc0b0' : '#150709');
+    c.fillStyle = hg; c.strokeStyle = '#080304'; c.lineWidth = 3; c.beginPath(); c.ellipse(13, 0, 25, 20, 0, 0, PI2); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,160,70,.55)'; c.lineWidth = 1.6; c.beginPath(); c.arc(13, 0, 15, -2.4, -0.7); c.stroke(); c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.stroke();
+    // palpes
+    const wig = Math.sin(time * (mv ? 12 : 5)) * 0.25;
+    for (const sd of [-1, 1]) { c.strokeStyle = '#200c10'; c.lineWidth = 5; c.beginPath(); c.moveTo(31, sd * 8); c.quadraticCurveTo(42, sd * (14 + wig * 6), 47, sd * (8 + wig * 8)); c.stroke(); c.strokeStyle = '#6a2428'; c.lineWidth = 2.6; c.stroke(); }
+    // crochets avec goutte de venin
+    for (const sd of [-1, 1]) {
+      c.fillStyle = '#efe0c8'; c.strokeStyle = '#1a0a0c'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(33, sd * 6); c.quadraticCurveTo(47, sd * 12, 52, sd * 3); c.quadraticCurveTo(46, sd * 6, 37, sd * 1.5); c.closePath(); c.fill(); c.stroke();
+      const dr = (time * 0.9 + (sd > 0 ? 0.5 : 0)) % 1; c.fillStyle = rgba('#8aff6a', 0.9 * (1 - dr)); c.beginPath(); c.arc(52 + dr * 3, sd * 3 + dr * 7 * sd, 1.8 * (1 - dr * 0.4), 0, PI2); c.fill();
+    }
+    // six yeux ambrés
+    for (const [x, y, r] of [[30, -6, 3.4], [30, 6, 3.4], [24, -12, 2.5], [24, 12, 2.5], [21, -3.5, 1.8], [21, 3.5, 1.8]]) { glow(c, x, y, r * 3.2, '#ffb030', 0.5); c.fillStyle = '#ffd860'; c.beginPath(); c.arc(x, y, r, 0, PI2); c.fill(); c.fillStyle = '#3a1000'; c.beginPath(); c.arc(x + 0.5, y, r * 0.38, 0, PI2); c.fill(); }
+    c.restore();
+  }
+  const drawMount0 = WB.drawMount;
+  WB.drawMount = function (c, f, time) {
+    const m = f.mount; if (!m) return;
+    if (!emberSpider) return drawMount0 && drawMount0(c, f, time);
+    emberSpider(c, f, m, time);
+    const p = Math.max(0, m.hp / m.max), rem = Math.max(0, 15 - m.t); c.save(); c.translate(f.x, f.y - 74);
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-34, 0, 68, 8); c.fillStyle = p > 0.5 ? '#ff6a5a' : p > 0.25 ? '#ffb04a' : '#ffe04a'; c.fillRect(-33, 1, 66 * p, 6);
+    c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.fillStyle = '#fff'; const lab = 'ARAIGNÉE ' + Math.ceil(m.hp) + ' · ' + rem.toFixed(0) + ' s'; c.strokeText(lab, 0, -3); c.fillText(lab, 0, -3);
+    if (m.labelT > 0) { c.font = 'bold 12px sans-serif'; c.strokeText(m.label, 0, -16); c.fillText(m.label, 0, -16); } c.restore();
+  };
 })(window.WB);
