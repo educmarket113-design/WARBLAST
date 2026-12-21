@@ -108,7 +108,7 @@
   function onKill(g, f, victim, vs) {
     const sl = slotOf(f); if (!sl || !f.alive) return; const L = sl.lvl; if (L < 3) return;
     const pool = vs.filter(s => s.id !== 'glut');
-    g.fx('ring', f.x, f.y, { r: 60, col: '#ff8ad0', life: 0.5, w: 5 });
+    g.fx('ring', f.x, f.y, { r: 60, col: '#ff8ad0', life: 0.5, w: 5 }); g.fx('cn_steal', victim.x, victim.y, { tx: f.x, ty: f.y - 10, life: 0.8 });
     if (L >= 4) { const heal = Math.round(victim.maxhp); f.hp = Math.min(f.maxhp, f.hp + heal); g.text(f.x, f.y - 50, '+' + heal + ' PV', '#7cff9a', 16); }
     if (!pool.length) return;
     if (L === 3) { const b = pool.slice().sort((x, y) => y.lvl - x.lvl)[0]; if (addStolen(g, f, b.id, b.lvl, b.form)) g.text(f.x, f.y - 70, 'VOL : ' + (WB.ABIL[b.id] ? WB.ABIL[b.id].name : b.id), '#ff8ad0', 15); }

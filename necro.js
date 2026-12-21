@@ -106,7 +106,7 @@
       if (near) kingSwing(g, f); else { const tg = CU.nearestFoe(g, f, 620); if (tg) kingWave(g, f, tg); }
       return false;
     }
-    g.sfx('ab_necro');
+    g.sfx('ab_necro'); g.fx('cn_runes', f.x, f.y, { r: 70 + 6 * L, life: 1.1 });
     if (L >= 5) { castTemple(g, f, L); return true; }
     summonSkels(g, f, L);
     if (L >= 2) summonKnight(g, f, L);

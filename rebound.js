@@ -51,7 +51,7 @@
       if (L >= 4) { g.status(t, 'stun', POP_STUN); t.rbPop = { t: 0 }; } else g.status(t, 'stun', 1.2 + 0.2 * L);
     }
     for (const tu of g.turrets) if (tu.owner && tu.owner.team !== f.team && dist(tu, { x: x, y: y }) < R + 18) { tu.hp -= dmg; if (tu.hp <= 0) tu.life = 0; }
-    g.fx('ring', x, y, { r: R, col: '#9affc0', life: 0.45, w: 10 }); g.fx('burst', x, y, { col: '#cfe', n: 16, life: 0.5 }); g.shake(7 + i * 2); g.sfx('boom', i ? 0.7 : 1);
+    g.fx('ring', x, y, { r: R, col: '#9affc0', life: 0.45, w: 10 }); g.fx('cn_quake', x, y, { r: R, life: 0.9 }); g.fx('burst', x, y, { col: '#cfe', n: 16, life: 0.5 }); g.shake(7 + i * 2); g.sfx('boom', i ? 0.7 : 1);
     craters(g, f, L, x, y, R, ld);
     if (!last) { // rebond suivant
       const nx = hopTarget(g, f, j);

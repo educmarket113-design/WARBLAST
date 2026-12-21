@@ -77,6 +77,7 @@
     for (const tu of g.turrets) if (tu.owner && tu.owner.team !== f.team && dist(b, tu) < G0.R + 18) { tu.hp -= G0.D; if (tu.hp <= 0) tu.life = 0; }
     // effets
     const col = giga ? '#d6a8ff' : '#b06aff';
+    if (giga || b.gen === 0) g.fx('cn_void', b.x, b.y, { r: G0.R, life: giga ? 1 : 0.7 });
     g.fx('ring', b.x, b.y, { r: G0.R, col: col, life: giga ? 0.7 : 0.4, w: giga ? 12 : 5 });
     g.fx('burst', b.x, b.y, { col: '#7a3ad8', n: giga ? 40 : b.gen === 0 ? 16 : 8, life: giga ? 0.9 : 0.5 });
     if (giga || b.gen === 0) g.fx('boom', b.x, b.y, { life: giga ? 0.8 : 0.5 });
