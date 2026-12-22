@@ -74,6 +74,30 @@
     c.restore();
   }
 
+
+  // GOLEM : formation. Cercle au sol, éclats de pierre qui convergent depuis le sol, silhouette lumineuse qui se solidifie (à la façon d'un esprit géant qui se forme)
+  const dg0 = WB.drawGolem;
+  WB.drawGolem = function (c, f, px, py, time, o) {
+    const v = f.iv; if (!v || v.emerge >= 1 || !dg0) return dg0 ? dg0(c, f, px, py, time, o) : undefined;
+    const u = v.emerge, s = f.scale || 1, R = 70 * s, seed = v.seed || 1;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glow(c, px, py, R * 1.4, '#ffb347', 0.28 * Math.sin(Math.min(1, u * 1.3) * Math.PI));
+    c.save(); c.translate(px, py); c.scale(1, SQ); c.strokeStyle = rgba('#ffd890', 0.85 * (1 - seg(u, 0.8, 1))); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R * (0.5 + 0.5 * ease(seg(u, 0, 0.3))), time * 1.5, time * 1.5 + PI2 * ease(seg(u, 0, 0.4))); c.stroke(); c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, R * 0.6, -time * 2, -time * 2 + PI2 * ease(seg(u, 0.05, 0.5))); c.stroke(); c.restore();
+    c.restore();
+    c.save();
+    const ghost = seg(u, 0.12, 0.6), solid = seg(u, 0.45, 1);
+    if (ghost > 0) { c.globalAlpha = 0.35 * ghost * (1 - solid); c.globalCompositeOperation = 'lighter'; dg0(c, f, px, py, time, o); c.globalCompositeOperation = 'source-over'; }
+    c.globalAlpha = ease(solid); if (solid > 0) dg0(c, f, px, py, time, o);
+    c.restore();
+    c.save();
+    for (let i = 0; i < 16; i++) {   // éclats : surgissent du sol, montent en arc vers le corps puis s'y fondent
+      const ph = seg(u, 0.03 + 0.03 * i * (1 - u * 0.3), 0.72 + 0.02 * i); if (ph <= 0 || ph >= 1) continue;
+      const a = hs(i + seed) * PI2, d0 = R * (0.9 + 0.7 * hs(i + 4 + seed)), q = ease(ph), x = px + Math.cos(a) * d0 * (1 - q), y = py + Math.sin(a) * d0 * (1 - q) * SQ - q * 70 * s * (0.4 + hs(i + 8 + seed)) - Math.sin(ph * Math.PI) * 30;
+      c.save(); c.translate(x, y); c.rotate(ph * 6 + i); c.globalAlpha = 1 - seg(ph, 0.8, 1); c.fillStyle = i % 2 ? '#8a8f9c' : '#6a6e7a'; const w = (5 + 6 * hs(i + 2 + seed)) * s * 0.8; c.fillRect(-w / 2, -w / 2.4, w, w / 1.2); c.strokeStyle = '#d8d0b8'; c.lineWidth = 1; c.strokeRect(-w / 2, -w / 2.4, w, w / 1.2); c.restore();
+    }
+    c.restore();
+  };
+
   const prev = WB.cineFx;
   WB.cineFx = function (c, e) {
     switch (e.type) {

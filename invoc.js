@@ -68,7 +68,7 @@
     const saved = f.thralls; f.thralls = []; g.addGolem(f, 1); const o = f.thralls[0]; f.thralls = saved.concat(o);
     const p = g.world.nearFloor(x, y, 2); o.x = p.x; o.y = p.y; o.vx = o.vy = 0;
     o.maxhp = o.hp = spec.hp; o.r = spec.r; o.scale = spec.scale; o.speed = spec.speed; o.life = 1e9; o.golemL = L; o.stoneT = 1e9; o.name = 'Golem';
-    o.iv = { L: L, kind: kind, spec: spec, cd: 0.8 + Math.random() * 0.5, punchT: 0, emerge: 0, emT: kind === 'tit' ? 1.8 : kind === 'col' ? 1.4 : 0.6, lastHp: spec.hp, hitT: 0, seed: (Math.random() * 1000) | 0, guard: false, col: kind === 'col', pref: spec.pref, att: null, stage: 0 };
+    o.iv = { L: L, kind: kind, spec: spec, cd: 0.8 + Math.random() * 0.5, punchT: 0, emerge: 0, emT: kind === 'tit' ? 2.2 : kind === 'col' ? 1.8 : 1.1, lastHp: spec.hp, hitT: 0, seed: (Math.random() * 1000) | 0, guard: false, col: kind === 'col', pref: spec.pref, att: null, stage: 0 };
     g.status(o, 'stun', o.iv.emT); o.st.invuln = Math.max(o.st.invuln || 0, o.iv.emT * 0.8);
     g.fx('ring', o.x, o.y, { r: 70 * spec.scale, col: '#b8a48a', life: 0.55, w: 7 }); g.fx('burst', o.x, o.y, { col: '#9a9fac', n: 18, life: 0.7 }); g.shake(3 + spec.scale);
     return o;
@@ -108,7 +108,19 @@
       }
       if (v.guardT > 0) { v.guardT -= dt; f.want.x = f.want.y = 0; return true; } v.guard = false;
     }
-    if (dist(f, o) > 460) { const d = dist(f, o) || 1; f.want.x = (o.x - f.x) / d; f.want.y = (o.y - f.y) / d; return true; }
+    // reste près du propriétaire : rattrape vite quand il est loin, se téléporte à côté de lui s'il est vraiment trop loin
+    const S0 = v.spec, dO = dist(f, o);
+    f.speed = dO > v.pref + 90 ? Math.max(S0.speed, (o.speed || 200) * 1.3) : S0.speed;
+    if (dO > 520) { const a = Math.atan2(f.y - o.y, f.x - o.x), p = g.world.nearFloor(o.x + Math.cos(a) * (o.r + f.r + 30), o.y + Math.sin(a) * (o.r + f.r + 30), 2); g.fx('ring', f.x, f.y, { r: 50, col: '#b8a48a', life: 0.3, w: 5 }); f.x = p.x; f.y = p.y; f.vx = f.vy = 0; g.fx('ring', f.x, f.y, { r: 50, col: '#b8a48a', life: 0.35, w: 5 }); g.fx('burst', f.x, f.y, { col: '#9a9fac', n: 10, life: 0.5 }); return true; }
+    // garde : quand un ennemi s'approche du propriétaire, le golem se place entre les deux pour encaisser à sa place
+    if (!(v.att && v.att.freeze)) {
+      let foe = null, bd = 420; for (const q of INV.foes(g, o, o.x, o.y, 420)) { const d = dist(q, o); if (d < bd) { bd = d; foe = q; } }
+      if (foe && dist(f, foe) > (S0.reach || 110) + foe.r + 40) {
+        const dx = foe.x - o.x, dy = foe.y - o.y, d = Math.hypot(dx, dy) || 1, off = o.r + f.r + 16, gx = o.x + dx / d * off, gy = o.y + dy / d * off, ex = gx - f.x, ey = gy - f.y, ed = Math.hypot(ex, ey);
+        if (ed > 10) { f.want.x = ex / ed; f.want.y = ey / ed; } else { f.want.x = f.want.y = 0; f.face.x = dx / d; f.face.y = dy / d; } return true;
+      }
+    }
+    if (dO > 460) { const d = dO || 1; f.want.x = (o.x - f.x) / d; f.want.y = (o.y - f.y) / d; return true; }
     if (v.att && v.att.freeze) { f.want.x = f.want.y = 0; return true; }
     return false;
   };

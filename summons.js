@@ -1,12 +1,12 @@
 'use strict';
-// Vie propre des invocations : petites araignées rouges, têtes de dragon, requins (zones durables).
-// Avant ce fichier ces trois-là n'avaient aucun point de vie et ne pouvaient pas être touchées.
+// Vie propre des invocations : petites araignées rouges (l'araignée géante, les squelettes, golems, tourelles et clones ont déjà leurs PV).
+// Dragon et requin de l'Invocation n'ont PAS de points de vie : ils font leur attaque puis repartent.
 // Chacune devient une cible pour les adversaires (jamais pour son propre camp). Si elle meurt, ses attaques en cours s'annulent.
 // Squelettes, chevalier, golems, tourelles, clones et araignée géante avaient déjà leurs points de vie : ils ne sont pas touchés ici.
 // Valeurs de vie : PROVISOIRES, à valider par le propriétaire du jeu (voir SPECS_CAPACITES.md).
 (function (WB) {
   const PI2 = Math.PI * 2;
-  const HP = { mini: 45, dragon: [100, 160, 240, 340, 560], shark: { 2: 150, 4: 280, 5: 450 } };
+  const HP = { mini: 45 };
   const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
   // ---- proxy persistant par invocation : x, y, r, team, hp lus à la volée
@@ -15,18 +15,12 @@
   }
   const posMini = m => [m.x, m.y], posHead = e => [e.x, e.y - 10], posFin = e => e.fin ? [e.fin.x, e.fin.y] : [e.x, e.y], posC = e => [e.x, e.y];
   function miniOf(m) { return m._px || (m._px = proxy('mini', m, HP.mini, 15, posMini, 20)); }
-  function headOf(e) { return e._px || (e._px = proxy('dragon', e, HP.dragon[e.L - 1], 28 + 7 * e.L, posHead, 54 + 12 * e.L)); }
-  function sharkOf(e) { return e._px || (e._px = proxy('shark', e, HP.shark[e.L] || 200, e.L === 2 ? 30 : 46, e.L === 2 ? posFin : posC, 26)); }
 
   // liste des invocations touchables en ce moment
   WB.sumList = function (g) {
     const out = [];
     if (g.minis) for (const m of g.minis) if (m.life > 0 && !m._px_dead) out.push(miniOf(m));
-    if (g.inv) for (const e of g.inv) {
-      if (e.dead) continue;
-      if (e.dr && !e.sink && e.t > 0.45) out.push(headOf(e));                                    // la tête est touchable dès qu'elle a émergé, jusqu'à ce qu'elle replonge
-      else if (e.sk && e.zone && (e.L === 2 || e.L === 4 || e.L === 5) && e.t > 0.5) out.push(sharkOf(e));
-    }
+    // dragon et requin : sans points de vie (décision du propriétaire, 21/12/2026) ; le golem est un combattant à part entière
     return out;
   };
 
