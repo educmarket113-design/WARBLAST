@@ -26,6 +26,7 @@
     try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { [0, 300, 900].forEach(function (d) { setTimeout(U.resize, d); }); }); } catch (e) {}
     cv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} onPointer('down', e); });
     cv.addEventListener('pointermove', function (e) { e.preventDefault(); onPointer('move', e); });
+    cv.addEventListener('wheel', function (e) { const AR = U.__arenaRect; if (AR && performance.now() - AR.t < 250) { e.preventDefault(); arenaScroll = Math.max(0, Math.min(AR.max, arenaScroll + (e.deltaY + e.deltaX > 0 ? 1 : -1))); } }, { passive: false });
     cv.addEventListener('pointerup', function (e) { e.preventDefault(); onPointer('up', e); });
     cv.addEventListener('pointercancel', function (e) { onPointer('up', e); });
     cv.addEventListener('lostpointercapture', function (e) { if (U.releasePointer) U.releasePointer(e.pointerId); });
@@ -658,10 +659,12 @@
       text('Arène tirée au sort, 4 minutes. Le terrain s\'effondre depuis les bords : le dernier présent gagne, même sans élimination.', X0 + 430, 352, 14, '#cfe0ff', 'center', 3);
     } else {
     text('Choisir une arène', X0 + 430, 196, 20, '#cfe0ff', 'center', 4);
-    const arenaItems = availableArenas(), arenaMaxScroll = Math.max(0, arenaItems.length - 2);
+    const arenaItems = availableArenas(), arenaMaxScroll = Math.max(0, arenaItems.length - 3);
     const selectedIndex = arenaItems.findIndex(a => a.id === sel.arena);
-    if (selectedIndex >= 0 && (selectedIndex < arenaScroll || selectedIndex > arenaScroll + 2)) arenaScroll = Math.max(0, Math.min(arenaMaxScroll, selectedIndex));
+    // on ne recentre sur l'arène choisie que lorsque le choix change : sinon le défilement revenait toujours en arrière
+    if (U.__arenaSeen !== sel.arena) { U.__arenaSeen = sel.arena; if (selectedIndex >= 0 && (selectedIndex < arenaScroll || selectedIndex > arenaScroll + 2)) arenaScroll = selectedIndex; }
     arenaScroll = Math.max(0, Math.min(arenaMaxScroll, arenaScroll));
+    U.__arenaRect = { x: X0 + 18, y: 207, w: 824, h: 184, max: arenaMaxScroll, t: performance.now() };
     // Fenêtre horizontale : les cartes défilent sans sortir de la zone de sélection.
     ctx.save(); ctx.beginPath(); ctx.rect(X0 + 18, 207, 824, 184); ctx.clip();
     arenaItems.forEach(function (a, i) {
@@ -851,6 +854,12 @@
     if (U.H > U.W * 1.05) { if (kind === 'down') { U.resize(); U.tryLandscape(); } else if (U.resetSticks) U.resetSticks(); return; }
     if (U.screenPointer && U.screenPointer(kind, x, y, e)) return;
     if (U.screen === 'game' || U.screen === 'results') { U.gamePointer(kind, e, px, py, x, y); return; }
+    const AR = U.__arenaRect;
+    if (AR && performance.now() - AR.t < 250 && U.screen !== 'game' && U.screen !== 'results') {   // glisser pour faire défiler les arènes (tactile et souris)
+      if (kind === 'down' && x >= AR.x && x <= AR.x + AR.w && y >= AR.y && y <= AR.y + AR.h) U.__arenaDrag = { x0: x, s0: arenaScroll, moved: false };
+      else if (kind === 'move' && U.__arenaDrag) { const d = U.__arenaDrag, dx = x - d.x0; if (Math.abs(dx) > 14) d.moved = true; if (d.moved) arenaScroll = Math.max(0, Math.min(AR.max, Math.round(d.s0 - dx / 280))); }
+      else if (kind === 'up' && U.__arenaDrag) { const d = U.__arenaDrag; U.__arenaDrag = null; if (d.moved) { pressed = null; return; } }
+    }
     if (kind === 'down') { pressed = findBtn(x, y); if (U.screen === 'title' && !pressed) { WB.snd.unlock(); U.tryLandscape(); U.go('menu'); } }
     else if (kind === 'up') { const b = pressed; pressed = null; const cur = findBtn(x, y); if (b && cur && U.sameBtn(b, cur) && cur.fn) { if (cur.snd !== false) WB.snd.play('click'); cur.fn(); } }
   }
