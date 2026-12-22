@@ -226,7 +226,11 @@
     if (f.w * unit * s > maxW) s = maxW / (f.w * unit); return s;
   }
   function specOf() { const s = U.save, sp = Object.assign({}, s.spec); if (sp.special && WB.specialOwned && !WB.specialOwned(sp.special)) { s.spec.special = null; sp.special = null; U.commit(); } return sp; }
-  function charLv() { return U.save.level || 1; } // niveau du profil, identique pour tous les personnages
+  // niveau du profil pour les personnages principaux ; un particulier a son propre niveau (voir WB.specProg)
+  function curSpecial() { const sp = U.save.spec; return sp && sp.special && WB.specProg && WB.specialDef(sp.special) ? sp.special : null; }
+  function charLv() { const id = curSpecial(); return id ? WB.specProg(U.save, id).lv : (U.save.level || 1); }
+  function lvKillsOf() { const id = curSpecial(); return id ? WB.specProg(U.save, id).kills : (U.save.lvKills || 0); }
+  U.lvKillsOf = lvKillsOf;
 
   function topBar(title, back) {
     const W = U.VW; panel(0, 0, W, 54, { r: 0, fill: 'rgba(8,12,30,.85)', stroke: 'rgba(120,150,255,.25)' });
@@ -275,7 +279,7 @@
   U.levelProgress = function (ctx, cx, y, w, compact) {
     const s = U.save, lv = s.level, T = U.text;
     if (lv >= WB.MAXLV) { T('Niveau maximum atteint', cx, y + 8, 15, '#9dffb0', 'center', 3); return; }
-    const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bx = cx - w / 2;
+    const need = WB.xpNeed(lv), have = Math.min(need, lvKillsOf()), bx = cx - w / 2;
     T('Niveau ' + lv + '  →  ' + (lv + 1), cx, y, compact ? 13 : 16, '#dfe8ff', 'center', 3);
     ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, y + 12, w, 16, 8); ctx.fill();
     if (have > 0) { ctx.fillStyle = '#ffd24a'; U.rr(ctx, bx, y + 12, Math.max(16, w * have / need), 16, 8); ctx.fill(); }
@@ -388,7 +392,7 @@
     }
     if (WB.chainMax(lv) > 1) text('Enchaînement : ' + WB.chainMax(lv) + ' capacités', px, py + 210, 13, '#ffb0ff', 'center', 3);
     if (lv < WB.MAXLV) {
-      const need = WB.xpNeed(lv), have = Math.min(need, s.lvKills || 0), bw = 270, bx = px - bw / 2, by = py + 235;
+      const need = WB.xpNeed(lv), have = Math.min(need, lvKillsOf()), bw = 270, bx = px - bw / 2, by = py + 235;
       text('Progression vers le niveau ' + (lv + 1), px, by - 12, 13, '#dfe8ff', 'center', 3);
       ctx.fillStyle = 'rgba(8,12,34,.7)'; U.rr(ctx, bx, by, bw, 18, 9); ctx.fill();
       if (have > 0) { ctx.fillStyle = '#ffd24a'; U.rr(ctx, bx, by, Math.max(18, bw * have / need), 18, 9); ctx.fill(); }
@@ -692,6 +696,7 @@
     });
     }
     if (fr) text('Connexion locale : même Wi-Fi ou partage de connexion. Aucun serveur Internet.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
+    else if (curSpecial()) text('Niveau de ce particulier : ' + charLv() + ' sur ' + WB.MAXLV + ' (il évolue séparément des personnages principaux).', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
     else text('Ton niveau est ' + charLv() + ' (le même pour tous tes personnages) : ' + WB.slotCount(charLv()) + ' case' + (charLv() > 1 ? 's' : '') + ' de capacité.', X0 + 430, H - 100, 12.5, '#cfe0ff', 'center', 3);
     if (fr) button(W / 2 - 200, H - 86, 400, 64, { label: 'CONNECTER LES AMIS', style: 'red', size: 30, fn: function () { U.openFriendNetwork(); } });
     else { button(W / 2 - 310, H - 86, 300, 64, { label: 'LANCER LA PARTIE', sub: 'contre des bots', style: 'red', size: 24, fn: function () { U.startGame(); } }); button(W / 2 + 10, H - 86, 300, 64, { label: 'JOUER EN LIGNE', sub: 'rencontrer d\'autres joueurs', style: 'blue', size: 24, fn: function () { U.openOnlineMatch(); } }); }

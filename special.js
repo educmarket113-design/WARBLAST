@@ -20,6 +20,13 @@ window.WB = window.WB || {};
   ];
   // progression : le niveau du profil renforce le particulier (valeurs provisoires, modifiables). La vie grandit déjà avec le niveau (base 300 + 30 par niveau).
   WB.SPEC_LEVEL = { dmgPerLevel: 0.04, rechPerLevel: 0.04, minRech: 0.6 };
+  // niveau propre à chaque particulier (décision du propriétaire, 22/12/2026) : un gardien démarre au niveau 2, un mini-boss au 4, un boss (choisi ou acheté) au 5, puis tous évoluent jusqu'au niveau 10
+  WB.SPEC_START = { guardian: 2, mini: 4, boss: 5 };
+  WB.specProg = function (save, id) {
+    save.specLv = save.specLv || {}; let r = save.specLv[id];
+    if (!r) { const d = WB.specialDef(id); r = save.specLv[id] = { lv: (d && WB.SPEC_START[d.tier]) || 1, kills: 0 }; }
+    return r;
+  };
   WB.specLevelDmg = lv => 1 + WB.SPEC_LEVEL.dmgPerLevel * ((lv || 1) - 1);
   WB.specLevelRech = lv => Math.max(WB.SPEC_LEVEL.minRech, 1 - WB.SPEC_LEVEL.rechPerLevel * ((lv || 1) - 1));
   WB.TIER_NAME = { guardian: 'Gardien : 3 capacités', mini: 'Mini-boss : 3 capacités', boss: 'Boss suprême : 5 capacités' };
@@ -59,7 +66,7 @@ window.WB = window.WB || {};
     f.fixed = d.caps.map(c => c.slice()); f.slots = new Array(d.caps.length).fill(null);
     f.fixed.forEach((s, i) => { f.slots[i] = WB.newAbility(s[0], s[1]); });
     if (d.excl) WB.exInit(f, d.excl);
-    // Même niveau que le joueur, mais base de puissance propre à la catégorie et à chaque personnage.
+    // Niveau propre au particulier (f.level), base de puissance propre à la catégorie et à chaque personnage.
     // Conversion de la base de conception en PV du moteur : x3. Progression de +30 PV par niveau.
     f.maxhp = Math.round((d.hpBase || (d.tier === 'boss' ? 250 : d.tier === 'mini' ? 200 : 160)) * 3 + 30 * ((f.level || 1) - 1));
     f.hp = f.maxhp;

@@ -275,6 +275,10 @@
     const coins = R.coins + (R.win ? 20 : 5), tro = G.cfg.ranked ? (R.win ? 3 : 0) + (R.rank <= 3 ? 1 : 0) + Math.floor(R.coins / 6) : 0;
     s.coins += coins; s.trophies += tro; s.stats.matches++; s.stats.kills += R.kills; if (R.win) s.stats.wins++;
     // le niveau du profil monte avec les éliminations faites dans l'intervalle du niveau en cours (les kills des niveaux précédents ne comptent plus)
+    const sid = G.player && G.player.special; if (sid && WB.specProg && WB.specialDef(sid)) {   // un particulier gagne ses propres niveaux
+      const rec = WB.specProg(s, sid); rec.kills += R.kills; let upS = 0; while (rec.lv < WB.MAXLV && rec.kills >= WB.xpNeed(rec.lv)) { rec.kills -= WB.xpNeed(rec.lv); rec.lv++; upS++; } if (rec.lv >= WB.MAXLV) rec.kills = 0;
+      U.rew = { coins: coins, tro: tro, up: upS, unlock: [] }; if (upS) { WB.snd.play('levelup'); U.showToast(WB.specialDef(sid).name + ' : niveau ' + rec.lv + ' atteint !', '#ffe27a'); } U.commit(); return;
+    }
     s.lvKills = (s.lvKills || 0) + R.kills; let up = 0, unlock = [];
     while (s.level < WB.MAXLV && s.lvKills >= WB.xpNeed(s.level)) { s.lvKills -= WB.xpNeed(s.level); s.level++; up++; if (WB.slotCount(s.level) > WB.slotCount(s.level - 1)) unlock.push('case de capacité ' + WB.slotCount(s.level)); if (WB.chainMax(s.level) > WB.chainMax(s.level - 1)) unlock.push('enchaînement de ' + WB.chainMax(s.level)); if (WB.startLv({ kind: 'player', level: s.level }) > WB.startLv({ kind: 'player', level: s.level - 1 })) unlock.push('capacités ramassées niveau ' + WB.startLv({ kind: 'player', level: s.level })); }
     if (s.level >= WB.MAXLV) s.lvKills = 0;
