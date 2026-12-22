@@ -43,10 +43,17 @@ window.WB = window.WB || {};
   function banner(R, txt, sub) { R.banner = { txt: txt, sub: sub || '', t: 0, dur: 3.4 }; }
   function retreat(G, g, lines) {
     const R = G.road; if (!g.alive) return true;
-    if (g.hp > g.maxhp * 0.35) return false;
-    g.st.invuln = 9; R.ents.push({ type: 'blink', x0: g.x, y0: g.y, x1: g.x, y1: g.y - 700, t: 0, life: 0.6 }); G.sfx('el_tp', 0.7); G.shake(6); G.fx('burst', g.x, g.y, { col: '#7fd0ff', n: 24, life: 0.7 });
-    const i = G.F.indexOf(g); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== g); g.alive = false; if (R.boss === g) R.boss = null; R.stats.retreats++;
-    for (const l of lines) say(R, 'Gardien des Tempêtes', l); return true;
+    const id = 'ret_' + (R.stats.retreats || 0), mine = R.scene && R.scene.id === id;
+    if (!mine && (R.scene || g.hp > g.maxhp * 0.35)) return false;
+    g.st.invuln = 9;
+    const go = () => {
+      R.ents.push({ type: 'blink', x0: g.x, y0: g.y, x1: g.x, y1: g.y - 700, t: 0, life: 0.6 }); G.sfx('el_tp', 0.7); G.shake(6); G.fx('burst', g.x, g.y, { col: '#7fd0ff', n: 24, life: 0.7 });
+      const i = G.F.indexOf(g); if (i >= 0) G.F.splice(i, 1); R.foes = R.foes.filter(x => x !== g); g.alive = false; if (R.boss === g) R.boss = null; R.stats.retreats++;
+    };
+    if (!WB.roadScene) { go(); for (const l of lines) say(R, 'Gardien des Tempêtes', l); return true; }
+    // scène : le Gardien, blessé, se tourne vers le joueur et parle (bulle), puis disparaît dans un éclair
+    const done = WB.roadScene.run(G, R, id, () => { const a = [{ cam: [G.player, g], snap: true }, { face: g, to: G.player }, { face: G.player, to: g }]; for (const l of lines) a.push({ say: ['Gardien des Tempêtes', l], dur: 3.8 }); a.push({ fn: go }, { wait: 0.5 }, { cam: G.player, snap: true }); a.hold = [g]; return a; }, R.sdt || 0.016);
+    return done;
   }
   function spawnMini(G, tx, ty, tier) { const R = G.road, p = G.world.nearFloor(tx * TS + TS / 2, ty * TS + TS / 2, 2), g = WB.roadSpawn(G, 'gardien', p.x, p.y, { tier: tier, alert: true, group: 'mini' }); R.boss = g; R.bossName = 'Le Gardien des Tempêtes'; R.bossTier = tier; banner(R, 'MINI-BOSS', 'Le Gardien des Tempêtes' + (tier > 1 ? ' (rang ' + tier + ')' : '')); G.sfx('el_reson', 0.7); return g; }
 
@@ -71,7 +78,7 @@ window.WB = window.WB || {};
           if (foesOf(G, 'wv').length === 0) { wv++; if (wv < 3) { w(wv); return false; } R.objs.push({ type: 'frag', id: 3, x: P.wave.x, y: P.wave.y, taken: false }); return true; } return false; } },
       { txt: 'Ramasse le fragment 3', marks: () => [P.wave], sub: () => 'Fragments : ' + fr + '/3', upd(G, R, dt) { const o = R.objs.find(o => o.type === 'frag' && o.id === 3); if (hold(G, R, 'f3', o, 60, 0.7, dt)) { o.taken = true; fr++; R.frags = fr; G.sfx('el_absorb', 0.9); G.fx('ring', o.x, o.y, { r: 90, col: '#ffe27a', life: 0.6, w: 5 }); return true; } return false; } },
       { txt: 'La clé se reforme', marks: () => [], init(G, R, s) { R.keyAnim = 0; R.stormTo = 0.5; G.sfx('el_hcharge', 0.9); }, upd(G, R, dt) { R.keyAnim += dt; if (R.keyAnim > 2.6) { say(R, 'Narrateur', 'La clé est complète. Mais quelqu\'un garde l\'entrée de la prison.', 4); return true; } return false; } },
-      { txt: 'Affronte le Gardien des Tempêtes', marks: () => g && g.alive ? [g] : [], sub: () => 'Fais-le reculer', init() { g = spawnMini(G, 52, 22, 1); say(R, 'Gardien des Tempêtes', 'Cette clé n\'ouvrira rien. Je suis le dernier rempart du Seigneur.', 4); }, upd() { return retreat(G, g, ['Tu me tiens tête... Je reviendrai plus fort.']); } },
+      { txt: 'Affronte le Gardien des Tempêtes', marks: () => g && g.alive ? [g] : [], sub: () => 'Fais-le reculer', init() { g = spawnMini(G, 52, 22, 1); }, upd(G, R, dt) { if (!R.intro1) { R.intro1 = WB.roadScene.run(G, R, 'a1_gardien', () => { const a = [{ cam: [G.player, g], snap: true }, { face: g, to: G.player }, { say: ['Gardien des Tempêtes', 'Cette clé n\'ouvrira rien. Je suis le dernier rempart du Seigneur.'], dur: 4 }, { cam: G.player, snap: true }]; a.hold = [g]; return a; }, dt); return false; } return retreat(G, g, ['Tu me tiens tête... Je reviendrai plus fort.']); } },
       { txt: 'Entre dans la prison', marks: () => [P.prison], init() { R.stormTo = 0.4; }, upd(G, R, dt) { return hold(G, R, 'pri', P.prison, 90, 1.6, dt); } }
     ];
   }
@@ -86,7 +93,9 @@ window.WB = window.WB || {};
       { txt: 'Détruis les 3 générateurs', marks: () => G.road.foes.filter(f => f.alive && f.road.cls === 'gen'), sub: () => 'Générateurs : ' + R.stats.gens + '/3',
         init() { say(R, 'Narrateur', 'Trois générateurs alimentent les verrous. Détruis-les.', 3.6); const e = extra(G); for (const q of P.gens) WB.roadSpawn(G, 'gen', q.x, q.y, { group: 'gen' }); spawn(G, [['soldier', 14, 8], ['archer', 17, 9], ['soldier', 29, 8], ['mage', 32, 9], ['soldier', 27, 36], ['archer', 31, 35]].concat(e ? [['guard', 29, 34]] : []), 'gx'); }, upd() { return R.stats.gens >= 3; } },
       { txt: 'Trouve le mécanisme', marks: () => [P.mech], init() { R.stats.gens = 3; say(R, 'Narrateur', 'Les verrous cèdent. Le mécanisme de la porte principale est dans la salle à l\'est.', 4); spawn(G, [['soldier', 48, 20], ['soldier', 48, 24], ['mage', 53, 22], ['brute', 54, 20]], 'mc'); }, upd(G, R, dt) { if (foesOf(G, 'mc').length > 0 && !nearPt(G, P.mech, 70)) return false; if (hold(G, R, 'mech', P.mech, 70, 1.6, dt)) { wall(W.gate); R.gateOpen = true; G.shake(8); G.sfx('el_metal', 0.8); G.sfx('boom', 0.5); G.fx('burst', P.gate.x, P.gate.y, { col: '#7fd0ff', n: 30, life: 1 }); say(R, 'Narrateur', 'La grande barrière s\'éteint.', 3); return true; } return false; }, sub: () => foesOf(G, 'mc').length ? 'Élimine les gardes du mécanisme' : 'Reste près du levier' },
-      { txt: 'Libère le prisonnier', marks: () => [P.cell], init() { R.objs.push({ type: 'cell', x: P.cell.x, y: P.cell.y, open: false }); }, upd(G, R, dt) { if (hold(G, R, 'cell', P.cell, 80, 1.8, dt)) { R.objs.find(o => o.type === 'cell').open = true; npc = WB.roadSpawn(G, 'npc', P.cell.x - 30, P.cell.y, { ally: true, noSpawn: true }); R.npc = npc; G.sfx('el_metal', 0.7); say(R, 'Prisonnier', 'Merci... Il faut partir d\'ici. Je connais le secret du Seigneur.', 4.2); d0 = dist(P.cell, P.safe); return true; } return false; } },
+      { txt: 'Libère le prisonnier', marks: () => [P.cell], init() { R.objs.push({ type: 'cell', x: P.cell.x, y: P.cell.y, open: false }); }, upd(G, R, dt) { if (!npc) { if (hold(G, R, 'cell', P.cell, 80, 1.8, dt)) { R.objs.find(o => o.type === 'cell').open = true; npc = WB.roadSpawn(G, 'npc', P.cell.x - 30, P.cell.y, { ally: true, noSpawn: true }); R.npc = npc; G.sfx('el_metal', 0.7); d0 = dist(P.cell, P.safe); } return false; }
+          // scène : le prisonnier sort de la cellule, vient vers le joueur et le remercie
+          return WB.roadScene.run(G, R, 'a2_merci', () => [{ cam: [G.player, npc], snap: true }, { walk: npc, to: G.player, stop: 90, speed: 110, face: G.player }, { face: G.player, to: npc }, { say: ['Prisonnier', 'Merci... Il faut partir d\'ici. Je connais le secret du Seigneur.'], dur: 4.2 }, { cam: G.player, snap: true }], dt); } },
       { txt: 'Escorte le prisonnier jusqu\'à la zone sûre', marks: () => [P.safe], sub: () => npc && npc.alive ? 'Prisonnier : ' + Math.ceil(npc.hp) + ' PV' : '',
         init() { R.escort = true; R.objs.push({ type: 'zone', x: P.safe.x, y: P.safe.y, r: 230 }); banner(R, 'ESCORTE', 'Garde-le en vie'); say(R, 'Prisonnier', 'Reste près de moi. Ils vont tout faire pour m\'arrêter.', 3.4); },
         upd(G, R, dt) {
@@ -129,7 +138,7 @@ window.WB = window.WB || {};
           if (!wvOn) { if (nearPt(G, P.waveC, 240)) { wvOn = true; w(0); } return false; }
           if (foesOf(G, 'wv').length === 0) { wv++; if (wv < 3) { w(wv); return false; } say(R, 'Narrateur', 'La cour est silencieuse. Il reste les barrières.', 3.4); return true; } return false; } },
       { txt: 'Désactive les 3 barrières d\'énergie', marks: () => R.objs.filter(o => o.type === 'console' && !o.on), sub: () => 'Barrières : ' + cons + '/3', init() { P.consoles.forEach((c, i) => R.objs.push({ type: 'console', x: c.x, y: c.y, on: false, i: i })); say(R, 'Narrateur', 'Trois consoles contrôlent les barrières. Approche-toi de chacune.', 3.8); }, upd(G, R, dt) { for (const o of R.objs) if (o.type === 'console' && !o.on && hold(G, R, 'c' + o.i, o, 70, 1.5, dt)) { o.on = true; cons++; const x = [60, 62, 64][o.i]; for (let y = 19; y <= 24; y++) W.g[y * WB.GW + x] = 0; G.shake(6); G.sfx('el_metal', 0.8); G.sfx('boom', 0.4); G.fx('burst', x * TS + 32, 22 * TS, { col: '#7fd0ff', n: 30, life: 1 }); G.fx('ring', x * TS + 32, 22 * TS, { r: 160, col: '#bfe9ff', life: 0.6, w: 6 }); } return cons >= 3; } },
-      { txt: 'Terrasse le Gardien des Tempêtes', marks: () => g && g.alive ? [g] : [], sub: () => 'Il garde la salle du cœur', init() { g = spawnMini(G, 53, 20, 3); say(R, 'Gardien des Tempêtes', 'Dernier combat. Je ne reculerai plus.', 3.6); }, upd() { return R.miniDead; } },
+      { txt: 'Terrasse le Gardien des Tempêtes', marks: () => g && g.alive ? [g] : [], sub: () => 'Il garde la salle du cœur', init() { g = spawnMini(G, 53, 20, 3); }, upd(G, R, dt) { if (!R.intro3) { R.intro3 = WB.roadScene.run(G, R, 'a3_gardien', () => { const a = [{ cam: [G.player, g], snap: true }, { face: g, to: G.player }, { say: ['Gardien des Tempêtes', 'Dernier combat. Je ne reculerai plus.'], dur: 3.6 }, { cam: G.player, snap: true }]; a.hold = [g]; return a; }, dt); return false; } return R.miniDead; } },
       { txt: 'Rejoins la salle du cœur', marks: () => [P.heart], init() { say(R, 'Narrateur', 'Le Gardien est tombé. La salle du cœur t\'attend.', 3.4); }, upd(G, R, dt) { return hold(G, R, 'heart', P.heart, 90, 1.4, dt); }, last: true }
     ];
   }
@@ -139,7 +148,7 @@ window.WB = window.WB || {};
     const P = W.pts; let s = null;
     R.heart = 1;
     return [
-      { txt: 'Le Seigneur de la Foudre se dresse', marks: () => [], init() { R.stormTo = 0.9; banner(R, 'BOSS', 'Le Seigneur de la Foudre'); for (const p of party(G)) p.st.invuln = Math.max(p.st.invuln || 0, 4.5); const p0 = P.boss; s = WB.roadSpawn(G, 'seigneur', p0.x, p0.y, { alert: true, group: 'boss' }); s.road.spawnT = 3.4; s.st.invuln = 3.6; R.boss = s; R.bossName = 'Le Seigneur de la Foudre'; R.bossTier = 0; G.sfx('el_reson', 1); R.ents.push({ type: 'flashRing', x: p0.x, y: p0.y, r: 260, t: 0, life: 1.2 }); say(R, 'Seigneur de la Foudre', 'Ainsi, tu as traversé mon royaume. Personne n\'est jamais venu jusqu\'ici.', 4.6); say(R, 'Seigneur de la Foudre', 'Le cœur est à moi. La foudre m\'obéit. Approche.', 3.8); }, upd(G, R, dt) { return s.road.spawnT <= 0 && R.dlg.length === 0 || (s.road.spawnT <= 0 && (R.entT = (R.entT || 0) + dt) > 2.2); } },
+      { txt: 'Le Seigneur de la Foudre se dresse', marks: () => [], init() { R.stormTo = 0.9; banner(R, 'BOSS', 'Le Seigneur de la Foudre'); for (const p of party(G)) p.st.invuln = Math.max(p.st.invuln || 0, 4.5); const p0 = P.boss; s = WB.roadSpawn(G, 'seigneur', p0.x, p0.y, { alert: true, group: 'boss' }); s.road.spawnT = 3.4; s.st.invuln = 3.6; R.boss = s; R.bossName = 'Le Seigneur de la Foudre'; R.bossTier = 0; G.sfx('el_reson', 1); R.ents.push({ type: 'flashRing', x: p0.x, y: p0.y, r: 260, t: 0, life: 1.2 }); }, upd(G, R, dt) { if (!R.introS) { R.introS = WB.roadScene.run(G, R, 'a3_seigneur', () => { const a = [{ cam: [G.player, s], snap: true }, { wait: 1.2 }, { say: ['Seigneur de la Foudre', 'Ainsi, tu as traversé mon royaume. Personne n\'est jamais venu jusqu\'ici.'], dur: 4.6 }, { say: ['Seigneur de la Foudre', 'Le cœur est à moi. La foudre m\'obéit. Approche.'], dur: 3.8 }, { cam: G.player, snap: true }]; a.hold = [s]; return a; }, dt); if (R.introS) s.st.invuln = Math.max(s.st.invuln || 0, 1.2); return false; } return s.road.spawnT <= 0; } },
       { txt: 'Vaincs le Seigneur de la Foudre', marks: () => s && s.alive ? [s] : [], sub: () => 'Esquive les zones marquées', init() { R.stormTo = 0.9; }, upd() { return R.bossDead; }, last: true }
     ];
   }
@@ -235,7 +244,7 @@ window.WB = window.WB || {};
       return;
     }
     // alliés : réponse du leader et mission
-    const s = R.step; if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
+    R.sdt = dt; const s = R.step; if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
     R.stormTo = R.stormTo == null ? 0.35 : R.stormTo;
   }
 

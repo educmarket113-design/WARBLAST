@@ -16,7 +16,7 @@ window.WB = window.WB || {};
   }
   function clearV(G) { for (const f of G.F) if (f.scnV) f.scnV = null; }
   function holdAll(G, S) {   // pendant la scène : tout le monde reste en place, sauf les acteurs qui marchent
-    for (const f of G.F) { if (!f.alive) continue; if (S.walking && S.walking.has(f)) continue; if (f.kind === 'player' || f.kind === 'bot' || (f.road && (f.road.comp || f.road.cls === 'npc'))) f.scnV = { x: 0, y: 0 }; if (f.team === 0 && f.st) f.st.invuln = Math.max(f.st.invuln || 0, 2); }
+    for (const f of G.F) { if (!f.alive) continue; if (S.walking && S.walking.has(f)) continue; if (S.steps.hold && S.steps.hold.includes(f)) { f.scnV = { x: 0, y: 0 }; continue; } if (f.kind === 'player' || f.kind === 'bot' || (f.road && (f.road.comp || f.road.cls === 'npc'))) f.scnV = { x: 0, y: 0 }; if (f.team === 0 && f.st) f.st.invuln = Math.max(f.st.invuln || 0, 2); }
   }
   function finish(G, R, S) {
     clearV(G); R.freeze = false; R.camT = null; R.scene = null; R.dlg.length = 0; if (WB.roadSave) { const sv = WB.roadSave(); (sv.scenes = sv.scenes || {})[S.id] = 1; try { WB.ui.commit(); } catch (e) {} }
@@ -25,7 +25,7 @@ window.WB = window.WB || {};
     // build(G,R) renvoie la liste des étapes ; appelée une seule fois, au début
     run: function (G, R, id, build, dt) {
       let S = R.scene;
-      if (!S || S.id !== id) { S = R.scene = { id: id, steps: build(G, R), i: 0, t: 0, cin: 0, walking: new Set(), cur: null, skip: false }; R.freeze = true; }
+      if (!S || S.id !== id) { S = R.scene = { id: id, steps: build(G, R), i: 0, t: 0, cin: 0, walking: new Set(), cur: null, skip: false }; R.freeze = true; R.dlg.length = 0; }
       S.cin += dt; S.t += dt; R.freeze = true; S.walking = S.walking || new Set(); S.walking.clear();
       if (S.skip) { finish(G, R, S); return true; }
       const st = S.steps[S.i];
