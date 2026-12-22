@@ -252,9 +252,9 @@ window.WB = window.WB || {};
           R.stormTo = 1; K.banner(R, 'BOSS', 'Le Gardien du Blizzard'); G.sfx('el_reson', 0.9); G.shake(8);
           bossF = WB.roadSpawn(G, 'blizzard', P.arena.x + 130, P.arena.y, { alert: true, group: 'boss' }); R.boss = bossF; R.bossName = 'Le Gardien du Blizzard';
           for (const p of K.party(G)) p.st.invuln = Math.max(p.st.invuln || 0, 2);
-          say('Gardien du Blizzard', 'Le froid... me tient... Fuis, ou brise-moi !', 4.5);
         },
-        upd() {
+        upd(G, R, dt) {
+          if (!R.introB) { R.introB = WB.roadScene.run(G, R, 'a2f_blizzard', () => { const a = [{ cam: [G.player, bossF], snap: true }, { face: bossF, to: G.player }, { say: ['Gardien du Blizzard', 'Le froid... me tient... Fuis, ou brise-moi !'], dur: 4.5 }, { cam: G.player, snap: true }]; a.hold = [bossF]; return a; }, dt); return false; }
           if (bossF && bossF.alive && !ph2said && bossF.hp < bossF.maxhp * 0.5) { ph2said = true; K.banner(R, 'LE VENT SE DÉCHAÎNE', 'Les attaques s\'enchaînent plus vite'); G.shake(8); G.sfx('el_reson', 0.8); say('Gardien du Blizzard', 'Plus fort... Le Zéro me pousse... Frappe encore !', 4); R.stormTo = 1; }
           return !!bossF && !bossF.alive;
         } },
@@ -262,10 +262,10 @@ window.WB = window.WB || {};
         init() {
           const x = bossF.x, y = bossF.y; R.boss = null; R.stormTo = 0.2; R.objs.push({ type: 'key', x: x, y: y, p: 0, taken: false });
           K.banner(R, 'LE GARDIEN EST LIBÉRÉ', 'La corruption quitte le vent'); G.sfx('levelup', 0.9); G.fx('ring', x, y, { r: 220, col: '#bfffe0', life: 1, w: 9 });
-          say('Gardien du Blizzard', 'Merci... Je suis libre. Prends la clé du Blizzard : elle ouvre la route du Dieu du Zéro Éternel.', 6);
         },
         upd(G, R, dt) {
           const k = R.objs.find(o => o.type === 'key'); if (!k) return false;
+          if (!R.freedB) { R.freedB = WB.roadScene.run(G, R, 'a2f_libere', () => [{ cam: [G.player, k], snap: true }, { say: ['Gardien du Blizzard', 'Merci... Je suis libre. Prends la clé du Blizzard : elle ouvre la route du Dieu du Zéro Éternel.'], dur: 6 }, { cam: G.player, snap: true }], dt); return false; }
           const h = R.hold.key || 0, ok = K.nearPt(G, k, 90); R.hold.key = ok ? Math.min(1.6, h + dt) : Math.max(0, h - dt); k.p = R.hold.key / 1.6;
           if (k.p >= 1 && !k.taken) { k.taken = true; const r = WB.roadSave(); r.keys = r.keys || {}; r.keys.blizzard = 1; r.guardians = r.guardians || {}; r.guardians.blizzard = 'freed'; R.stats.keys = (R.stats.keys || 0) + 1; R.newUnlock.push('Clé du Blizzard'); G.sfx('levelup', 0.9); G.text(k.x, k.y - 60, 'Clé du Blizzard obtenue', '#9dffb0', 18); if (WB.ui && WB.ui.commit) WB.ui.commit(); return true; }
           return false;

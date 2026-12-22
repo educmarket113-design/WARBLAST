@@ -155,7 +155,7 @@ window.WB = window.WB || {};
 
   const ACTS = { village: actVillage, prison: actPrison, palace: actPalace, hall: actHall };
   WB.ROAD_ACTS = ACTS;   // les autres royaumes (roadice.js) y ajoutent leurs actes
-  WB.roadKit = { spawn: spawn, say: say, banner: banner, hold: hold, foesOf: foesOf, extra: extra, party: party, nearPt: nearPt, TS: TS };
+  WB.roadKit = { spawn: spawn, say: say, sayS: function (R, who, txt, dur) { (R.pendQ = R.pendQ || []).push({ n: (R.pqn = (R.pqn || 0) + 1), who: who, txt: txt, dur: dur }); }, banner: banner, hold: hold, foesOf: foesOf, extra: extra, party: party, nearPt: nearPt, TS: TS };
 
   // ---------- démarrage ----------
   WB.roadStart = function (G) {
@@ -244,7 +244,7 @@ window.WB = window.WB || {};
       return;
     }
     // alliés : réponse du leader et mission
-    R.sdt = dt; const s = R.step; if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
+    R.sdt = dt; const s = R.step; if (R.pendQ && R.pendQ.length) { const p = R.pendQ[0]; if (WB.roadScene.run(G, R, 'pq' + p.n, () => { const e = WB.roadSpeaker ? WB.roadSpeaker(G, p.who) : null; const a = []; if (e && e !== G.player) a.push({ cam: [G.player, e], snap: true }, { face: e, to: G.player }); a.push({ say: [p.who, p.txt], dur: p.dur }); a.hold = e ? [e] : []; return a; }, dt)) R.pendQ.shift(); } else if (s && s.upd) { R.marks = s.marks ? s.marks().filter(Boolean) : []; if (s.upd(G, R, dt, s)) nextStep(G); }
     R.stormTo = R.stormTo == null ? 0.35 : R.stormTo;
   }
 

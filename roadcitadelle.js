@@ -606,9 +606,8 @@ window.WB = window.WB || {};
           R.stormTo = 1; helpers(); K.banner(R, 'MINI-BOSS', 'Le Commandant des armées glacées'); G.sfx('el_reson', 0.9); G.shake(8);
           cmdF = WB.roadSpawn(G, 'commandant', arenaC.x + 150, arenaC.y, { alert: true, group: 'cmd' }); R.boss = cmdF; R.bossName = 'Le Commandant des armées glacées'; R.cmdF = cmdF;
           for (const p of party()) p.st.invuln = Math.max(p.st.invuln || 0, 2);
-          say('Narrateur', 'Les gardiens présents vont employer leurs pouvoirs élémentaires pour t’aider à vaincre le Commandant.', 4.5); G.later(5, function () { say('Commandant des armées glacées', 'Le roi ne vous pardonnera pas. Le Zéro ne pardonne rien.', 4); });
         },
-        upd() { return !!cmdF && !cmdF.alive; } },
+        upd(G, R, dt) { if (!R.introC) { R.introC = WB.roadScene.run(G, R, 'a2c_commandant', () => { const a = [{ cam: [G.player, cmdF], snap: true }, { say: ['Narrateur', 'Les gardiens présents vont employer leurs pouvoirs élémentaires pour t’aider à vaincre le Commandant.'], dur: 4.5 }, { face: cmdF, to: G.player }, { say: ['Commandant des armées glacées', 'Le roi ne vous pardonnera pas. Le Zéro ne pardonne rien.'], dur: 4 }, { cam: G.player, snap: true }]; a.hold = [cmdF]; return a; }, dt); return false; } return !!cmdF && !cmdF.alive; } },
       s5: { txt: '...', marks: () => [], sub: () => '',
         init() {
           bt = 0; R.boss = null; R.freeze = true; R.stormTo = 0.6; R.guardianCombo = null; R.hbeam = null;
