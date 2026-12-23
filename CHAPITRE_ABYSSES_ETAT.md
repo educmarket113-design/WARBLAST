@@ -313,3 +313,4 @@ Sur demande du propriétaire (refaire dialogues et scénarisations comme indiqu�
 - roadabyssstory.js : les répliques du Roi des Abysses s'affichent en bulle de bande dessinée au-dessus d'une projection du Roi (corps `ab_roi`, lueur, flottement) ; le narrateur parle en bas (roadSayBubble). Voix et Artisan gardent l'ancien bandeau. Textes inchangés.
 - Le Roi n'est pas une entité du monde dans ces scènes : c'est une projection dessinée à l'écran, il ne marche pas.
 - Testé : scène d'arrivée (captures), 0 erreur. Non testé : autres scènes du niveau 3, téléphone.
+- Le Roi entre par la droite et glisse vers le joueur (1,6 s, animation de marche) au début de chaque scène, puis flotte. Testé sur la scène d'arrivée (capture finale, 0 erreur) ; le mouvement en cours de route n'a pas été capturé.

@@ -96,10 +96,10 @@
     if ((ln[0] === 'Roi des Abysses' || ln[0] === 'Narrateur') && WB.roadSayBubble) {
       // bulle de bande dessinée : le Roi apparaît en projection flottante, sa bulle au-dessus de sa tête ; le narrateur parle en bas
       const fake = { view: { x0: 0, y0: 0, w: W, h: H2 }, player: null, F: [], road: null, t: 0 }, ex = ln[0] === 'Narrateur';
-      const kx = W * 0.74, ky = H2 * 0.5 + Math.sin(sc.cin * 2) * 6;
+      const u = Math.min(1, sc.cin / 1.6), e = 1 - Math.pow(1 - u, 3), mv = u < 1, kx = W * (1.05 - 0.31 * e), ky = H2 * 0.5 + (mv ? 0 : Math.sin(sc.cin * 2) * 6);
       if (!ex && WB.abyssDrawBody) {
         ctx.save(); ctx.globalAlpha = 0.8 * Math.min(1, sc.t * 3); ctx.shadowColor = '#7fe3ff'; ctx.shadowBlur = 18;
-        try { WB.abyssDrawBody(ctx, 'ab_roi', kx, ky, { dir: -1, walk: sc.cin * 3, moving: false, t: sc.cin }, Math.min(0.55, W / 1800)); } catch (e) {}
+        try { WB.abyssDrawBody(ctx, 'ab_roi', kx, ky, { dir: -1, walk: sc.cin * 9, moving: mv, t: sc.cin }, Math.min(0.55, W / 1800)); } catch (e) {}
         ctx.restore(); fake.player = { x: kx, y: ky, r: 30, scale: 1.2 };
       }
       WB.roadSayBubble(ctx, fake, W, H2, { who: ln[0], txt: ln[1], t: Math.max(0.3, sc.t), dur: 1e3 });
