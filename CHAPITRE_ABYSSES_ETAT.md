@@ -308,3 +308,8 @@ Sur demande du propriétaire (refaire dialogues et scénarisations comme indiqu�
 - Nouveau : file de scènes `R.pendQ` (road.js) et `K.sayS(R, qui, texte, durée)` : une réplique ajoutée par `sayS` devient une scène (caméra sur le joueur et l'orateur, l'orateur se tourne, bulle au-dessus de sa tête, narrateur en bas). Textes existants uniquement.
 - Converties : Gardien du Blizzard (intro et libération), Commandant des armées glacées (intro), Iskarya (Guerrier x4, Gardien du savoir x1).
 - Testé en jeu (Playwright) : chaque scène se lance et se termine, 0 erreur. Non testé : téléphone, bouton Passer sur ces scènes, répliques de la Princesse et des survivants (laissées en l'état), roadzones/roadice.
+
+## Scènes niveau 3 (23/12)
+- roadabyssstory.js : les répliques du Roi des Abysses s'affichent en bulle de bande dessinée au-dessus d'une projection du Roi (corps `ab_roi`, lueur, flottement) ; le narrateur parle en bas (roadSayBubble). Voix et Artisan gardent l'ancien bandeau. Textes inchangés.
+- Le Roi n'est pas une entité du monde dans ces scènes : c'est une projection dessinée à l'écran, il ne marche pas.
+- Testé : scène d'arrivée (captures), 0 erreur. Non testé : autres scènes du niveau 3, téléphone.

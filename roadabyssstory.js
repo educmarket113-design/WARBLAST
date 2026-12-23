@@ -92,13 +92,26 @@
   WB.roadHud = function (ctx, G, W, H2, f) {
     prevHud(ctx, G, W, H2, f); const R = G.road, sc = R && R.scn; if (!sc) return;
     const U = WB.ui, T = U.text, k = Math.min(1, sc.cin * 2) * H2 * 0.11; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, k); ctx.fillRect(0, H2 - k, W, k);
-    const ln = sc.lines[sc.i]; if (!ln) return; const col = COL[ln[0]] || '#fff', bw = Math.min(W - 80, 760), bx = (W - bw) / 2, by = H2 - k - 108;
+    const ln = sc.lines[sc.i]; if (!ln) return;
+    if ((ln[0] === 'Roi des Abysses' || ln[0] === 'Narrateur') && WB.roadSayBubble) {
+      // bulle de bande dessinée : le Roi apparaît en projection flottante, sa bulle au-dessus de sa tête ; le narrateur parle en bas
+      const fake = { view: { x0: 0, y0: 0, w: W, h: H2 }, player: null, F: [], road: null, t: 0 }, ex = ln[0] === 'Narrateur';
+      const kx = W * 0.74, ky = H2 * 0.5 + Math.sin(sc.cin * 2) * 6;
+      if (!ex && WB.abyssDrawBody) {
+        ctx.save(); ctx.globalAlpha = 0.8 * Math.min(1, sc.t * 3); ctx.shadowColor = '#7fe3ff'; ctx.shadowBlur = 18;
+        try { WB.abyssDrawBody(ctx, 'ab_roi', kx, ky, { dir: -1, walk: sc.cin * 3, moving: false, t: sc.cin }, Math.min(0.55, W / 1800)); } catch (e) {}
+        ctx.restore(); fake.player = { x: kx, y: ky, r: 30, scale: 1.2 };
+      }
+      WB.roadSayBubble(ctx, fake, W, H2, { who: ln[0], txt: ln[1], t: Math.max(0.3, sc.t), dur: 1e3 });
+    } else {
+    const col = COL[ln[0]] || '#fff', bw = Math.min(W - 80, 760), bx = (W - bw) / 2, by = H2 - k - 108;
     U.panel(bx, by, bw, 92, { r: 14, fill: 'rgba(6,10,28,.9)', stroke: col });
     T(ln[0], bx + 16, by + 20, 17, col, 'left', 4);
     const words = ln[1].split(' '); let line = '', y = by + 44; ctx.font = 'bold 15px sans-serif';
     for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > bw - 32 && line) { T(line, bx + 16, y, 15, '#fff', 'left', 3); y += 20; line = w; } else line = t; }
     if (line) T(line, bx + 16, y, 15, '#fff', 'left', 3);
     T('Toucher : suite', bx + bw - 12, by + 82, 11, '#9ab', 'right', 2);
+    }
     U.panel(W - 112, 14, 98, 30, { r: 10, fill: 'rgba(0,0,0,.6)', stroke: '#fff' }); T('Passer ▸▸', W - 63, 34, 14, '#fff', 'center', 3);
   };
 
