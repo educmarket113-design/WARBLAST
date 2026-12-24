@@ -41,6 +41,8 @@ Récit de l'auteur, repris sans ajout.
 - Révélation : il y avait un second cœur doré, un cœur de feu, source de la puissance du feu. Le boss s'en sert pour renaître dans sa troisième forme, la plus puissante, avec ses 5 capacités. Très difficile. Le joueur le bat et le niveau se termine.
 - Le royaume est libéré, mais le royaume de glace est détruit : scène de reconstruction.
 - Histoire non linéaire, avec des variations. Les cinématiques sont à placer par Claude.
+- Précisions du 24/12 (12:35) : les généraux se battent toujours séparément, par fierté, jamais à deux. Le cœur de chaque général est caché, dans une vraie bonne arène (pas une arène bizarre). Le joueur ne le voit pas sur la carte : il doit tuer les sbires et en forcer un (menace) à montrer la cachette ; le sbire le conduit, puis le joueur le tue. Le général ne ressent pas qu'il est affaibli quand on détruit son cœur.
+- Les prisons : le Guerrier, le Sage et la Princesse sont prisonniers et ne peuvent rien contre les généraux du feu. La prison est divisée en 3 quartiers, chacun gardé par un général, les habitants sont répartis entre eux. Dans un quartier : détruire d'abord les sbires, détruire le cœur du général, puis libérer les habitants ; pendant la libération le général arrive et combat, et certains habitants meurent pendant l'affrontement.
 - Capacités : généraux 3 chacun (niveau mini-boss, plus forts) ; boss forme 1 : 2 capacités, forme 2 : 3, forme 3 : 5.
 
 ## Scènes entre les actes (nouvelle règle, à appliquer à tous les niveaux)

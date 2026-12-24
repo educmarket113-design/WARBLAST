@@ -9,7 +9,7 @@ Statut : PROPOSITION de Claude, construite sur le récit de l'auteur (voir HISTO
 4. **Rétablissement et entraînement.** Le joueur se relève et monte de niveau par des épreuves courtes.
 5. **Les trois fidèles.** Chacun a un cœur à détruire dans sa zone (petite aventure), puis le combat. Ordre : un fidèle, puis le destructeur, puis le plus calme et fort. Le dernier est perdu la première fois, le joueur s'entraîne et revient.
 6. **La chute de la glace.** Cinématique : le boss en forme 1 détruit le reste du royaume de glace et envoie les habitants prisonniers chez lui.
-7. **Les prisons.** Trois généraux gardent les prisons, à vaincre dans l'ordre choisi (chacun avec son cœur). Le joueur libère les prisonniers. Une prison peut s'ouvrir par un chemin secret pour casser la linéarité.
+7. **Les prisons.** Trois quartiers, un général par quartier, dans l'ordre choisi. Dans chacun : tuer les sbires, en forcer un à révéler la cachette du cœur du général, le détruire, puis libérer les habitants (le Guerrier, le Sage et la Princesse sont répartis parmi eux). Le général arrive pendant la libération et se bat ; des habitants meurent pendant l'affrontement.
 8. **Le Souverain, formes 1 et 2.** Le boss vient, forme 1 puis forme 2, il tombe. Puis les 4 généraux suprêmes vengent leur maître, un par un, dans une arène chacun.
 9. **Le second cœur.** Fausse fin, révélation du second cœur doré, forme 3 (5 capacités). Fin : reconstruction du royaume de glace.
 
@@ -33,8 +33,11 @@ Capacités provisoires (3 par général) : Cendrar (voile de cendres, salve de b
 
 Capacités cumulatives (2, puis 3, puis 5), à valider. Chaque attaque dangereuse est annoncée avant ses dégâts.
 
-## Questions
-1. Les 4 suprêmes se battent-ils séparément ou deux par deux ?
-2. Le cœur de chaque général à détruire : où est-il (dans leur zone, porté par eux) et comment se détruit-il ? Je propose un cœur posé dans leur zone, protégé par des sbires, à détruire avant d'entrer dans l'arène du général.
-3. Les chefs de glace (Guerrier, Sage, Princesse) sont-ils parmi les prisonniers ?
-4. Acte 8, quand le boss tombe en forme 2 : les habitants prisonniers sont-ils déjà libérés ? Je propose oui, après les 3 gardes.
+## Décisions de l'auteur (24/12)
+- Les généraux se battent toujours un par un (fierté).
+- Le cœur d'un général est caché dans une arène soignée ; un sbire menacé révèle la cachette, puis est tué. Le général ne se sent pas affaibli.
+- Guerrier, Sage et Princesse sont prisonniers, impuissants.
+- Chaque quartier de prison : sbires, cœur du général, libération pendant le combat, morts parmi les habitants.
+
+## Question restante
+Les habitants qui meurent pendant le combat : combien (je propose 2 à 3 par quartier), et les chefs de glace survivent-ils toujours ?
