@@ -39,5 +39,5 @@ Capacités cumulatives (2, puis 3, puis 5), à valider. Chaque attaque dangereus
 - Guerrier, Sage et Princesse sont prisonniers, impuissants.
 - Chaque quartier de prison : sbires, cœur du général, libération pendant le combat, morts parmi les habitants.
 
-## Question restante
-Les habitants qui meurent pendant le combat : combien (je propose 2 à 3 par quartier), et les chefs de glace survivent-ils toujours ?
+## Précision (24/12 12:36)
+Guerrier, Sage et Princesse ne meurent jamais. Les habitants libérés fuient pendant le combat ; certains prennent des balles perdues, tombent et disparaissent. Pas de nombre fixé : je propose de le régler au test.
