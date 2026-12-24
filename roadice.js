@@ -165,7 +165,7 @@ window.WB = window.WB || {};
             G.fx('burst', o.x, o.y, { col: '#cfeeff', n: 26, life: 0.8 }); G.fx('ring', o.x, o.y, { r: 90, col: '#bfe9ff', life: 0.5, w: 6 });
             G.text(o.x, o.y - 50, 'Survivant libéré ! (' + rescued + '/3)', '#9dffb0', 17);
             const lines = ['Merci... Les soldats corrompus ont pris la route de l\'est.', 'Le fort est tenu par un combattant lourd. Méfie-toi de ses charges.', 'La corruption vient d\'un cristal, au cœur du fort. Brise-le.'];
-            say('Survivant', lines[rescued - 1] || lines[0], 4);
+            K.sayS(R, 'Survivant', lines[rescued - 1] || lines[0], 4);
             if (rescued === 2) { const a = P.cages[1]; for (const t of [[-3, 0], [3, 0], [0, 3]]) { const q = W.nearFloor(a.x + t[0] * TSZ, a.y + t[1] * TSZ, 2); WB.roadSpawn(G, 'pisteur', q.x, q.y, { group: 'trk', alert: true }); } K.banner(R, 'PISTEURS', 'Des pisteurs de blizzard te traquent'); G.sfx('el_hcharge2', 0.6); }
           }
         }

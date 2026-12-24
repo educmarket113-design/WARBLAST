@@ -96,8 +96,8 @@ window.WB = window.WB || {};
         upd(G, R, dt) {
           if (!K.hold(G, R, 'inf', P.infirm, 170, 0.9, dt)) return false;
           const r = sv(), n = r.survivors || 0;
-          if (n >= 3) { const fresh = !rec().c_heal; rec().c_heal = 1; if (fresh) { R.newUnlock.push('Compagnon : La Princesse'); K.banner(R, 'RECRUTÉE', 'La Princesse'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); } say('Princesse', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
-          else say('Princesse', 'Il me faut au moins trois survivants sauvés. Retourne aux Marches du Givre.', 5);
+          if (n >= 3) { const fresh = !rec().c_heal; rec().c_heal = 1; if (fresh) { R.newUnlock.push('Compagnon : La Princesse'); K.banner(R, 'RECRUTÉE', 'La Princesse'); G.sfx('levelup', 0.9); if (WB.ui && WB.ui.commit) WB.ui.commit(); } sayS('Princesse', 'Tu as sauvé ' + n + ' survivants. Je marche avec toi.', 4.5); }
+          else sayS('Princesse', 'Il me faut au moins trois survivants sauvés. Retourne aux Marches du Givre.', 5);
           if (WB.ui && WB.ui.commit) WB.ui.commit(); return true;
         } },
       { txt: 'Choisis ton compagnon', marks: () => (sv().companion && rec()[sv().companion] ? [P.exit].concat(leaders().filter(o => rec()[o.id] && o.id !== sv().companion)) : leaders().filter(o => rec()[o.id])), sub: () => 'Un seul à la fois : ' + (sv().companion ? WB.COMPS[sv().companion].name : 'aucun'),

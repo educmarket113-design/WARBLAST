@@ -298,7 +298,7 @@ window.WB = window.WB || {};
             R.stormTo = 1; K.banner(R, 'BOSS', cfg.boss.name); G.sfx('el_reson', 0.9); G.shake(8);
             bossF = WB.roadSpawn(G, cfg.boss.cls, P.arena.x + 130, P.arena.y, { alert: true, group: 'boss' }); R.boss = bossF; R.bossName = cfg.boss.name;
             for (const p of K.party(G)) p.st.invuln = Math.max(p.st.invuln || 0, 2);
-            say(cfg.boss.name, cfg.boss.open, 4.5);
+            K.sayS(R, cfg.boss.name, cfg.boss.open, 4.5);
           },
           upd() {
             if (bossF && bossF.alive && !ph2said && bossF.hp < bossF.maxhp * 0.5) { ph2said = true; K.banner(R, cfg.boss.p2t, cfg.boss.p2s); G.shake(8); G.sfx('el_reson', 0.8); say(cfg.boss.name, cfg.boss.p2, 4); }
@@ -308,7 +308,7 @@ window.WB = window.WB || {};
           init() {
             const x = bossF.x, y = bossF.y; R.boss = null; R.stormTo = 0.2; R.objs.push({ type: 'key', x: x, y: y, p: 0, taken: false });
             K.banner(R, 'LE GARDIEN EST LIBÉRÉ', 'La corruption quitte la glace'); G.sfx('levelup', 0.9); G.fx('ring', x, y, { r: 220, col: '#bfe9ff', life: 1, w: 9 });
-            say(cfg.boss.name, cfg.boss.free, 6);
+            K.sayS(R, cfg.boss.name, cfg.boss.free, 6);
           },
           upd(G, R, dt) {
             const k = R.objs.find(o => o.type === 'key'); if (!k) return false;

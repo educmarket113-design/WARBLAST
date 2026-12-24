@@ -314,3 +314,7 @@ Sur demande du propriétaire (refaire dialogues et scénarisations comme indiqu�
 - Le Roi n'est pas une entité du monde dans ces scènes : c'est une projection dessinée à l'écran, il ne marche pas.
 - Testé : scène d'arrivée (captures), 0 erreur. Non testé : autres scènes du niveau 3, téléphone.
 - Le Roi entre par la droite et glisse vers le joueur (1,6 s, animation de marche) au début de chaque scène, puis flotte. Testé sur la scène d'arrivée (capture finale, 0 erreur) ; le mouvement en cours de route n'a pas été capturé.
+
+## Scènes niveau 2, suite (24/12)
+- Converties en scènes (sayS) : boss des zones 4/5 (ouverture et libération, roadzones.js), Survivant libéré (roadice.js), Princesse (roadiska.js).
+- Testé : zone 4 (Gardien du Givre, scènes d'ouverture et de libération), 0 erreur. Non testé en jeu : Survivant libéré (étape sautée par mon test), Princesse, zone 5, téléphone.
