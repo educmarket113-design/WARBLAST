@@ -25,14 +25,23 @@ Premier village rencontré. Mission : éteindre le cœur électrique. Niveau « 
 - Fin du niveau : en perdant, le Roi des Abysses dit qu'on lui a volé un monstre et que c'est celui-là qu'il faut aller tuer. La menace pour le royaume de glace est éteinte.
 - Le joueur retourne au royaume de glace, dont les habitants lui montrent le chemin du Royaume du Feu.
 
-## Niveau 4, Royaume du Feu : « La Poursuite de Braise » (Feu)
-- Monde de volcans. Le cœur doré empêche le monde de s'effondrer et représente beaucoup de choses ; le joueur l'ignore, il vient seulement le voler.
-- Le Royaume du Feu est très puissant et ne protège pas le cœur doré, ne voyant aucun adversaire à sa taille.
-- Quand le joueur vole le cœur, le boss s'énerve : on ne craint plus son royaume. Il envoie ses généraux.
-- Il y a plusieurs généraux (environ 10, à confirmer), chacun avec la puissance d'un mini-boss, et même plus forts que les autres mini-boss. Détail à respecter. Pas de mini-boss ni de gardiens comme dans les autres niveaux.
-- Un général découvre que le joueur est le voleur, va détruire une partie du royaume de glace et menace de revenir détruire le reste. Cette destruction doit apparaître sur la carte : une zone détruite, avec de la fumée qui s'élève.
-- Le joueur doit fuir. Les boss du feu sont trop puissants : il devra s'entraîner avant de devenir fort.
-- L'auteur enverra les images des généraux.
+## Niveau 4, Royaume du Feu : « La Poursuite de Braise » (Feu), version du 24/12/2026
+Récit de l'auteur, repris sans ajout.
+- Monde de volcans. Le cœur doré empêche le monde de s'effondrer ; le joueur l'ignore, il vient seulement le voler. Le Royaume du Feu ne le protège pas, ne voyant aucun adversaire à sa taille. Pas de mini-boss ni de gardiens dans ce niveau.
+- Le joueur vole le cœur et l'amène au royaume de glace. Les fissures commencent alors à se former au royaume du feu. Le boss remarque l'absence du cœur, entre en colère et convoque ses 10 généraux à une table ronde (l'auteur enverra les images : table, chaises, généraux).
+- Le joueur ne voit que la cinématique où le boss rassemble ses généraux, leur dit que le cœur a disparu et se met en colère. Il ne connaît pas la suite et ne sait pas qu'il sera attaqué.
+- Le cœur dégèle la partie restée gelée du royaume de glace. C'est un échange équivalent : le cœur absorbe toute la glace et libère tout le feu. Une fois l'échange fait, le cœur n'existe plus : il fond, devient glace et disparaît, car son essence est le feu. (La Flamme de la Conception du plan du niveau 2 est ce cœur doré, qui contient la flamme.)
+- Parmi les 10 généraux, 3 sont fidèles au boss : ils l'aiment plus que tout (pas forcément les plus forts). Ils partent à la recherche du joueur, mais ils sont trop forts pour partir à trois : un seul part. Il n'y a pas de scénario pour la vengeance de ces trois (explication seulement).
+- Cinématique : ce général arrive, les habitants, les chefs de glace et le joueur sont là. Il détruit une grande partie du royaume de glace. Le joueur veut défendre et est battu très facilement (défaite scénarisée). Explosions et effets soignés. Dans cette partie, le joueur ne peut utiliser que les personnages principaux, pas les particuliers. Le général croit avoir tué le joueur et repart. Le joueur n'est pas mort : il se rétablit, veut se venger et devient plus fort.
+- Les généraux sont trop forts à ce stade. Système pour les affaiblir : chaque général a un cœur à détruire (petite aventure avant le combat). Détruire le cœur baisse sa vie, pas ses dégâts : il reste dangereux.
+- Le joueur bat l'un des généraux fidèles (pas celui qui a détruit le royaume). Celui qui a détruit le royaume s'énerve, attaque, et le joueur le bat aussi. Le troisième fidèle est le plus calme et le plus fort des trois : le joueur perd la première fois, part s'entraîner, revient et le bat.
+- Il reste 7 généraux. Le boss est furieux d'avoir perdu ses 3 plus fidèles (pas les plus forts). Parmi les 7, certains sont plus puissants que les 3.
+- Le boss, dans sa première forme (on ne sait pas encore qu'il a trois formes), détruit lui-même tout le reste du royaume de glace. Les habitants ne meurent pas : il les envoie dans son royaume et les emprisonne. 3 des 7 généraux gardent les prisons. Le joueur doit libérer les prisonniers, donc affronter ces 3. Les 4 derniers sont les généraux suprêmes, les plus puissants.
+- Quand les 3 gardes des prisons tombent, le boss s'énerve et vient combattre le joueur : première forme (vaincue), il révèle sa deuxième forme (vaincue aussi). Il est supposé mort. Les 4 généraux suprêmes veulent venger leur maître et affrontent le joueur chacun leur tour ; le joueur les bat. La partie semble finie.
+- Révélation : il y avait un second cœur doré, un cœur de feu, source de la puissance du feu. Le boss s'en sert pour renaître dans sa troisième forme, la plus puissante, avec ses 5 capacités. Très difficile. Le joueur le bat et le niveau se termine.
+- Le royaume est libéré, mais le royaume de glace est détruit : scène de reconstruction.
+- Histoire non linéaire, avec des variations. Les cinématiques sont à placer par Claude.
+- Capacités : généraux 3 chacun (niveau mini-boss, plus forts) ; boss forme 1 : 2 capacités, forme 2 : 3, forme 3 : 5.
 
 ## Scènes entre les actes (nouvelle règle, à appliquer à tous les niveaux)
 - Après chaque acte, une scène avec personnages réellement animés (ils se déplacent), pas des images fixes.
