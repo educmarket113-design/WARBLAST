@@ -175,12 +175,12 @@ window.WB = window.WB || {};
     else if (stt === 'c1r') { stop(f); if (R.tm <= 0) { setSt(f, 'idle'); R.cd.gap = 0.9; } }
     else if (stt === 'c2w') {
       stop(f); if (R.tm > P.c2Lock) R.aim = Math.atan2(uy, ux); R.fx = Math.cos(R.aim); R.fy = Math.sin(R.aim);
-      const len = P.c2Steps * P.c2Step; R.tel = [{ kind: 'line', x: f.x, y: f.y, dx: Math.cos(R.aim), dy: Math.sin(R.aim), len: len, w: P.c2W, lock: R.tm <= P.c2Lock }, { kind: 'ring', x: f.x + Math.cos(R.aim) * len, y: f.y + Math.sin(R.aim) * len, r: P.c2CrR, a: 1 - R.tm / R.sd }];
+      const len = P.c2Steps * P.c2Step; R.tel = [{ kind: 'line', x: f.x, y: f.y, dx: Math.cos(R.aim), dy: Math.sin(R.aim), len: len, w: P.c2W, lock: R.tm <= P.c2Lock }, { kind: 'ring', x: f.x + Math.cos(R.aim) * (len + 70), y: f.y + Math.sin(R.aim) * (len + 70), r: P.c2CrR, a: 1 - R.tm / R.sd }];
       if (R.tm <= 0) { go(f, 'c2s', P.c2Dur); R.cdir = { x: Math.cos(R.aim), y: Math.sin(R.aim) }; R.cx0 = f.x; R.cy0 = f.y; R.hit = false; snd('el_hcharge', 0.4); }
     }
     else if (stt === 'c2s') {
       const u = 1 - R.tm / R.sd, len = P.c2Steps * P.c2Step, ph = u * P.c2Steps, step = Math.floor(ph), fr = ph - step, prog = (step + ease(Math.min(1, fr * 1.4))) / P.c2Steps, tx = R.cx0 + R.cdir.x * len * Math.min(1, prog), ty = R.cy0 + R.cdir.y * len * Math.min(1, prog);
-      R.tel = [{ kind: 'line', x: R.cx0, y: R.cy0, dx: R.cdir.x, dy: R.cdir.y, len: len, w: P.c2W, lock: true }, { kind: 'ring', x: R.cx0 + R.cdir.x * len, y: R.cy0 + R.cdir.y * len, r: P.c2CrR, a: 1 }];
+      R.tel = [{ kind: 'line', x: R.cx0, y: R.cy0, dx: R.cdir.x, dy: R.cdir.y, len: len, w: P.c2W, lock: true }, { kind: 'ring', x: R.cx0 + R.cdir.x * (len + 70), y: R.cy0 + R.cdir.y * (len + 70), r: P.c2CrR, a: 1 }];
       if (W.codeAt(tx, ty) === 0) { f.vx = (tx - f.x) / Math.max(dt, 0.001); f.vy = (ty - f.y) / Math.max(dt, 0.001); f.x = tx; f.y = ty; f.vx = f.vy = 0; } else { R.tm = Math.min(R.tm, 0.02); }
       if (fr < 0.06 && step !== R.laststep) { R.laststep = step; G.shake(5); snd('boom', 0.3); G.fx('ring', f.x, f.y + 20, { r: 70, col: '#ff8a2a', life: 0.3, w: 4 }); }
       if (!R.hit) for (const p of players(G)) if (dist(f, p) < f.r + p.r + 16) { R.hit = true; hurt(G, p, P.dmg * P.c2Mul, f, { kb: { x: R.cdir.x, y: R.cdir.y, f: 360 } }); }
