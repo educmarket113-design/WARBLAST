@@ -60,3 +60,10 @@ L'auteur complétera l'enchaînement avec les autres niveaux et les liens entre 
 - Niveau 4 (feu) : il ne reste plus 4 mais 3 généraux suprêmes. Le 10e général, le plus puissant de tous (il rivalise avec le boss), joue un double jeu : il fait partie des 7 péchés capitaux, c'est le péché de la colère. Dans le niveau du feu, on dit seulement qu'un général manque. Le boss a l'impression que ce général lui cache quelque chose. On n'en parle pas plus.
 - Les 7 péchés capitaux : chacun a des pouvoirs particuliers, sans élément fixe. La colère maîtrise des éléments violents (feu, foudre). Ils sont plus puissants que les boss et ont la taille des personnages principaux.
 - À traiter plus tard, après les 10 niveaux. Rien n'est encore construit.
+
+## Précisions du 25/12/2026 (22:58) : le 10e général et l'âme des généraux
+- Le 10e général a deux âmes dans un même corps. Quand il vient au royaume du feu, il prend la face du général du feu. Quand il le quitte, il reprend sa nature originelle de péché capital (la colère). Les deux faces cohabitent et chacune connaît l'autre. Ce ne sont pas des faces cachées l'une à l'autre. Ces détails seront donnés dans le scénario et dans le jeu.
+- Il est à la fois général du feu et péché capital. Il n'est pas un général à part entière, donc il n'a pas besoin de l'âme du feu comme les 9 autres. Il peut quand même faire appel à l'âme quand il le veut.
+- Chaque général dépend de son âme. L'âme est la vraie vie du général : elle a elle-même une vie, très grande. Tuer le général ne suffit pas : tant que son âme n'est pas brisée, il revient à la vie (pas avec toute sa vie, mais il revient). Pour détruire un général pour de bon, il faut détruire son âme. C'est l'âme qui définit sa vie.
+- Le 10e général n'a pas besoin de cette âme. L'âme du 10e général fait partie de la table (la table ronde).
+- Niveaux : on laisse le sujet des « 20 niveaux » de côté pour l'instant (aucune modification faite). On avance pas à pas et on finit d'abord le niveau du feu.
