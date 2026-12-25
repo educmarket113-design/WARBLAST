@@ -34,28 +34,55 @@ window.WB = window.WB || {};
   }
 
   // ---------- poses ----------
+  // Chaque état donne : dy (hauteur), lean (inclinaison), sq (écrasement vertical), tw (torsion : largeur du torse), hx/hy (tête), et l'état de chaque bras.
   const A = (sa, eb, fw, heat, fist) => ({ sa: sa, eb: eb, fw: fw || 0, heat: heat == null ? 0.3 : heat, fist: fist || 0 });
+  const back = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; const c1 = 2.2; return 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };   // easeOutBack : dépasse puis revient
   function pose(R, o) {
-    const t = o.t, st = R.st || 'idle', u = R.sd > 0 ? 1 - Math.max(0, R.tm || 0) / R.sd : 0, bw = 0.04 * Math.sin(t * 2.2);
-    let dy = 0, L = A(0.5 + bw, 0.45, 0, 0.3), Rr = A(0.5 + bw, 0.45, 0, 0.3), lean = 0;
-    if (o.moving) { const w = Math.sin(t * 6) * 0.1; L.sa += w; Rr.sa -= w; }
-    if (st === 'c1w') { const e = ease(Math.min(1, u * 1.5)); dy = 16 * e; L = A(lerp(0.3, 2.7, e), lerp(0.35, 0.9, e), 0, u, u > 0.45 ? 1 : 0); Rr = A(L.sa, L.eb, 0, u, L.fist); }
-    else if (st === 'c1s') { const e = ease(u * 1.4); dy = lerp(16, 24, e); L = A(lerp(2.7, 0.5, e), lerp(0.9, 0.1, e), e, 1, 1); Rr = A(L.sa, L.eb, e, 1, 1); }
-    else if (st === 'c1r') { dy = 24 - 4 * ease(u * 3); const hh = 1 - u * 0.6; L = A(0.5, 0.1, 1, hh, 1); Rr = A(0.5, 0.1, 1, hh, 1); }
-    else if (st === 'c2w') { const e = ease(u); dy = 8 * e; lean = -0.12 * e; Rr = A(lerp(0.3, 1.6, e), lerp(0.35, 1.2, e), 0, u, u > 0.3 ? 1 : 0); L = A(lerp(0.3, 0.7, e), lerp(0.35, 0.9, e), 0.3 * e, 0.5, 1); }
-    else if (st === 'c2s') { const k = Math.abs(Math.sin(u * Math.PI * (FP.volcane.c2Steps))); dy = 10 + 8 * k; lean = -0.15; Rr = A(1.6, 1.2, 0, 1, 1); L = A(0.7, 0.9, 0.3, 0.6, 1); }
-    else if (st === 'c2h') { const e = ease(u * 2); dy = 14; lean = 0.1; Rr = A(lerp(1.6, 0.35, e), lerp(1.2, 0.1, e), e, 1, 1); L = A(0.7, 0.9, 0.3, 0.6, 1); }
-    else if (st === 'c2r') { dy = 14; lean = 0.1; Rr = A(0.35, 0.1, 1, 0.7, 1); L = A(0.5, 0.7, 0.3, 0.4, 1); }
-    else if (st === 'c3w') { const e = ease(u); dy = 24 * e; L = A(lerp(0.3, 0.15, e), 0.2, 0, u, 1); Rr = A(L.sa, 0.2, 0, u, 1); }
-    else if (st === 'c3j' || st === 'c3a' || st === 'c3d') { dy = -6; L = A(2.5, 0.7, 0, 1, 1); Rr = A(2.5, 0.7, 0, 1, 1); }
-    else if (st === 'c3l') { const e = ease(u * 2); dy = 22; L = A(lerp(2.5, 0.4, e), 0.1, e, 1, 1); Rr = A(L.sa, 0.1, e, 1, 1); }
-    else if (st === 'c3r') { dy = 22; const hh = 1 - u * 0.5; L = A(0.4, 0.1, 1, hh, 1); Rr = A(0.4, 0.1, 1, hh, 1); }
-    return { dy: dy, lean: lean, L: L, R: Rr };
+    const t = o.t, st = R.st || 'idle', u = R.sd > 0 ? 1 - Math.max(0, R.tm || 0) / R.sd : 0, bw = Math.sin(t * 2.2), fx = R.fx || 0;
+    const P0 = { dy: 0, lean: 0, sq: 1, tw: 1, hx: 0, hy: 0, plate: 0 };
+    let L = A(0.5 + 0.04 * bw, 0.45, 0, 0.3), Rr = A(0.5 - 0.04 * bw, 0.45, 0, 0.3);
+    P0.lean = 0.025 * Math.sin(t * 1.3); P0.sq = 1 + 0.012 * bw; P0.hx = fx * 4; P0.hy = -1.5 * bw;
+    if (o.moving) { const w = Math.sin(t * 6); L.sa += 0.12 * w; Rr.sa -= 0.12 * w; P0.lean = 0.07 * (fx >= 0 ? 1 : -1) + 0.03 * w; P0.dy = -3 * Math.abs(w); P0.tw = 1 - 0.05 * w; P0.plate = -0.2 * (fx >= 0 ? 1 : -1); }
+    let e;
+    switch (st) {
+      case 'c1w': e = ease(Math.min(1, u * 1.3));                                           // il se ramasse, les poings montent au-dessus de la tête, tout chauffe
+        P0.dy = 20 * ease(Math.min(1, u * 2)); P0.sq = 1 - 0.1 * ease(u * 2); P0.tw = 1 + 0.06 * e; P0.hy = 6 * e; P0.lean = 0.03 * Math.sin(u * 30) * u;
+        L = A(lerp(0.5, 2.3, e), lerp(0.45, -0.8, e), 0, u, u > 0.3 ? 1 : 0); Rr = A(L.sa, L.eb, 0, u, L.fist); break;
+      case 'c1s': e = back(Math.min(1, u * 1.6));                                            // chute des poings : très rapide, dépasse, rebondit
+        P0.dy = lerp(20, 30, ease(u * 2)); P0.sq = 1 - 0.14 * Math.sin(Math.min(1, u * 2) * Math.PI * 0.5); P0.tw = 1.08; P0.hy = 10;
+        L = A(lerp(2.3, 0.4, e), lerp(-0.8, 0.1, e), e, 1, 1); Rr = A(L.sa, L.eb, e, 1, 1); break;
+      case 'c1r': e = u;                                                                       // essoufflé, poings plantés, épaules qui se soulèvent
+        P0.dy = 30 - 12 * ease(Math.max(0, u - 0.6) * 2.5) + 2 * Math.sin(t * 9); P0.sq = 0.92 + 0.02 * Math.sin(t * 9); P0.hy = 8 - 6 * u; P0.plate = 0.15;
+        L = A(0.4 + 0.04 * Math.sin(t * 9), 0.1, 1 - 0.4 * u, 1 - 0.7 * u, 1); Rr = A(L.sa, 0.1, L.fw, L.heat, 1); break;
+      case 'c2w': e = ease(u);                                                                // le poing droit recule et se charge, le gauche garde, le corps se tourne
+        P0.dy = 10 * e; P0.lean = -0.16 * e; P0.tw = 1 - 0.14 * e; P0.sq = 1 - 0.05 * e; P0.hx = -fx * 3; P0.hy = 3 * e;
+        Rr = A(lerp(0.5, 1.5, e), lerp(0.45, 1.7, e), 0, u, u > 0.2 ? 1 : 0); L = A(lerp(0.5, 0.9, e), lerp(0.45, 1.0, e), 0.3 * e, 0.5 + 0.3 * u, 1); break;
+      case 'c2s': { const ph = u * FP.volcane.c2Steps, fr = ph - Math.floor(ph), k = Math.sin(fr * Math.PI), land = fr < 0.18 ? 1 - fr / 0.18 : 0;   // trois pas : il monte, retombe lourdement
+        P0.dy = 6 - 12 * k + 10 * land; P0.sq = 1 - 0.1 * land + 0.04 * k; P0.lean = -0.18 + 0.05 * Math.sin(ph * Math.PI * 2); P0.tw = 0.88; P0.hy = 4 + 4 * land; P0.plate = 0.2;
+        Rr = A(1.5, 1.7 + 0.1 * land, 0, 1, 1); L = A(0.9, 1.0, 0.3, 0.7, 1); break; }
+      case 'c2h': e = back(Math.min(1, u * 2.2));                                              // le coup part très vite, tout le corps suit
+        P0.dy = 14; P0.lean = lerp(-0.18, 0.2, e); P0.tw = lerp(0.88, 1.12, e); P0.sq = 0.96; P0.hy = 6;
+        Rr = A(lerp(1.5, 0.3, e), lerp(1.7, 0.05, e), e, 1, 1); L = A(0.9, 1.0, 0.3, 0.7, 1); break;
+      case 'c2r': P0.dy = 16 - 4 * ease(u); P0.lean = 0.18 - 0.1 * ease(u); P0.tw = 1.1; P0.sq = 0.95; P0.hy = 6;
+        Rr = A(0.3, 0.05, 1, 0.9 - 0.4 * u, 1); L = A(0.7, 0.9, 0.3, 0.4, 1); break;
+      case 'c3w': e = ease(u);                                                                // grande flexion : il se tasse, les bras en arrière, puis détente
+        P0.dy = 26 * e; P0.sq = 1 - 0.2 * e; P0.tw = 1 + 0.12 * e; P0.hy = 8 * e; P0.plate = 0.3 * e;
+        L = A(lerp(0.5, 0.9, e), lerp(0.45, 0.2, e), 0, u, 1); Rr = A(L.sa, L.eb, 0, u, 1); break;
+      case 'c3j': e = ease(u); P0.dy = lerp(26, -30, e); P0.sq = lerp(0.8, 1.22, e); P0.tw = 0.92; P0.plate = -0.3;
+        L = A(lerp(0.9, 2.4, e), lerp(0.2, -0.6, e), 0, 1, 1); Rr = A(L.sa, L.eb, 0, 1, 1); break;
+      case 'c3a': case 'c3d': P0.dy = -30; P0.sq = 1.2; P0.tw = 0.92; L = A(2.4, -0.6, 0, 1, 1); Rr = A(2.4, -0.6, 0, 1, 1); break;
+      case 'c3l': e = back(Math.min(1, u * 2.5));
+        P0.dy = lerp(-10, 30, ease(u * 3)); P0.sq = 1 - 0.22 * Math.sin(Math.min(1, u * 3) * Math.PI * 0.6); P0.tw = 1.12; P0.hy = 10;
+        L = A(lerp(2.4, 0.4, e), lerp(-0.6, 0.1, e), e, 1, 1); Rr = A(L.sa, L.eb, e, 1, 1); break;
+      case 'c3r': P0.dy = 30 - 14 * ease(Math.max(0, u - 0.7) * 3.3) + 2 * Math.sin(t * 8); P0.sq = 0.92; P0.hy = 8 - 5 * u; P0.plate = 0.15;
+        L = A(0.4, 0.1, 1 - 0.4 * u, 1 - 0.6 * u, 1); Rr = A(0.4, 0.1, L.fw, L.heat, 1); break;
+    }
+    return Object.assign(P0, { L: L, R: Rr });
   }
 
   // ---------- dessin ----------
   function drawPlate(c, P, i, t, sx, air) {
-    const k = i - 3, swing = Math.sin(t * 2 + i) * 0.06;
+    const k = i - 3, swing = Math.sin(t * 2 + i) * 0.06 + (air || 0) * (0.4 + Math.abs(k) * 0.1) * (k < 0 ? -1 : 1) * 0.5;
     c.save(); c.translate(k * 11 * sx, 28 + Math.abs(k) * 1.5); c.rotate(-k * 0.07 + swing); c.scale(1, 1.1 - Math.abs(k) * 0.12); FX.drawPart(c, P.plate[i % 3], t + i, 0.5); c.restore();
   }
   function drawBelt(c, t, sx) {
@@ -111,19 +138,19 @@ window.WB = window.WB || {};
     if (!PT) PT = build(); const P = PT, R = o.R || {}, t = o.t;
     if (o.corpse != null) { drawCorpse(c, P, Math.max(0, Math.min(1, o.corpse)), t); return; }
     const fx = R.fx == null ? 0 : R.fx, fy = R.fy == null ? 1 : R.fy, view = fy < -0.55 ? 'b' : (Math.abs(fx) > 0.62 ? 's' : 'f'), mir = view === 's' && fx < 0 ? -1 : 1;
-    const sx = view === 's' ? 0.62 : 1, po = pose(R, o), air = R.air || 0, bob = Math.sin(t * 2.1) * 4;
+    const po = pose(R, o), sx = (view === 's' ? 0.62 : 1) * po.tw, air = R.air || 0, bob = Math.sin(t * 2.1) * 4;
     if (air > 0.98) return;
     c.save(); c.globalAlpha *= 1 - air * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,' + 0.3 * (1 - air) + ')'; c.beginPath(); c.ellipse(0, 22, 58 - bob * 1.5, 13, 0, 0, TAU); c.fill(); c.restore();
-    c.translate(0, -60 + bob + po.dy - air * 900); c.scale(mir, 1); c.rotate(po.lean * (view === 's' ? 1 : 0.6));
+    c.translate(0, -60 + bob + po.dy - air * 900); c.scale(mir, 1); c.rotate(po.lean * (view === 's' ? 1 : 0.6)); c.translate(0, 40); c.scale(1 + (1 - po.sq) * 0.7, po.sq); c.translate(0, -40);
     c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -20, 10, 0, -20, 150); g.addColorStop(0, 'rgba(255,110,20,' + (0.28 + 0.1 * Math.sin(t * 3)) + ')'); g.addColorStop(1, 'rgba(255,40,0,0)'); c.fillStyle = g; c.fillRect(-160, -170, 320, 340); c.restore();
     shards(c, t, 0.3);
     if (view === 's') drawArm(c, P, -1, view, sx, po.L, t);
-    for (let i = 0; i < 7; i++) drawPlate(c, P, i, t, sx, 0);
+    for (let i = 0; i < 7; i++) drawPlate(c, P, i, t, sx, po.plate);
     c.save(); c.scale(sx, 1); FX.drawPart(c, view === 'b' ? P.torsoB : P.torsoF, t, 0.9); c.restore();
     drawBelt(c, t, sx);
     for (const s of view === 's' ? [0] : [-1, 1]) { c.save(); c.translate(s * 66 * sx, -54); FX.drawPart(c, P.paul, t + s, 0.6); FX.tuft(c, 0, -14, 26, t, s * 2 + 1, 5); c.restore(); }
     if (view === 's') { c.save(); c.translate(0, -54); FX.drawPart(c, P.paul, t, 0.6); FX.tuft(c, 0, -14, 26, t, 1, 5); c.restore(); }
-    drawHead(c, P, view, sx, t, po.L.heat);
+    c.save(); c.translate(po.hx, po.hy); drawHead(c, P, view, sx, t, po.L.heat); c.restore();
     if (view !== 's') { drawArm(c, P, -1, view, sx, po.L, t); drawArm(c, P, 1, view, sx, po.R, t); } else drawArm(c, P, 1, view, sx, po.R, t);
     FX.embers(c, 0, -20, 90, 170, t, 14, 0.2);
     c.restore();
