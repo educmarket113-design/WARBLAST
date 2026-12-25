@@ -54,3 +54,9 @@ Récit de l'auteur, repris sans ajout.
 
 ## Suite
 L'auteur complétera l'enchaînement avec les autres niveaux et les liens entre eux (le Royaume du Feu aussi).
+
+## Précisions du 25/12/2026 : les 7 péchés capitaux et le nombre de niveaux
+- La campagne compte 10 niveaux (ni 11, ni 20). On finit d'abord ces 10 niveaux.
+- Niveau 4 (feu) : il ne reste plus 4 mais 3 généraux suprêmes. Le 10e général, le plus puissant de tous (il rivalise avec le boss), joue un double jeu : il fait partie des 7 péchés capitaux, c'est le péché de la colère. Dans le niveau du feu, on dit seulement qu'un général manque. Le boss a l'impression que ce général lui cache quelque chose. On n'en parle pas plus.
+- Les 7 péchés capitaux : chacun a des pouvoirs particuliers, sans élément fixe. La colère maîtrise des éléments violents (feu, foudre). Ils sont plus puissants que les boss et ont la taille des personnages principaux.
+- À traiter plus tard, après les 10 niveaux. Rien n'est encore construit.

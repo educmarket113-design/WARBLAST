@@ -41,3 +41,7 @@ Capacités cumulatives (2, puis 3, puis 5), à valider. Chaque attaque dangereus
 
 ## Précision (24/12 12:36)
 Guerrier, Sage et Princesse ne meurent jamais. Les habitants libérés fuient pendant le combat ; certains prennent des balles perdues, tombent et disparaissent. Pas de nombre fixé : je propose de le régler au test.
+
+## Mise à jour du 25/12/2026
+- Généraux suprêmes : 3 au lieu de 4. Découpage visible : 3 fidèles, 3 gardiens de prison, 3 suprêmes. Le 10e général (péché de la colère, voir HISTOIRE_CAMPAGNE.md) reste absent du niveau.
+- À confirmer avec l'auteur : le cadran garde-t-il 10 emplacements, avec celui de la colère qui reste vide ou caché, ou seulement 9 ?
