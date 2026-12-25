@@ -97,3 +97,11 @@ Le plus fort des généraux (Ardent parmi les fidèles, un suprême parmi les qu
 - Feu : vrai feu (sprites doux additifs, turbulence), fumée noire sous le bassin, sur la couronne et sur les jets, flamme porteuse sous le corps. Gouttes de flammes laissées derrière lui quand il se déplace : zones qui brûlent 5 s, petits dégâts au joueur.
 - Impacts : anneaux de choc, fissures de lave rayonnantes, éclats de roche (poing au sol, pas de la charge, cratère, atterrissage).
 - Valeurs provisoires. Choix de la capacité liée à l'arme à confirmer par l'auteur.
+
+## Règles de l'auteur (25/12/2026)
+- Chaque général a une couleur de flamme : orange (normale), rouge, jaune, blanche, violette, noire. Jamais de vert. Volcane : orange.
+- À chaque nouveau personnage, annoncer : nom, couleur de flamme proposée, arme, technique la plus puissante (liée à l'arme, la plus lente à recharger) et comment chaque technique est exécutée.
+- L'arme est rangée dans le dos et se voit de face, de dos et de profil. La capacité la plus forte commence par le dégainage.
+- Le cadran des 10 armes ne s'affiche pas pendant le jeu. Il apparaît seulement dans les scènes : table du trône (sur la table) et derrière le roi, en haut de la salle du trône. Une flamme par arme, qui s'éteint à la mort du général.
+- Dans les scènes, les généraux pas encore découverts sont des silhouettes noires avec seulement leur flamme représentative. Les généraux déjà connus sont montrés normalement. On les voit en entier à la table du trône quand le joueur les découvre.
+- À faire : nommer l'île-prison flottante au-dessus du monde du feu et la montrer sur la carte.
