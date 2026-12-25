@@ -90,3 +90,10 @@ Arme : une grande hallebarde dont la lame est la flamme. La stature change à ch
 
 ## Répartition de la puissance (à régler ensuite)
 Le plus fort des généraux (Ardent parmi les fidèles, un suprême parmi les quatre) peut rivaliser avec le boss de glace. Le boss du feu en forme 1 et en forme 2 est dépassé par certains généraux suprêmes. En forme 3, aucun général ne peut se mesurer à lui.
+
+## Volcane : arme et animations (25/12/2026, après retour de l'auteur)
+- Arme : la CALDEIRA, rangée dans le dos en diagonale (poignée au-dessus de l'épaule droite). Hampe en vertèbres de basalte sur une veine de lave, talon recourbé, tête en cratère évasé (cinq anneaux), crochets, anneau de lave en orbite avec trois pierres. Flamme orange à la pointe pour le cadran.
+- Elle est liée à la capacité la plus forte et la plus lente : l'Avalanche de basalte (dégâts x2,6, recharge 16 s). Pendant l'accroupissement, il tend le bras dans le dos, tire la Caldeira, la fait tourner devant lui, saute avec, puis la plante au sol à l'atterrissage (colonne de flammes, onde de choc, fissures, éclats). Elle retourne dans le dos pendant la récupération.
+- Feu : vrai feu (sprites doux additifs, turbulence), fumée noire sous le bassin, sur la couronne et sur les jets, flamme porteuse sous le corps. Gouttes de flammes laissées derrière lui quand il se déplace : zones qui brûlent 5 s, petits dégâts au joueur.
+- Impacts : anneaux de choc, fissures de lave rayonnantes, éclats de roche (poing au sol, pas de la charge, cratère, atterrissage).
+- Valeurs provisoires. Choix de la capacité liée à l'arme à confirmer par l'auteur.

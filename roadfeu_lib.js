@@ -146,4 +146,44 @@ window.WB = window.WB || {};
     }
     c.restore();
   };
+
+  // ---------- vrai feu : sprites doux additifs, émission continue sans état (fonction du temps), turbulence, braises, fumée noire ----------
+  const SPR = {};
+  function sprite(col, kind) {
+    const key = col + kind; if (SPR[key]) return SPR[key];
+    const c = cv(64, 64), x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'destination-in';
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(kind === 'smoke' ? 0.35 : 0.3, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return SPR[key] = c;
+  }
+  const solid = col => col.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgb($1,$2,$3)');
+  function blob(c, spr, x, y, r, sq, ang, a) { c.globalAlpha = a; c.save(); c.translate(x, y); c.rotate(ang); c.drawImage(spr, -r, -r * sq, r * 2, r * 2 * sq); c.restore(); }
+  // flamme : orientée par (dx,dy) ; size = largeur de la base ; hauteur environ 2,4 fois size
+  FX.flame = function (c, x, y, size, t, seed, o) {
+    o = o || {}; const pal = o.pal || FX.PAL.orange, dx = o.dx || 0, dy = o.dy == null ? -1 : o.dy, N = o.n || 8, H = size * (o.len || 2.5), px = -dy, py = dx, ang = Math.atan2(dy, dx) + Math.PI / 2, s0 = sprite(solid(pal[0]), 'f'), s1 = sprite(solid(pal[1]), 'f'), s2 = sprite(solid(pal[2]), 'f'), s3 = sprite(solid(pal[3]), 'f');
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let pass = 0; pass < 3; pass++) for (let k = 0; k < N; k++) {
+      const ph = (t * 1.35 + k / N + seed * 0.37) % 1, wob = Math.sin(ph * 6.5 + seed * 3 + k * 1.9 + t * 2.6) * size * 0.45 * ph + Math.sin(t * 8 + k * 2.1 + seed) * size * 0.06,
+        r = size * (0.62 * Math.pow(1 - ph, 0.75) * (0.8 + 0.2 * Math.sin(k * 2.3 + seed)) + 0.07), cx = x + dx * ph * H + px * wob, cy = y + dy * ph * H + py * wob, al = Math.pow(1 - ph, 0.9);
+      if (pass === 0) blob(c, ph < 0.55 ? s1 : s0, cx, cy, r * 1.5, 1.35, ang, 0.4 * al);
+      else if (pass === 1) blob(c, s2, cx, cy, r * 0.95, 1.3, ang, 0.5 * al);
+      else if (ph < 0.4) blob(c, s3, cx, cy, r * 0.5, 1.25, ang, 0.8 * (1 - ph * 2.5));
+    }
+    c.restore();
+    if (o.smoke) FX.smoke(c, x + dx * H * 0.75, y + dy * H * 0.75, size * 0.9, t, seed + 3, { dx: dx, dy: dy });
+  };
+  // fumée noire : sprites sombres en fusion normale, qui grossissent et s'effacent en montant
+  FX.smoke = function (c, x, y, size, t, seed, o) {
+    o = o || {}; const dx = o.dx || 0, dy = o.dy == null ? -1 : o.dy, N = o.n || 6, H = size * 4.2, sp = sprite('rgb(26,22,26)', 'smoke');
+    c.save(); for (let k = 0; k < N; k++) {
+      const ph = (t * 0.55 + k / N + seed * 0.29) % 1, wob = Math.sin(ph * 4 + seed + k * 2.2 + t) * size * 0.9 * ph, r = size * (0.35 + ph * 1.15);
+      c.globalAlpha = 0.42 * Math.sin(Math.min(1, ph * 1.15) * Math.PI) * (o.a == null ? 1 : o.a); c.drawImage(sp, x + dx * ph * H - dy * wob - r, y + dy * ph * H + dx * wob - r, r * 2, r * 2); }
+    c.restore(); c.globalAlpha = 1;
+  };
+  FX.tuft = function (c, x, y, size, t, seed, n, pal) {
+    n = n || 3; for (let i = 0; i < n; i++) { const u = n === 1 ? 0 : i / (n - 1) - 0.5; FX.flame(c, x + u * size * 0.9, y - Math.abs(u) * size * 0.2, size * (0.34 - Math.abs(u) * 0.12), t, seed + i * 1.7, { pal: pal, dx: u * 0.35, dy: -1, n: 5, len: 2.8 }); }
+  };
+  FX.plume = function (c, p0, p1, p2, r0, t, ph, pal) {
+    const dx = p2[0] - p0[0], dy = p2[1] - p0[1], L = Math.hypot(dx, dy) || 1;
+    FX.flame(c, p0[0], p0[1], Math.max(6, L / 2.6 * 0.5 + r0 * 0.9), t, ph, { pal: pal, dx: dx / L, dy: dy / L, n: 11, len: 2.6 });
+  };
 })(window.WB);
