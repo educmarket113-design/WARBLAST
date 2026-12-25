@@ -18,7 +18,7 @@ window.WB = window.WB || {};
   let PT = null;
   function build() {
     const o = (arr) => arr, P = {};
-    const torso = [[-48, -60], [-22, -68], [22, -68], [48, -60], [56, -30], [46, 0], [30, 26], [12, 34], [-12, 34], [-30, 26], [-46, 0], [-56, -30]];
+    const torso = [[-58, -62], [-30, -72], [30, -72], [58, -62], [64, -34], [44, -6], [24, 20], [15, 32], [-15, 32], [-24, 20], [-44, -6], [-64, -34]];
     P.torsoF = FX.part({ outline: torso, seed: 11, cell: 40, gap: 3.4, hot: [[0, -20, 60]], tattoo: [
       [0, -62, -18, -40, -22, -14, -4, 8, 0, 0], [0, -62, 18, -40, 22, -14, 4, 8, 0, 0], [-40, -50, -52, -30, -38, -8, -28, 12], [40, -50, 52, -30, 38, -8, 28, 12],
       [-14, 10, -4, 20, 6, 20, 14, 10], [-30, -40, -20, -30, -12, -34, -8, -22], [30, -40, 20, -30, 12, -34, 8, -22]] });
@@ -26,10 +26,10 @@ window.WB = window.WB || {};
       [0, -64, 6, -30, -6, 0, 0, 30], [-36, -48, -20, -30, -34, -10, -18, 10], [36, -48, 20, -30, 34, -10, 18, 10], [-44, -10, -30, 0, -26, 16, -14, 26], [44, -10, 30, 0, 26, 16, 14, 26]] });
     P.head = FX.part({ outline: [[0, -32], [9, -16], [13, 0], [10, 14], [0, 24], [-10, 14], [-13, 0], [-9, -16]], seed: 31, cell: 16, gap: 2.2, tattoo: [[0, -28, -4, -14, 4, -4, 0, 8], [-9, -4, -6, 6, -3, 12, 0, 16], [9, -4, 6, 6, 3, 12, 0, 16]] });
     P.paul = FX.part({ outline: [[-26, -6], [-14, -22], [8, -26], [26, -12], [30, 8], [14, 24], [-10, 24], [-24, 12]], seed: 41, cell: 20, gap: 2.8, tattoo: [[-20, -4, -8, -16, 8, -14, 20, -2], [-16, 10, -4, 16, 8, 14, 18, 6]] });
-    P.upper = FX.part({ outline: [[-17, -8], [0, -12], [18, -8], [28, 14], [23, 36], [14, 54], [0, 58], [-14, 54], [-23, 36], [-28, 14]], seed: 51, cell: 22, gap: 2.8, tattoo: [[-10, -2, -16, 16, -6, 32, -10, 50], [10, -2, 16, 16, 6, 32, 10, 50], [0, 2, 4, 20, -4, 34, 0, 48]] });
-    P.fore = FX.part({ outline: [[-24, 0], [0, -5], [24, 0], [33, 22], [27, 44], [21, 58], [0, 62], [-21, 58], [-27, 44], [-33, 22]], seed: 61, cell: 24, gap: 3, tattoo: [[-16, 2, -22, 18, -14, 32, -16, 46], [16, 2, 22, 18, 14, 32, 16, 46], [0, 4, -6, 18, 6, 30, 0, 42]] });
+    P.upper = FX.part({ outline: [[-17, -8], [0, -12], [18, -8], [28, 16], [24, 42], [15, 64], [0, 68], [-15, 64], [-24, 42], [-28, 16]], seed: 51, cell: 22, gap: 2.8, tattoo: [[-10, -2, -16, 16, -6, 32, -10, 50], [10, -2, 16, 16, 6, 32, 10, 50], [0, 2, 4, 20, -4, 34, 0, 48]] });
+    P.fore = FX.part({ outline: [[-24, 0], [0, -5], [24, 0], [33, 26], [27, 52], [21, 70], [0, 74], [-21, 70], [-27, 52], [-33, 26]], seed: 61, cell: 24, gap: 3, tattoo: [[-16, 2, -22, 18, -14, 32, -16, 46], [16, 2, 22, 18, 14, 32, 16, 46], [0, 4, -6, 18, 6, 30, 0, 42]] });
     P.hand = FX.part({ outline: [[-17, -12], [0, -17], [17, -12], [19, 6], [9, 18], [-9, 18], [-19, 6]], seed: 71, cell: 14, gap: 2, tattoo: [[-10, -8, -4, 0, 4, 0, 10, -8]] });
-    P.plate = [81, 82, 83].map(s => FX.part({ outline: [[0, 0], [11, 6], [8, 28], [0, 44], [-8, 28], [-11, 6]], seed: s, cell: 70, gap: 2.2, tattoo: [[0, 4, -2, 16, 2, 26, 0, 36]] }));
+    P.plate = [81, 82, 83].map(s => FX.part({ outline: [[0, 0], [12, 6], [9, 34], [0, 66], [-9, 34], [-12, 6]], seed: s, cell: 70, gap: 2.2, tattoo: [[0, 4, -2, 16, 2, 26, 0, 36]] }));
     return P;
   }
 
@@ -55,11 +55,11 @@ window.WB = window.WB || {};
 
   // ---------- dessin ----------
   function drawPlate(c, P, i, t, sx, air) {
-    const k = i - 2, swing = Math.sin(t * 2 + i) * 0.1 - (air ? 0.15 : 0);
-    c.save(); c.translate(k * 17 * sx, 30 + Math.abs(k) * 2); c.rotate(k * 0.12 + swing); c.scale(1, 1.15 - Math.abs(k) * 0.06); FX.drawPart(c, P.plate[i % 3], t + i, 0.5); c.restore();
+    const k = i - 3, swing = Math.sin(t * 2 + i) * 0.06;
+    c.save(); c.translate(k * 11 * sx, 28 + Math.abs(k) * 1.5); c.rotate(-k * 0.07 + swing); c.scale(1, 1.1 - Math.abs(k) * 0.12); FX.drawPart(c, P.plate[i % 3], t + i, 0.5); c.restore();
   }
   function drawBelt(c, t, sx) {
-    for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5, x = u * 84 * sx, y = 30 + Math.cos(u * Math.PI) * 6 + 2, r = 7.5 - Math.abs(u) * 2.6;
+    for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5, x = u * 62 * sx, y = 28 + Math.cos(u * Math.PI) * 6 + 2, r = 7.5 - Math.abs(u) * 2.6;
       const g = c.createRadialGradient(x - 2, y - 2, 1, x, y, r + 1); g.addColorStop(0, '#9a9a82'); g.addColorStop(0.6, '#6a6a58'); g.addColorStop(1, '#34332c');
       c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,120,30,.55)'; c.lineWidth = 1.4; c.stroke(); }
   }
@@ -80,19 +80,19 @@ window.WB = window.WB || {};
     c.restore();
   }
   function drawArm(c, P, side, view, sx, a, t) {
-    const sgn = side, k = view === 's' ? -1 : -sgn, sh = (view === 's' ? 0 : sgn * 60 * sx), fwS = 1 + 0.35 * a.fw;
-    c.save(); c.translate(sh + (view === 's' ? sgn * 10 : 0), -46); c.rotate(k * a.sa); c.scale(fwS, fwS);
-    FX.drawPart(c, P.upper, t + sgn, 0.7); c.translate(0, 50); c.rotate(-k * a.eb);
+    const sgn = side, k = view === 's' ? -1 : -sgn, sh = (view === 's' ? 0 : sgn * 68 * sx), fwS = 1 + 0.35 * a.fw;
+    c.save(); c.translate(sh + (view === 's' ? sgn * 10 : 0), -50); c.rotate(k * a.sa); c.scale(fwS, fwS);
+    FX.drawPart(c, P.upper, t + sgn, 0.7); c.translate(0, 62); c.rotate(-k * a.eb);
     FX.drawPart(c, P.fore, t + sgn * 2, 0.8);
-    c.save(); c.translate(0, 46); c.lineCap = 'round';                                   // bandage de poignet
+    c.save(); c.translate(0, 58); c.lineCap = 'round';                                   // bandage de poignet
     for (let i = 0; i < 4; i++) { const y = i * 5 - 2; c.strokeStyle = i % 2 ? '#a58a5c' : '#c9ad7a'; c.lineWidth = 5; c.beginPath(); c.moveTo(-24 + i, y + 1); c.quadraticCurveTo(0, y + 5 + (i % 2) * 2, 24 - i, y - 1); c.stroke(); }
     c.strokeStyle = 'rgba(60,35,15,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-24, 14); c.quadraticCurveTo(0, 18, 24, 12); c.stroke(); c.restore();
-    c.save(); c.translate(0, 62); drawHand(c, P, a, t, sgn > 0 ? 1 : 0); c.restore();
-    FX.tuft(c, 0, 14, 22, t, sgn + 6, 4);                                             // flammes sur l'avant-bras
+    c.save(); c.translate(0, 76); drawHand(c, P, a, t, sgn > 0 ? 1 : 0); c.restore();
+    FX.tuft(c, 0, 20, 22, t, sgn + 6, 4);                                             // flammes sur l'avant-bras
     c.restore();
   }
   function drawHead(c, P, view, sx, t, heat) {
-    c.save(); c.translate(0, -88);
+    c.save(); c.translate(0, -98); c.scale(1.2, 1.2);
     FX.plume(c, [-6, -20], [-30, -50], [-44, -22 + Math.sin(t * 2) * 4], 9, t, 1, FX.PAL.orange);           // couronne de feu qui s'enroule
     FX.plume(c, [6, -20], [30, -50], [44, -22 + Math.sin(t * 2 + 1) * 4], 9, t, 2.4, FX.PAL.orange);
     FX.plume(c, [0, -24], [Math.sin(t * 1.6) * 8, -52], [Math.sin(t * 2.2) * 10, -74], 11, t, 4, FX.PAL.orange);
@@ -113,16 +113,16 @@ window.WB = window.WB || {};
     const fx = R.fx == null ? 0 : R.fx, fy = R.fy == null ? 1 : R.fy, view = fy < -0.55 ? 'b' : (Math.abs(fx) > 0.62 ? 's' : 'f'), mir = view === 's' && fx < 0 ? -1 : 1;
     const sx = view === 's' ? 0.62 : 1, po = pose(R, o), air = R.air || 0, bob = Math.sin(t * 2.1) * 4;
     if (air > 0.98) return;
-    c.save(); c.globalAlpha *= 1 - air * 0.9;
-    c.translate(0, -44 + bob + po.dy - air * 900); c.scale(mir, 1); c.rotate(po.lean * (view === 's' ? 1 : 0.6));
+    c.save(); c.globalAlpha *= 1 - air * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,' + 0.3 * (1 - air) + ')'; c.beginPath(); c.ellipse(0, 22, 58 - bob * 1.5, 13, 0, 0, TAU); c.fill(); c.restore();
+    c.translate(0, -60 + bob + po.dy - air * 900); c.scale(mir, 1); c.rotate(po.lean * (view === 's' ? 1 : 0.6));
     c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -20, 10, 0, -20, 150); g.addColorStop(0, 'rgba(255,110,20,' + (0.28 + 0.1 * Math.sin(t * 3)) + ')'); g.addColorStop(1, 'rgba(255,40,0,0)'); c.fillStyle = g; c.fillRect(-160, -170, 320, 340); c.restore();
     shards(c, t, 0.3);
     if (view === 's') drawArm(c, P, -1, view, sx, po.L, t);
-    for (let i = 0; i < 5; i++) drawPlate(c, P, i, t, sx, 0);
+    for (let i = 0; i < 7; i++) drawPlate(c, P, i, t, sx, 0);
     c.save(); c.scale(sx, 1); FX.drawPart(c, view === 'b' ? P.torsoB : P.torsoF, t, 0.9); c.restore();
     drawBelt(c, t, sx);
-    for (const s of view === 's' ? [0] : [-1, 1]) { c.save(); c.translate(s * 60 * sx, -48); FX.drawPart(c, P.paul, t + s, 0.6); FX.tuft(c, 0, -14, 26, t, s * 2 + 1, 5); c.restore(); }
-    if (view === 's') { c.save(); c.translate(0, -48); FX.drawPart(c, P.paul, t, 0.6); FX.tuft(c, 0, -14, 26, t, 1, 5); c.restore(); }
+    for (const s of view === 's' ? [0] : [-1, 1]) { c.save(); c.translate(s * 66 * sx, -54); FX.drawPart(c, P.paul, t + s, 0.6); FX.tuft(c, 0, -14, 26, t, s * 2 + 1, 5); c.restore(); }
+    if (view === 's') { c.save(); c.translate(0, -54); FX.drawPart(c, P.paul, t, 0.6); FX.tuft(c, 0, -14, 26, t, 1, 5); c.restore(); }
     drawHead(c, P, view, sx, t, po.L.heat);
     if (view !== 's') { drawArm(c, P, -1, view, sx, po.L, t); drawArm(c, P, 1, view, sx, po.R, t); } else drawArm(c, P, 1, view, sx, po.R, t);
     FX.embers(c, 0, -20, 90, 170, t, 14, 0.2);
