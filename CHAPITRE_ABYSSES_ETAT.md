@@ -318,3 +318,9 @@ Sur demande du propriétaire (refaire dialogues et scénarisations comme indiqu�
 ## Scènes niveau 2, suite (24/12)
 - Converties en scènes (sayS) : boss des zones 4/5 (ouverture et libération, roadzones.js), Survivant libéré (roadice.js), Princesse (roadiska.js).
 - Testé : zone 4 (Gardien du Givre, scènes d'ouverture et de libération), 0 erreur. Non testé en jeu : Survivant libéré (étape sautée par mon test), Princesse, zone 5, téléphone.
+
+## 25/12/2026 : Volcane (niveau 4, général fidèle) construit
+- Fichiers : `roadfeu_lib.js` (outils de dessin feu : plaques de basalte arrondies, lave entre les plaques, tatouages animés, flammes), `roadfeu_volcane.js` (corps 3 vues, 3 capacités, télégraphes, barre de vie).
+- Capacités : Veines du volcan, Poing du cratère, Avalanche de basalte. Valeurs PROVISOIRES (FP.volcane : PV 9500, dégâts 34, vitesse 150).
+- Testé : Playwright, apparition sur la carte Iskarya, chaque capacité déclenchée de force, 0 erreur console. NON testé : mort, fps sur téléphone, collision de la charge contre les murs, blocs de l'avalanche posés sur des murs (nearFloor), sauvegarde.
+- Pas encore branché au niveau 4 (aucune carte feu, aucun acte).
