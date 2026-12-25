@@ -127,7 +127,7 @@ window.WB = window.WB || {};
   };
   // long panache courbe qui s'effile (cornes de feu, crinière) : p0 base, p1 contrôle, p2 pointe, r0 rayon à la base
   FX.plume = function (c, p0, p1, p2, r0, t, ph, pal) {
-    pal = pal || FX.PAL.orange; const N = 16;
+    pal = pal || FX.PAL.orange; const N = 30;
     for (let L = 0; L < 4; L++) {
       c.fillStyle = pal[L]; const sc = [1, 0.74, 0.5, 0.26][L];
       for (let i = 0; i <= N; i++) {

@@ -134,6 +134,18 @@ window.WB = window.WB || {};
     for (let i = 0; i < 9; i++) { const ph = (t * 0.35 + i * 0.113 + seed) % 1, x = Math.sin(i * 5.1 + seed * 7) * 62, y = 48 + ph * 70, s = 4 + (i % 3) * 2.2, a = (1 - ph) * 0.95;
       c.save(); c.translate(x, y); c.rotate(t * 1.5 + i); c.globalAlpha = a; c.fillStyle = '#2b242a'; c.strokeStyle = 'rgba(255,140,40,.9)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.8, s * 0.7); c.lineTo(-s * 0.7, s * 0.5); c.closePath(); c.fill(); c.stroke(); c.restore(); }
   }
+  // flammes qui s'échappent du corps : langues des fissures, réacteur sous le bassin, gouttes de lave
+  function flames(c, t, po, view, sx, R) {
+    const heat = Math.max(po.L.heat, po.R.heat), mv = R.st === 'c2s' ? 1 : 0;
+    c.save(); c.translate(0, 0);
+    const ems = [[-40, -42, -1], [40, -42, 1], [-18, -6, -1], [18, -6, 1], [-64, -26, -1], [64, -26, 1], [0, -64, 0]];
+    for (let i = 0; i < ems.length; i++) { const e = ems[i], sw = Math.sin(t * 2.3 + i * 1.7), b0 = [e[0] * sx, e[1]], len = 44 + 30 * heat + 8 * sw;
+      FX.plume(c, b0, [b0[0] + e[2] * (14 + 6 * sw), b0[1] - len * 0.5], [b0[0] + e[2] * (30 + 10 * sw) + (mv ? -e[2] * 10 : 0), b0[1] - len - 6 * Math.sin(t * 5 + i)], 7 + 5 * heat, t, i * 1.3 + 0.5, FX.PAL.orange); }
+    c.save(); c.translate(0, 96); c.scale(1, -1); FX.tuft(c, 0, 0, 34 + 10 * Math.sin(t * 9) + 14 * heat, t * 1.3, 2.2, 5); c.restore();    // la flamme qui le soutient en l'air
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) { const ph = (t * 0.9 + i * 0.37) % 1, x = (i - 2.5) * 10 * sx, y = 86 + ph * 46; c.fillStyle = 'rgba(255,' + (150 - ph * 60 | 0) + ',30,' + (1 - ph) * 0.9 + ')'; c.beginPath(); c.ellipse(x, y, 2.4 * (1 - ph * 0.5), 4.5 * (1 - ph * 0.3), 0, 0, TAU); c.fill(); }
+    c.restore(); c.restore();
+  }
   BD.volcane = function (c, o) {
     if (!PT) PT = build(); const P = PT, R = o.R || {}, t = o.t;
     if (o.corpse != null) { drawCorpse(c, P, Math.max(0, Math.min(1, o.corpse)), t); return; }
@@ -151,6 +163,7 @@ window.WB = window.WB || {};
     for (const s of view === 's' ? [0] : [-1, 1]) { c.save(); c.translate(s * 66 * sx, -54); FX.drawPart(c, P.paul, t + s, 0.6); FX.tuft(c, 0, -14, 26, t, s * 2 + 1, 5); c.restore(); }
     if (view === 's') { c.save(); c.translate(0, -54); FX.drawPart(c, P.paul, t, 0.6); FX.tuft(c, 0, -14, 26, t, 1, 5); c.restore(); }
     c.save(); c.translate(po.hx, po.hy); drawHead(c, P, view, sx, t, po.L.heat); c.restore();
+    flames(c, t, po, view, sx, R);
     if (view !== 's') { drawArm(c, P, -1, view, sx, po.L, t); drawArm(c, P, 1, view, sx, po.R, t); } else drawArm(c, P, 1, view, sx, po.R, t);
     FX.embers(c, 0, -20, 90, 170, t, 14, 0.2);
     c.restore();
@@ -161,6 +174,31 @@ window.WB = window.WB || {};
       c.save(); c.translate(x, y); c.rotate(a + u * (rnd() * 4)); c.globalAlpha = Math.max(0, 1 - Math.max(0, u - 0.6) * 2.5); c.fillStyle = '#2a2328'; c.strokeStyle = 'rgba(255,' + (100 * (1 - u) + 40 | 0) + ',20,' + (1 - u) + ')'; c.lineWidth = 3; FX.round(c, [[-s, -s * 0.6], [s * 0.8, -s * 0.8], [s, s * 0.5], [-s * 0.5, s * 0.8]]); c.fill(); c.stroke(); c.restore(); }
     FX.embers(c, 0, 0, 60, 120, t, 16, 0.5); c.restore();
   }
+
+  // ---------- arme du cadran : le Gantelet de basalte (même pièces que ses avant-bras), flamme orange à la pointe ----------
+  FX.weapons = FX.weapons || {};
+  FX.weapons.volcane = function (c, t, lit) {
+    if (!PT) PT = build(); const P = PT;
+    c.save(); c.scale(0.5, -0.5); c.translate(0, -62);
+    FX.drawPart(c, P.fore, t, lit ? 0.9 : 0.1);
+    c.save(); c.translate(0, 58); c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.strokeStyle = i % 2 ? '#a58a5c' : '#c9ad7a'; c.lineWidth = 5; c.beginPath(); c.moveTo(-24, i * 5); c.quadraticCurveTo(0, i * 5 + 4, 24, i * 5); c.stroke(); } c.restore();
+    c.save(); c.translate(0, 76); drawHand(c, P, A(0.3, 0, 0, lit ? 1 : 0, 1), t, 1); c.restore();
+    c.restore();
+    if (lit) FX.tuft(c, 0, -52, 22, t, 3, 4, FX.PAL.orange);
+  };
+  FX.generals = FX.generals || ['volcane'];
+
+  // ---------- cadran des 10 armes (HUD) : une flamme par arme, elle s'éteint quand le général meurt ----------
+  FX.drawDial = function (ctx, G, cx, cy, rad, time) {
+    const R = G.road, ids = FX.generals; ctx.save(); ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(8,2,2,.55)'; ctx.beginPath(); ctx.arc(0, 0, rad + 14, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,150,50,.6)'; ctx.lineWidth = 2; ctx.stroke();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i / 10 * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad, id = ids[i], w = id && FX.weapons[id];
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);
+      if (w) { const alive = R.foes.some(f => f.alive && f.road.cls === id); R.dialSeen = R.dialSeen || {}; if (alive) R.dialSeen[id] = 1; const lit = alive || !R.dialSeen[id]; ctx.scale(0.36, 0.36); w(ctx, time, lit); }
+      else { ctx.strokeStyle = 'rgba(255,150,50,.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.stroke(); }
+      ctx.restore(); }
+    ctx.restore();
+  };
 
   // ---------- IA ----------
   const go = (f, st, dur) => { setSt(f, st, dur); f.road.tm = dur; f.road.sd = dur; };
@@ -260,6 +298,7 @@ window.WB = window.WB || {};
   const prevHud = WB.roadHud;
   WB.roadHud = function (ctx, G, W, H2, f) {
     prevHud(ctx, G, W, H2, f); const R = G.road; if (!R || R.cin || R.scn) return;
+    if (R.foes.some(o => o.road && o.road.cls === 'volcane')) FX.drawDial(ctx, G, W - 74, 196, 44, performance.now() / 1000);
     const s = R.foes.find(o => o.alive && o.road.cls === 'volcane' && o.road.st !== 'spawn'); if (!s) return; const T = WB.ui.text;
     const bw = Math.min(460, W * 0.5), x = (W - bw) / 2, y = 16, r = Math.max(0, s.hp / s.maxhp);
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.fillStyle = '#2a0a06'; ctx.fillRect(x, y, bw, 14);
