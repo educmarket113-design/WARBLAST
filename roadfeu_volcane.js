@@ -9,7 +9,7 @@ window.WB = window.WB || {};
   const { dist, hurt, steer, stop, face, setSt, cdReady, players } = H, snd = H.snd;
   const ease = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }, lerp = (a, b, u) => a + (b - a) * u;
   WB.BOSS_CLS.volcane = 1;
-  FP.volcane = { name: 'Volcane', hp: 9500, r: 56, speed: 150, aggro: 1500, dmg: 34, scale: 1, mini: true, corpse: 2.2,
+  FP.volcane = { name: 'Volcane', hp: 9500, r: 46, speed: 150, aggro: 1500, dmg: 34, scale: 0.72, mini: true, corpse: 2.2,
     c1Wind: 0.9, c1Warn: 0.5, c1Step: 0.12, c1N: 8, c1Gap: 64, c1W: 88, c1Mul: 1.5, c1Rec: 1.0, c1Cd: 7, c1Crust: 4, c1CrustMul: 0.25,
     c2Wind: 1.1, c2Lock: 0.3, c2Steps: 3, c2Step: 130, c2Dur: 0.9, c2W: 100, c2Mul: 1.3, c2CrR: 120, c2CrMul: 1.8, c2Rec: 1.2, c2Cd: 9, c2Pool: 4,
     c3Wind: 0.6, c3Up: 0.35, c3Air: 1.2, c3Lock: 0.3, c3R: 210, c3Mul: 1.8, c3Blocks: 6, c3BlockR: 40, c3Burn: 6, c3Rec: 1.5, c3Cd: 13, tickMul: 0.25, tick: 0.5 };
