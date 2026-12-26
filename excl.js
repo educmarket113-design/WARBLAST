@@ -28,7 +28,7 @@ window.WB = window.WB || {};
 
   function snd(n, v) { try { if (WB.snd && WB.snd.play) WB.snd.play(n, v == null ? 0.6 : v); } catch (e) { /* audio absent */ } }
   function foes(f) { const R = f && f.special ? Math.max(900, f.specialAuraRange || 520) : Infinity; return WB.G.F.filter(t => t.alive && t.team !== f.team && !(t.st.jump || t.ghost) && (!f.special || Math.hypot(t.x - f.x, t.y - f.y) <= R + t.r)); }
-  function nearestFoe(f, maxD) { let b = null, bd = maxD || 1e9; for (const t of foes(f)) { const d = dist(f, t); if (d < bd) { bd = d; b = t; } } return b; }
+  function nearestFoe(f, maxD) { let b = null, bd = maxD || 1e9; for (const t of foes(f)) { if (t.noAim) continue; const d = dist(f, t); if (d < bd) { bd = d; b = t; } } return b; }
   function hit(f, t, amt, fx, knock, dx, dy) {
     if (!t.alive) return false; const G = WB.G;
     G.damage(t, amt * (fx && fx.mul || 1), f, (fx && (fx.ab || fx.id)) || 'bolt');

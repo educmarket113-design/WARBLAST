@@ -783,7 +783,7 @@
         if (d.t <= 0) { f.dash = null; f.vx = d.dx * 160; f.vy = d.dy * 160; }
       } else {
         f.x += (f.vx + f.kx) * dt; f.y += (f.vy + f.ky) * dt;
-        if (W.collide(f, G.walls)) { f.kx *= 0.3; f.ky *= 0.3; }
+        if (!f.pinned && W.collide(f, G.walls)) { f.kx *= 0.3; f.ky *= 0.3; }
       }
       const fr = Math.exp(-3.5 * dt); f.kx *= fr; f.ky *= fr;
       f.x = clamp(f.x, TS + f.r, WB.WW - TS - f.r); f.y = clamp(f.y, TS + f.r, WB.WH - TS - f.r);
@@ -825,7 +825,7 @@
       if (WB.exUpdate) WB.exUpdate(G, dt);
       if (WB.exAI) for (const f of G.F) if (f.excl && f.exAi) WB.exAI(f, dt);
       // séparation douce
-      for (let i = 0; i < G.F.length; i++) { const a = G.F[i]; if (!a.alive || (a.st.jump || a.ghost)) continue; for (let j = i + 1; j < G.F.length; j++) { const b = G.F[j]; if (!b.alive || (b.st.jump || b.ghost)) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r - 4; if (d < m && d > 0.01) { const p = (m - d) / d * 0.35; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } } }
+      for (let i = 0; i < G.F.length; i++) { const a = G.F[i]; if (!a.alive || a.noPush || (a.st.jump || a.ghost)) continue; for (let j = i + 1; j < G.F.length; j++) { const b = G.F[j]; if (!b.alive || b.noPush || (b.st.jump || b.ghost)) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r - 4; if (d < m && d > 0.01) { const p = (m - d) / d * 0.35; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } } }
       if (G.swap) { G.swap.t -= dt; const p = G.swap.pk; if (G.swap.t <= 0 || !G.pickups.includes(p) || dist(G.player, p) > 120 || !G.player.alive) G.swap = null; }
       // projectiles
       for (let i = G.projs.length - 1; i >= 0; i--) {
@@ -882,18 +882,18 @@
         if (tu.life <= 0) { if (tu.adv && WB.turretEnd) WB.turretEnd(tu); G.turrets.splice(i, 1); continue; }
         if (tu.adv || tu.inv) continue;
         if (tu.dragon) {
-          let best = null, bd = 340; for (const t of G.F) { if (!t.alive || t.team === tu.owner.team || t.st.jump || t.ghost || t.st.invis > 0) continue; const d = Math.hypot(t.x - tu.x, t.y - tu.y); if (d < bd && W.los(tu.x, tu.y, t.x, t.y)) { bd = d; best = t; } }
+          let best = null, bd = 340; for (const t of G.F) { if (!t.alive || t.team === tu.owner.team || t.noAim || t.st.jump || t.ghost || t.st.invis > 0) continue; const d = Math.hypot(t.x - tu.x, t.y - tu.y); if (d < bd && W.los(tu.x, tu.y, t.x, t.y)) { bd = d; best = t; } }
           if (best) { tu.ang = Math.atan2(best.y - tu.y, best.x - tu.x); if (tu.cd <= 0) { tu.cd = 1.0; const L = tu.L; G.proj({ x: tu.x + Math.cos(tu.ang) * 26, y: tu.y + Math.sin(tu.ang) * 26, dx: Math.cos(tu.ang), dy: Math.sin(tu.ang), speed: 520, life: 0.7, r: 14, owner: tu.owner, ab: 'summon', lvl: L, kind: 'fire', onHit(p, t) { G.damage(t, 9 + 3 * L, tu.owner, 'summon'); G.burn(t, 14 + 6 * L, 3.5, tu.owner, 'summon'); G.fx('burst', p.x, p.y, { col: '#ff9a3c', n: 8, life: 0.4 }); return true; } }); G.sfx('fire'); tu.fireT = 0.3; } }
           tu.fireT = Math.max(0, (tu.fireT || 0) - dt); continue;
         }
-        let best = null, bd = 280; for (const t of G.F) { if (!t.alive || t.team === tu.owner.team || t.st.jump || t.st.invis > 0) continue; const d = Math.hypot(t.x - tu.x, t.y - tu.y); if (d < bd && W.los(tu.x, tu.y, t.x, t.y)) { bd = d; best = t; } }
+        let best = null, bd = 280; for (const t of G.F) { if (!t.alive || t.team === tu.owner.team || t.noAim || t.st.jump || t.st.invis > 0) continue; const d = Math.hypot(t.x - tu.x, t.y - tu.y); if (d < bd && W.los(tu.x, tu.y, t.x, t.y)) { bd = d; best = t; } }
         if (best) { tu.ang = Math.atan2(best.y - tu.y, best.x - tu.x); if (tu.cd <= 0) { tu.cd = Math.max(0.25, 0.85 - 0.12 * tu.L); const L = tu.L; G.proj({ x: tu.x + Math.cos(tu.ang) * 22, y: tu.y + Math.sin(tu.ang) * 22, dx: Math.cos(tu.ang), dy: Math.sin(tu.ang), speed: 620, life: 0.55, r: 6, owner: tu.owner, ab: 'turret', lvl: L, kind: 'bullet', onHit(p, t) { G.damage(t, 7 + 2.5 * L, tu.owner, 'turret'); return true; } }); G.sfx('hit'); } }
       }
       // clowns
       for (let i = G.clowns.length - 1; i >= 0; i--) {
         const c = G.clowns[i]; c.life -= dt; c.t += dt;
         if (!c.owner.alive && c.life > 0.3) c.life = 0.3;
-        if (!c.target || !c.target.alive) { let bd = 1e9; c.target = null; for (const t of G.F) if (t.alive && t.team !== c.owner.team && !(t.st.jump || t.ghost)) { const d = Math.hypot(t.x - c.x, t.y - c.y); if (d < bd && d < 600) { bd = d; c.target = t; } } }
+        if (!c.target || !c.target.alive) { let bd = 1e9; c.target = null; for (const t of G.F) if (t.alive && t.team !== c.owner.team && !t.noAim && !(t.st.jump || t.ghost)) { const d = Math.hypot(t.x - c.x, t.y - c.y); if (d < bd && d < 600) { bd = d; c.target = t; } } }
         let boom = c.life <= 0;
         if (c.target) { const dx = c.target.x - c.x, dy = c.target.y - c.y, d = Math.hypot(dx, dy) || 1; c.x += dx / d * (230 + 20 * c.L) * dt; c.y += dy / d * (230 + 20 * c.L) * dt; const o = { x: c.x, y: c.y, r: 16 }; W.collide(o, G.walls); c.x = o.x; c.y = o.y; c.dir = dx > 0 ? 1 : -1; if (d < 34) boom = true; }
         if (boom) { G.splash(c.owner, c.x, c.y, 70 + 12 * c.L, 32 + 8 * c.L, 'clown', { knock: 400, stun: c.L >= 3 ? 0.4 + 0.15 * c.L : 0 }); G.fx('boom', c.x, c.y, { life: 0.5 }); if (c.L >= 5) { G.fx('burst', c.x, c.y, { col: '#ffe94a', n: 24, life: 0.8 }); G.fx('burst', c.x, c.y, { col: '#5ad0ff', n: 24, life: 0.8 }); } G.fx('ring', c.x, c.y, { r: 70 + 12 * c.L, col: '#ff8ab8', life: 0.35, w: 6 }); G.sfx('boom'); G.shake(4); G.clowns.splice(i, 1); }
@@ -902,7 +902,7 @@
       for (const s of G.spiders) {
         if (!s.alive) { s.respawn -= dt; if (s.respawn <= 0) { s.alive = true; s.hp = 30; s.x = s.hx; s.y = s.hy; } continue; }
         s.t += dt; s.biteCd -= dt; let tg = null, bd = 160;
-        for (const f of G.F) if (f.alive && !(f.st.jump || f.ghost) && f.st.invis <= 0 && f.kind !== 'thrall') { const d = dist(f, s); if (d < bd) { bd = d; tg = f; } }
+        for (const f of G.F) if (f.alive && !f.noAim && !(f.st.jump || f.ghost) && f.st.invis <= 0 && f.kind !== 'thrall') { const d = dist(f, s); if (d < bd) { bd = d; tg = f; } }
         let sp = 55, tx = s.tx, ty = s.ty;
         if (tg) { tx = tg.x; ty = tg.y; sp = 120; if (bd < tg.r + s.r + 6 && s.biteCd <= 0) { s.biteCd = 0.9; G.damage(tg, 9, null, 'araignée'); tg.st.slowT = 1.4; tg.st.slowMax = 1.4; tg.st.slowAmt = 0.4; G.fx('burst', tg.x, tg.y, { col: '#7a4aa8', n: 5, life: 0.3 }); } }
         else { s.wt -= dt; if (s.wt <= 0) { s.wt = 2 + Math.random() * 2; const a = Math.random() * TAU, d = Math.random() * 160; s.tx = s.hx + Math.cos(a) * d; s.ty = s.hy + Math.sin(a) * d; } }

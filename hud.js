@@ -232,7 +232,7 @@
       const ab = f.slots[i]; if (ab && ab.id === 'tp') { if (!st.tpDone && !(ab.gap > 0) && (f.tp || (!(ab.cd > 0) && !(ab.n != null && ab.n <= 0)))) { const au1 = G.autoAim(f, ab); let aim1 = { x: ux, y: uy, m: m }; if (au1.target && au1.x * ux + au1.y * uy >= 0.93) aim1 = au1; if (useSlot(f, i, aim1)) st.tpDone = true; } continue; }
       if (!ab || ab.cd > 0 || ab.gap > 0 || (ab.n != null && ab.n <= 0) || (ab.id === 'summon' && !ab.form)) continue;
       const au = G.autoAim(f, ab); let aim = { x: ux, y: uy, m: m };
-      if (au.target && au.x * ux + au.y * uy >= 0.93) aim = au;   // un adversaire dans la direction poussée : la capacité part sur lui
+      if (au.target && au.x * ux + au.y * uy >= 0.93 && !(WB.aimsWeapon && WB.aimsWeapon(G, f, ux, uy, au))) aim = au;   // un adversaire dans la direction poussée : la capacité part sur lui
       useSlot(f, i, aim);
     }
   }
@@ -342,7 +342,7 @@
       for (const o of G.F) {
         if (!o.alive || (o.ghost && o !== f && o.kind === 'thrall')) continue; let col = null, r = 2.8; const cl = o.road && o.road.cls;
         if (o === f) { col = '#2f8bff'; r = 4; }
-        else if (cl === 'crate' || cl === 'gen') continue;
+        else if (cl === 'crate' || cl === 'gen' || cl === 'feu_ame') continue;
         else if (o.team === f.team) { if (o.kind === 'player' || o.kind === 'bot' || o.kind === 'thrall' || cl) col = '#37d96a'; }
         else if (cl && WB.isBoss(cl) && !MINI_CLS[cl]) { col = '#b45cff'; r = 4.2; }
         else if (cl && (MINI_CLS[cl] || (WB.FOE[cl] && WB.FOE[cl].mini))) { col = '#ffd93a'; r = 3.6; }

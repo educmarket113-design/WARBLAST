@@ -112,6 +112,8 @@ window.WB = window.WB || {};
     FX.tuft(c, 0, -12, 14 + 22 * A_.heat * A_.heat, t, ph + 3, 1);
     c.restore();
   }
+  let CAP = null;   // pendant le dessin d'un Volcane en jeu : relève où se trouve réellement l'arme (poignée → tête), en repère local du général
+  function capture(c) { if (!CAP) return; const M = CAP.inv.multiply(c.getTransform()), a = M.transformPoint(new DOMPoint(0, 0)), b = M.transformPoint(new DOMPoint(0, -255)); CAP.R.wseg = [a.x, a.y, b.x, b.y]; }
   function drawArm(c, P, side, view, sx, a, t) {
     const sgn = side, k = view === 's' ? -1 : -sgn, sh = (view === 's' ? 0 : sgn * 68 * sx), fwS = 1 + 0.35 * a.fw;
     c.save(); c.translate(sh + (view === 's' ? sgn * 10 : 0), -50); c.rotate(k * a.sa); c.scale(fwS, fwS);
@@ -121,7 +123,7 @@ window.WB = window.WB || {};
     for (let i = 0; i < 4; i++) { const y = i * 5 - 2; c.strokeStyle = i % 2 ? '#a58a5c' : '#c9ad7a'; c.lineWidth = 5; c.beginPath(); c.moveTo(-24 + i, y + 1); c.quadraticCurveTo(0, y + 5 + (i % 2) * 2, 24 - i, y - 1); c.stroke(); }
     c.strokeStyle = 'rgba(60,35,15,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-24, 14); c.quadraticCurveTo(0, 18, 24, 12); c.stroke(); c.restore();
     c.save(); c.translate(0, 76); drawHand(c, P, a, t, sgn > 0 ? 1 : 0);
-    if (a.wp) { c.rotate(Math.PI); c.translate(0, -6); c.scale(0.8, 0.8); FX.weapons.volcane(c, t, true); }
+    if (a.wp) { c.rotate(Math.PI); c.translate(0, -6); c.scale(0.8, 0.8); capture(c); FX.weapons.volcane(c, t, true); }
     c.restore();
     FX.tuft(c, 0, 20, 22, t, sgn + 6, 2);
     if (a.fw > 0.25 && a.heat > 0.7) { c.save(); c.translate(0, 76); FX.flame(c, 0, 4, 16 + 14 * a.fw, t * 1.5, sgn + 9, { dx: 0, dy: -1, len: 4.4, n: 7, smoke: true }); c.restore(); }                                             // flammes sur l'avant-bras
@@ -188,10 +190,11 @@ window.WB = window.WB || {};
   FX.generals = FX.generals || ['volcane'];
   function backWeapon(c, t, out, view) {     // arme rangée en diagonale dans le dos ; vue de face : poignée au-dessus de l'épaule, tête qui dépasse vers la hanche ; de dos : en miroir ; de profil : le long du dos
     const e = ease(out), sd = view === 's'; c.save(); if (view === 'b') c.scale(-1, 1);
-    c.translate((sd ? -46 : 12) + e * (sd ? -4 : 44), (sd ? -52 : -54) - e * 62); c.rotate(lerp(sd ? Math.PI - 0.5 : Math.PI + 0.62, TAU + 0.35, e)); const k = lerp(0.58, 0.82, e); c.scale(k, k); FX.weapons.volcane(c, t, e > 0.05); c.restore();
+    c.translate((sd ? -46 : 12) + e * (sd ? -4 : 44), (sd ? -52 : -54) - e * 62); c.rotate(lerp(sd ? Math.PI - 0.5 : Math.PI + 0.62, TAU + 0.35, e)); const k = lerp(0.58, 0.82, e); c.scale(k, k); capture(c); FX.weapons.volcane(c, t, e > 0.05); c.restore();
   }
   BD.volcane = function (c, o) {
     if (!PT) PT = build(); const P = PT, R = o.R || {}, t = o.t;
+    CAP = o.R && o.corpse == null ? { R: R, inv: c.getTransform().inverse() } : null;
     if (R.st === 'fall') { const x = R.sd - R.tm, u = Math.min(1, x / 0.9) * Math.min(1, R.tm / 0.9) * 0.6; drawCorpse(c, P, Math.max(0, Math.min(1, u)), t); return; }
     if (o.corpse != null) { drawCorpse(c, P, Math.max(0, Math.min(1, o.corpse)), t); return; }
     const fx = R.fx == null ? 0 : R.fx, fy = R.fy == null ? 1 : R.fy, view = fy < -0.55 ? 'b' : (Math.abs(fx) > 0.62 ? 's' : 'f'), mir = view === 's' && fx < 0 ? -1 : 1;
@@ -239,25 +242,51 @@ window.WB = window.WB || {};
   const go = (f, st, dur) => { setSt(f, st, dur); f.road.tm = dur; f.road.sd = dur; };
 
   // ---------- l'arme est l'âme : elle retient la vie du général ----------
-  // Tuer Volcane ne suffit pas : tant que l'arme n'est pas brisée il se relève. L'arme ne peut être touchée que lorsqu'elle est sortie
-  // (avant la technique, pendant, et un moment après). Rien n'est indiqué au joueur : il doit viser l'arme lui-même.
+  // Tuer Volcane ne suffit pas : tant que l'arme n'est pas brisée il se relève. Seuls les coups qui touchent L'ARME usent l'âme ; un coup
+  // sur le corps n'use que le corps. L'arme n'est une cible que lorsqu'elle est sortie. Aucun texte ne l'indique au joueur.
+  // Les attaques du jeu ne touchent que des combattants : l'arme sortie est donc représentée par deux cibles invisibles (tête et hampe),
+  // placées là où elle est dessinée, sans visée automatique (le joueur doit viser lui-même).
+  FP.feu_ame = { name: '', aggro: 1 };
+  AI.feu_ame = function (G, f) { stop(f); };
+  function drop(G, p) { p.alive = false; const i = G.F.indexOf(p); if (i >= 0) G.F.splice(i, 1); }
+  function weaponTargets(G, f, on) {
+    const R = f.road; let L = R.prox || [];
+    if (!on || !R.wseg) { for (const p of L) drop(G, p); R.prox = null; return; }
+    if (!L.length) L = R.prox = [[1, 48], [0.55, 26]].map(([u, r]) => {
+      const p = G.mkFighter({ kind: 'minion', name: '', spec: null, team: 'S', level: 1, maxhp: 1e9, r: r, scale: 1, nslots: 0, x: f.x, y: f.y });
+      p.road = { cls: 'feu_ame', st: 'idle', t: 0, cd: {}, owner: f, u: u }; p.noAim = true; p.noPush = true; p.pinned = true; p.hover = true; p.speed = 0; G.F.push(p); return p; });
+    const w = R.wseg, k = f.scale;
+    for (const p of L) { let u = p.road.u;
+      for (;;) { p.x = f.x + (w[0] + (w[2] - w[0]) * u) * k; p.y = f.y + (w[1] + (w[3] - w[1]) * u) * k; if (u <= 0.15 || !G.world.solidAt(p.x, p.y)) break; u -= 0.08; }   // jamais enfoncée dans un mur
+      p.vx = p.vy = p.kx = p.ky = 0; }
+  }
+  function hitSoul(G, f, part, amt, src, ab) {
+    const R = f.road; if (!f.alive || !R.wExp || R.wBroken) return;
+    if (R.sT === G.t && R.sP !== part && R.sS === src && R.sA === ab) return;   // une même explosion qui couvre tête et hampe ne compte qu'une fois
+    R.sT = G.t; R.sP = part; R.sS = src; R.sA = ab;
+    R.wHp -= f.res ? Math.min(amt * f.res.damageTaken, f.maxhp * f.res.hitCap) : amt;
+    if (!(G.t - R.clang < 0.18)) { R.clang = G.t; snd('el_metal', 0.6); }         // bruit métallique quand l'âme est touchée
+    if (R.wHp <= 0) { R.wHp = 0; R.wBroken = true; G.shake(14); G.fx('ring', part.x, part.y, { r: 150, col: '#ffcf70', life: 0.6, w: 9 }); G.fx('burst', part.x, part.y, { col: '#ff9a2a', n: 40, life: 1 }); snd('boom', 0.9);
+      G.kill(f, src, ab); }                                                        // âme brisée : le général disparaît, quelle que soit sa vie
+  }
+  WB.aimsWeapon = function (G, f, ux, uy, au) {
+    let best = -1; for (const p of G.F) if (p.alive && p.road && p.road.cls === 'feu_ame') { const d = Math.hypot(p.x - f.x, p.y - f.y) || 1; best = Math.max(best, ((p.x - f.x) * ux + (p.y - f.y) * uy) / d); }
+    return best > au.x * ux + au.y * uy;
+  };
   const prevSF = WB.shieldFilter;
   WB.shieldFilter = function (t, amt, src, ab, opt) {
     const G = WB.G, R = t && t.road;
+    if (G && R && R.cls === 'feu_ame') { if (src && src.team === 0) hitSoul(G, R.owner, t, amt, src, ab); return 0; }
     if (G && R && R.cls === 'volcane' && t.alive && !R.wBroken) {
-      const P = FP.volcane; opt = opt || {};
       const real = t.res ? Math.min(amt * t.res.damageTaken, t.maxhp * t.res.hitCap) : amt;   // ce que le coup ferait après la résistance de mini-boss
-      if (R.wExp && src && src.team === 0) {             // arme sortie : le coup porté au général use aussi l'arme (aucun indice à l'écran)
-        R.wHp -= real; if (!(G.t - R.clang < 0.18)) { R.clang = G.t; snd('el_metal', 0.6); }   // bruit métallique quand l'âme est touchée
-        if (R.wHp <= 0) { R.wBroken = true; G.shake(14); G.fx('ring', t.x, t.y, { r: 150, col: '#ffcf70', life: 0.6, w: 9 }); G.fx('burst', t.x, t.y, { col: '#ff9a2a', n: 40, life: 1 }); snd('boom', 0.9);
-          t.res = null; return t.hp; }                   // arme brisée : sans résistance, le coup emporte tout ce qui reste
-      }
       if (real >= t.hp) { t.hp = 1; fall(t); return 0; }                                      // le général tombe, mais son âme le retient
     }
     return prevSF ? prevSF(t, amt, src, ab, opt) : amt;
   };
+  const prevDraw = WB.roadDrawFoe;
+  WB.roadDrawFoe = function (ctx, f, G, time) { if (f.road.cls !== 'feu_ame') prevDraw(ctx, f, G, time); };   // les cibles de l'arme ne se dessinent pas
   function fall(f) {
-    const R = f.road, G = WB.G; R.air = 0; R.tel = []; R.wExp = false; R.rev = (R.rev || 0) + 1;
+    const R = f.road, G = WB.G; R.air = 0; R.tel = []; R.wExp = false; weaponTargets(G, f, false); R.rev = (R.rev || 0) + 1;
     go(f, 'fall', FP.volcane.revT); stop(f); f.st.invuln = FP.volcane.revT + 1; G.shake(12); snd('boom', 0.8);
     G.fx('ring', f.x, f.y, { r: 160, col: '#ff7a1a', life: 0.7, w: 8 }); G.fx('burst', f.x, f.y, { col: '#ffb040', n: 36, life: 0.9 });
   }
@@ -288,9 +317,10 @@ window.WB = window.WB || {};
     if (R.st === 'fall') { stop(f); R.tm -= dt; R.wExp = false; f.st.invuln = Math.max(f.st.invuln || 0, 0.5);
       if (R.tm <= 0) { f.hp = f.maxhp * P.revHp; f.st.invuln = 1.2; setSt(f, 'idle'); R.cd.gap = 1; R.cd.c3 = Math.min(R.cd.c3 || 0, P.revC3); G.shake(10); snd('el_reson', 0.8); G.fx('ring', f.x, f.y, { r: 200, col: '#ffcf70', life: 0.7, w: 8 }); G.fx('burst', f.x, f.y, { col: '#ff9a2a', n: 40, life: 1 }); }
       return; }
-    if (!tg) { stop(f); R.wExp = false; return; }
+    if (!tg) { stop(f); R.wExp = false; weaponTargets(G, f, false); return; }
     const d = dist(f, tg), ux = (tg.x - f.x) / (d || 1), uy = (tg.y - f.y) / (d || 1); if (R.st === 'idle' || R.st === 'c1w' || R.st === 'c2w' || R.st === 'c3w') { face(f, tg); R.fx = ux; R.fy = uy; }
     const stt = R.st; R.wExp = (stt === 'c3w' && R.sd - R.tm > 0.5) || stt === 'c3l' || (stt === 'c3r' && R.tm > R.sd * 0.2);
+    weaponTargets(G, f, R.wExp);
     if (stt === 'idle') {
       R.air = 0; f.speed = P.speed;
       if (d > 230) steer(G, f, tg.x, tg.y, dt, 200); else stop(f);
@@ -371,7 +401,7 @@ window.WB = window.WB || {};
     }
   }
   const prevHands = WB.drawHands;
-  WB.drawHands = function (ctx, G, time) { if (prevHands) prevHands(ctx, G, time); try { overlay(ctx, G, time); } catch (e) { if (!WB._volErr) { WB._volErr = 1; console.error('volcane overlay', e); } } };
+  WB.drawHands = function (ctx, G, time) { if (prevHands) prevHands(ctx, G, time); for (const p of G.F.slice()) if (p.road && p.road.cls === 'feu_ame' && (!p.road.owner.alive || !p.road.owner.road.wExp)) drop(G, p); try { overlay(ctx, G, time); } catch (e) { if (!WB._volErr) { WB._volErr = 1; console.error('volcane overlay', e); } } };
 
   const prevHud = WB.roadHud;
   WB.roadHud = function (ctx, G, W, H2, f) {
