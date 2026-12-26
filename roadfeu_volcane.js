@@ -12,7 +12,8 @@ window.WB = window.WB || {};
   FP.volcane = { name: 'Volcane', hp: 9500, r: 46, speed: 150, aggro: 1500, dmg: 34, scale: 0.72, mini: true, corpse: 2.2,
     c1Wind: 0.9, c1Warn: 0.5, c1Step: 0.12, c1N: 8, c1Gap: 64, c1W: 88, c1Mul: 1.5, c1Rec: 1.0, c1Cd: 7, c1Crust: 4, c1CrustMul: 0.25,
     c2Wind: 1.1, c2Lock: 0.3, c2Steps: 3, c2Step: 130, c2Dur: 0.9, c2W: 100, c2Mul: 1.3, c2CrR: 120, c2CrMul: 1.8, c2Rec: 1.2, c2Cd: 9, c2Pool: 4,
-    c3Wind: 0.95, c3Up: 0.35, c3Air: 1.2, c3Lock: 0.3, c3R: 210, c3Mul: 2.6, c3Blocks: 6, c3BlockR: 40, c3Burn: 6, c3Rec: 1.5, c3Cd: 16, tickMul: 0.25, tick: 0.5 };
+    c3Wind: 1.6, c3Up: 0.35, c3Air: 1.2, c3Lock: 0.3, c3R: 210, c3Mul: 2.6, c3Blocks: 6, c3BlockR: 40, c3Burn: 6, c3Rec: 2.6, c3Cd: 16, tickMul: 0.25, tick: 0.5,
+    wHp: 6000, revT: 3.4, revHp: 0.4, revC3: 5 };   // wHp, revT, revHp, revC3 : valeurs provisoires (vie de l'arme = âme, durée à terre, vie au retour, délai avant la prochaine Avalanche)
 
   // ---------- pièces du corps (construites au premier dessin) ----------
   let PT = null;
@@ -78,9 +79,9 @@ window.WB = window.WB || {};
       case 'c3l': e = back(Math.min(1, u * 2.5)); P0.wm = 'held';
         P0.dy = lerp(-10, 30, ease(u * 3)); P0.sq = 1 - 0.22 * Math.sin(Math.min(1, u * 3) * Math.PI * 0.6); P0.tw = 1.12; P0.hy = 10;
         L = A(lerp(2.4, 0.4, e), lerp(-0.6, 0.1, e), e, 1, 1); Rr = A(lerp(2.4, 0.4, e), lerp(-0.6, 0.1, e), e, 1, 1); Rr.wp = 1; break;
-      case 'c3r': { P0.dy = 30 - 14 * ease(Math.max(0, u - 0.7) * 3.3) + 2 * Math.sin(t * 8); P0.sq = 0.92; P0.hy = 8 - 5 * u; P0.plate = 0.15;
+      case 'c3r': { P0.dy = 30 - 14 * ease(Math.max(0, u - 0.8) * 5) + 2 * Math.sin(t * 8); P0.sq = 0.92; P0.hy = 8 - 5 * u; P0.plate = 0.15;
         L = A(0.4, 0.1, 1 - 0.4 * u, 1 - 0.6 * u, 1); Rr = A(0.4, 0.1, L.fw, L.heat, 1);
-        if (u < 0.7) { Rr.wp = 1; P0.wm = 'held'; } else { P0.wm = 'draw'; P0.out = 1 - ease((u - 0.7) / 0.3); Rr.sa = lerp(0.4, 2.2, ease((u - 0.7) / 0.3)); } break; }
+        if (u < 0.8) { Rr.wp = 1; P0.wm = 'held'; } else { P0.wm = 'draw'; P0.out = 1 - ease((u - 0.8) / 0.2); Rr.sa = lerp(0.4, 2.2, ease((u - 0.8) / 0.2)); } break; }
     }
     return Object.assign(P0, { L: L, R: Rr });
   }
@@ -191,6 +192,7 @@ window.WB = window.WB || {};
   }
   BD.volcane = function (c, o) {
     if (!PT) PT = build(); const P = PT, R = o.R || {}, t = o.t;
+    if (R.st === 'fall') { const x = R.sd - R.tm, u = Math.min(1, x / 0.9) * Math.min(1, R.tm / 0.9) * 0.6; drawCorpse(c, P, Math.max(0, Math.min(1, u)), t); return; }
     if (o.corpse != null) { drawCorpse(c, P, Math.max(0, Math.min(1, o.corpse)), t); return; }
     const fx = R.fx == null ? 0 : R.fx, fy = R.fy == null ? 1 : R.fy, view = fy < -0.55 ? 'b' : (Math.abs(fx) > 0.62 ? 's' : 'f'), mir = view === 's' && fx < 0 ? -1 : 1;
     const po = pose(R, o), sx = (view === 's' ? 0.62 : 1) * po.tw, air = R.air || 0, bob = Math.sin(t * 2.1) * 4;
@@ -235,6 +237,30 @@ window.WB = window.WB || {};
 
   // ---------- IA ----------
   const go = (f, st, dur) => { setSt(f, st, dur); f.road.tm = dur; f.road.sd = dur; };
+
+  // ---------- l'arme est l'âme : elle retient la vie du général ----------
+  // Tuer Volcane ne suffit pas : tant que l'arme n'est pas brisée il se relève. L'arme ne peut être touchée que lorsqu'elle est sortie
+  // (avant la technique, pendant, et un moment après). Rien n'est indiqué au joueur : il doit viser l'arme lui-même.
+  const prevSF = WB.shieldFilter;
+  WB.shieldFilter = function (t, amt, src, ab, opt) {
+    const G = WB.G, R = t && t.road;
+    if (G && R && R.cls === 'volcane' && t.alive && !R.wBroken) {
+      const P = FP.volcane; opt = opt || {};
+      const real = t.res ? Math.min(amt * t.res.damageTaken, t.maxhp * t.res.hitCap) : amt;   // ce que le coup ferait après la résistance de mini-boss
+      if (R.wExp && src && src.team === 0) {             // arme sortie : le coup porté au général use aussi l'arme (aucun indice à l'écran)
+        R.wHp -= real;
+        if (R.wHp <= 0) { R.wBroken = true; G.shake(14); G.fx('ring', t.x, t.y, { r: 150, col: '#ffcf70', life: 0.6, w: 9 }); G.fx('burst', t.x, t.y, { col: '#ff9a2a', n: 40, life: 1 }); snd('boom', 0.9);
+          t.res = null; return t.hp; }                   // arme brisée : sans résistance, le coup emporte tout ce qui reste
+      }
+      if (real >= t.hp) { t.hp = 1; fall(t); return 0; }                                      // le général tombe, mais son âme le retient
+    }
+    return prevSF ? prevSF(t, amt, src, ab, opt) : amt;
+  };
+  function fall(f) {
+    const R = f.road, G = WB.G; R.air = 0; R.tel = []; R.wExp = false; R.rev = (R.rev || 0) + 1;
+    go(f, 'fall', FP.volcane.revT); stop(f); f.st.invuln = FP.volcane.revT + 1; G.shake(12); snd('boom', 0.8);
+    G.fx('ring', f.x, f.y, { r: 160, col: '#ff7a1a', life: 0.7, w: 8 }); G.fx('burst', f.x, f.y, { col: '#ffb040', n: 36, life: 0.9 });
+  }
   function shk(R, x, y, r, life, pillar) { const rr = FX.rng(Math.floor(x * 7 + y * 13)), deb = []; for (let i = 0; i < 12; i++) deb.push({ a: rr() * TAU, v: 80 + rr() * r * 1.2, vz: 160 + rr() * 260, s: 3 + rr() * 5 }); const cr = []; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + rr() * 0.4, pts = [[0, 0]]; let d = 0; for (let k = 1; k <= 5; k++) { d += r * (0.08 + rr() * 0.06); pts.push([Math.cos(a + (rr() - 0.5) * 0.35) * d, Math.sin(a + (rr() - 0.5) * 0.35) * d]); } cr.push(pts); } R.shk.push({ x: x, y: y, r: r, age: 0, life: life * 2.2, pillar: +pillar || 0, deb: deb, cr: cr }); }
   function geyserPts(R, P) { const out = []; for (const s of R.fis) for (let i = 0; i < P.c1N; i++) out.push({ s: s, i: i, x: s.x + s.dx * (60 + i * P.c1Gap), y: s.y + s.dy * (60 + i * P.c1Gap) }); return out; }
   function pickAbility(f, d, P) {
@@ -257,9 +283,14 @@ window.WB = window.WB || {};
     if (R.lx == null) { R.lx = f.x; R.ly = f.y; } if (f.alive !== false && Math.hypot(f.x - R.lx, f.y - R.ly) > 30 && R.st !== 'spawn') { R.burn.push({ x: f.x + (Math.random() - 0.5) * 20, y: f.y + 10 + (Math.random() - 0.5) * 12, age: 0, life: 5, r: 20, ph: Math.random() * 9 }); if (R.burn.length > 40) R.burn.shift(); R.lx = f.x; R.ly = f.y; }
     for (const b of R.blk) { b.age += dt; if (b.age < 0.5) { const u = Math.min(1, b.age / 0.5); b.x = b.x0 + (b.tx - b.x0) * ease(u); b.y = b.y0 + (b.ty - b.y0) * ease(u); } else if (doTick) for (const p of players(G)) if (dist(b, p) < P.c3BlockR + p.r * 0.5) hurt(G, p, P.dmg * P.tickMul, f, {}); } R.blk = R.blk.filter(b => b.age < b.life);
     if (R.st === 'spawn') { if (R.tm == null) go(f, 'spawn', 1.2); stop(f); f.st.invuln = 0.3; R.tm -= dt; if (R.tm <= 0) { setSt(f, 'idle'); R.cd.c1 = 2; R.cd.c2 = 4; R.cd.c3 = 7; R.cd.gap = 1; } return; }
-    if (!tg) { stop(f); return; }
+    if (R.wHp == null) R.wHp = FP.volcane.wHp;
+    f.hover = true;   // il flotte : ni noyade ni chute, qui contourneraient la règle de l'arme
+    if (R.st === 'fall') { stop(f); R.tm -= dt; R.wExp = false; f.st.invuln = Math.max(f.st.invuln || 0, 0.5);
+      if (R.tm <= 0) { f.hp = f.maxhp * P.revHp; f.st.invuln = 1.2; setSt(f, 'idle'); R.cd.gap = 1; R.cd.c3 = Math.min(R.cd.c3 || 0, P.revC3); G.shake(10); snd('el_reson', 0.8); G.fx('ring', f.x, f.y, { r: 200, col: '#ffcf70', life: 0.7, w: 8 }); G.fx('burst', f.x, f.y, { col: '#ff9a2a', n: 40, life: 1 }); }
+      return; }
+    if (!tg) { stop(f); R.wExp = false; return; }
     const d = dist(f, tg), ux = (tg.x - f.x) / (d || 1), uy = (tg.y - f.y) / (d || 1); if (R.st === 'idle' || R.st === 'c1w' || R.st === 'c2w' || R.st === 'c3w') { face(f, tg); R.fx = ux; R.fy = uy; }
-    const stt = R.st;
+    const stt = R.st; R.wExp = (stt === 'c3w' && R.sd - R.tm > 0.5) || stt === 'c3l' || (stt === 'c3r' && R.tm > R.sd * 0.2);
     if (stt === 'idle') {
       R.air = 0; f.speed = P.speed;
       if (d > 230) steer(G, f, tg.x, tg.y, dt, 200); else stop(f);
@@ -346,7 +377,7 @@ window.WB = window.WB || {};
   WB.roadHud = function (ctx, G, W, H2, f) {
     prevHud(ctx, G, W, H2, f); const R = G.road; if (!R || R.cin || R.scn) return;
     const s = R.foes.find(o => o.alive && o.road.cls === 'volcane' && o.road.st !== 'spawn'); if (!s) return; const T = WB.ui.text;
-    const bw = Math.min(460, W * 0.5), x = (W - bw) / 2, y = 16, r = Math.max(0, s.hp / s.maxhp);
+    const bw = Math.max(180, Math.min(420, W - 600)), x = (W - bw) / 2, y = 16, r = Math.max(0, s.hp / s.maxhp);
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.fillStyle = '#2a0a06'; ctx.fillRect(x, y, bw, 14);
     const g = ctx.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, '#ffb040'); g.addColorStop(1, '#c02a08'); ctx.fillStyle = g; ctx.fillRect(x, y, bw * r, 14);
     ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, bw + 6, 20); ctx.restore();

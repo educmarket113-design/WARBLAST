@@ -105,3 +105,14 @@ Le plus fort des généraux (Ardent parmi les fidèles, un suprême parmi les qu
 - Le cadran des 10 armes ne s'affiche pas pendant le jeu. Il apparaît seulement dans les scènes : table du trône (sur la table) et derrière le roi, en haut de la salle du trône. Une flamme par arme, qui s'éteint à la mort du général.
 - Dans les scènes, les généraux pas encore découverts sont des silhouettes noires avec seulement leur flamme représentative. Les généraux déjà connus sont montrés normalement. On les voit en entier à la table du trône quand le joueur les découvre.
 - À faire : nommer l'île-prison flottante au-dessus du monde du feu et la montrer sur la carte.
+
+## L'arme est l'âme (règle de l'auteur, 25/12/2026, appliquée à Volcane le 26/12)
+Règle de l'auteur, valable pour tous les gardiens et généraux (pas pour le boss, qui n'a pas d'arme) : l'arme retient la vie du général. Il revient tant qu'elle n'est pas détruite. Aucune indication au joueur. L'arme reste sortie un temps avant et après la technique, et c'est pendant ce temps qu'on peut l'atteindre.
+
+Appliqué à Volcane (valeurs PROVISOIRES, à valider) :
+- vie de l'arme : 6000, conservée d'une résurrection à l'autre ;
+- un coup qui le tuerait le fait tomber en débris pendant 3,4 s, puis il revient avec 40 % de sa vie ; l'Avalanche de basalte redevient disponible 5 s au plus après son retour ;
+- arme sortie : environ 1,1 s avant le saut, puis environ 2,4 s après l'atterrissage (recharge de la technique : 16 s) ;
+- pendant ce temps, chaque coup porté au général retire les mêmes dégâts à sa vie et à celle de l'arme. Choix d'interprétation à confirmer : « viser le général pendant qu'il fait la technique ». Pas de zone à viser sur l'arme elle-même, car les tirs ne touchent que le corps ;
+- aucun signe à l'écran quand l'arme encaisse ; seule sa destruction a un effet visible, et le général disparaît aussitôt, quelle que soit sa vie restante.
+La barre de vie de Volcane a été raccourcie pour ne plus recouvrir le panneau du joueur.
