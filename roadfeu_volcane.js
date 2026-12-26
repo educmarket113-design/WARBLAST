@@ -13,7 +13,7 @@ window.WB = window.WB || {};
     c1Wind: 0.9, c1Warn: 0.5, c1Step: 0.12, c1N: 8, c1Gap: 64, c1W: 88, c1Mul: 1.5, c1Rec: 1.0, c1Cd: 7, c1Crust: 4, c1CrustMul: 0.25,
     c2Wind: 1.1, c2Lock: 0.3, c2Steps: 3, c2Step: 130, c2Dur: 0.9, c2W: 100, c2Mul: 1.3, c2CrR: 120, c2CrMul: 1.8, c2Rec: 1.2, c2Cd: 9, c2Pool: 4,
     c3Wind: 1.6, c3Up: 0.35, c3Air: 1.2, c3Lock: 0.3, c3R: 210, c3Mul: 2.6, c3Blocks: 6, c3BlockR: 40, c3Burn: 6, c3Rec: 2.6, c3Cd: 16, tickMul: 0.25, tick: 0.5,
-    wHp: 6000, revT: 3.4, revHp: 0.4, revC3: 5 };   // wHp, revT, revHp, revC3 : valeurs provisoires (vie de l'arme = âme, durée à terre, vie au retour, délai avant la prochaine Avalanche)
+    wRatio: 1.5, flame: '#ff9a1a', revT: 3.4, revHp: 0.4, revC3: 5 };   // wRatio, revT, revHp, revC3 : valeurs provisoires (vie de l'âme = arme, en multiple de la vie du général ; durée à terre, vie au retour, délai avant la prochaine Avalanche)
 
   // ---------- pièces du corps (construites au premier dessin) ----------
   let PT = null;
@@ -248,7 +248,7 @@ window.WB = window.WB || {};
       const P = FP.volcane; opt = opt || {};
       const real = t.res ? Math.min(amt * t.res.damageTaken, t.maxhp * t.res.hitCap) : amt;   // ce que le coup ferait après la résistance de mini-boss
       if (R.wExp && src && src.team === 0) {             // arme sortie : le coup porté au général use aussi l'arme (aucun indice à l'écran)
-        R.wHp -= real;
+        R.wHp -= real; if (!(G.t - R.clang < 0.18)) { R.clang = G.t; snd('el_metal', 0.6); }   // bruit métallique quand l'âme est touchée
         if (R.wHp <= 0) { R.wBroken = true; G.shake(14); G.fx('ring', t.x, t.y, { r: 150, col: '#ffcf70', life: 0.6, w: 9 }); G.fx('burst', t.x, t.y, { col: '#ff9a2a', n: 40, life: 1 }); snd('boom', 0.9);
           t.res = null; return t.hp; }                   // arme brisée : sans résistance, le coup emporte tout ce qui reste
       }
@@ -283,7 +283,7 @@ window.WB = window.WB || {};
     if (R.lx == null) { R.lx = f.x; R.ly = f.y; } if (f.alive !== false && Math.hypot(f.x - R.lx, f.y - R.ly) > 30 && R.st !== 'spawn') { R.burn.push({ x: f.x + (Math.random() - 0.5) * 20, y: f.y + 10 + (Math.random() - 0.5) * 12, age: 0, life: 5, r: 20, ph: Math.random() * 9 }); if (R.burn.length > 40) R.burn.shift(); R.lx = f.x; R.ly = f.y; }
     for (const b of R.blk) { b.age += dt; if (b.age < 0.5) { const u = Math.min(1, b.age / 0.5); b.x = b.x0 + (b.tx - b.x0) * ease(u); b.y = b.y0 + (b.ty - b.y0) * ease(u); } else if (doTick) for (const p of players(G)) if (dist(b, p) < P.c3BlockR + p.r * 0.5) hurt(G, p, P.dmg * P.tickMul, f, {}); } R.blk = R.blk.filter(b => b.age < b.life);
     if (R.st === 'spawn') { if (R.tm == null) go(f, 'spawn', 1.2); stop(f); f.st.invuln = 0.3; R.tm -= dt; if (R.tm <= 0) { setSt(f, 'idle'); R.cd.c1 = 2; R.cd.c2 = 4; R.cd.c3 = 7; R.cd.gap = 1; } return; }
-    if (R.wHp == null) R.wHp = FP.volcane.wHp;
+    if (R.wHp == null) R.wHp = R.wMax = f.maxhp * FP.volcane.wRatio;
     f.hover = true;   // il flotte : ni noyade ni chute, qui contourneraient la règle de l'arme
     if (R.st === 'fall') { stop(f); R.tm -= dt; R.wExp = false; f.st.invuln = Math.max(f.st.invuln || 0, 0.5);
       if (R.tm <= 0) { f.hp = f.maxhp * P.revHp; f.st.invuln = 1.2; setSt(f, 'idle'); R.cd.gap = 1; R.cd.c3 = Math.min(R.cd.c3 || 0, P.revC3); G.shake(10); snd('el_reson', 0.8); G.fx('ring', f.x, f.y, { r: 200, col: '#ffcf70', life: 0.7, w: 8 }); G.fx('burst', f.x, f.y, { col: '#ff9a2a', n: 40, life: 1 }); }
@@ -378,9 +378,11 @@ window.WB = window.WB || {};
     prevHud(ctx, G, W, H2, f); const R = G.road; if (!R || R.cin || R.scn) return;
     const s = R.foes.find(o => o.alive && o.road.cls === 'volcane' && o.road.st !== 'spawn'); if (!s) return; const T = WB.ui.text;
     const bw = Math.max(180, Math.min(420, W - 600)), x = (W - bw) / 2, y = 16, r = Math.max(0, s.hp / s.maxhp);
-    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.fillStyle = '#2a0a06'; ctx.fillRect(x, y, bw, 14);
-    const g = ctx.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, '#ffb040'); g.addColorStop(1, '#c02a08'); ctx.fillStyle = g; ctx.fillRect(x, y, bw * r, 14);
-    ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, bw + 6, 20); ctx.restore();
-    T('VOLCANE', W / 2, y + 36, 13, '#ffe2b8', 'center', 3);
+    // en haut la vie du général (rouge pour tous les généraux), en dessous la vie de son âme à la couleur de sa flamme, sans aucun libellé
+    const soul = s.road.wMax ? Math.max(0, s.road.wHp / s.road.wMax) : 1, layer = (ly, h, v, c0, c1, back) => { ctx.fillStyle = back; ctx.fillRect(x, ly, bw, h); const g = ctx.createLinearGradient(0, ly, 0, ly + h); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x, ly, bw * v, h); };
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(x - 3, y - 3, bw + 6, 30);
+    layer(y, 14, r, '#ff5c4c', '#a80c10', '#2a0608'); layer(y + 16, 8, soul, '#ffd060', FP.volcane.flame, '#2e1a04');
+    ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, bw + 6, 30); ctx.restore();
+    T('VOLCANE', W / 2, y + 46, 13, '#ffe2b8', 'center', 3);
   };
 })(window.WB);

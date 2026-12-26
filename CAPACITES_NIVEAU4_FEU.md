@@ -110,9 +110,10 @@ Le plus fort des généraux (Ardent parmi les fidèles, un suprême parmi les qu
 Règle de l'auteur, valable pour tous les gardiens et généraux (pas pour le boss, qui n'a pas d'arme) : l'arme retient la vie du général. Il revient tant qu'elle n'est pas détruite. Aucune indication au joueur. L'arme reste sortie un temps avant et après la technique, et c'est pendant ce temps qu'on peut l'atteindre.
 
 Appliqué à Volcane (valeurs PROVISOIRES, à valider) :
-- vie de l'arme : 6000, conservée d'une résurrection à l'autre ;
+- vie de l'âme (l'arme) : 1,5 fois la vie du général (14250 en solo), conservée d'une résurrection à l'autre ;
 - un coup qui le tuerait le fait tomber en débris pendant 3,4 s, puis il revient avec 40 % de sa vie ; l'Avalanche de basalte redevient disponible 5 s au plus après son retour ;
 - arme sortie : environ 1,1 s avant le saut, puis environ 2,4 s après l'atterrissage (recharge de la technique : 16 s) ;
 - pendant ce temps, chaque coup porté au général retire les mêmes dégâts à sa vie et à celle de l'arme. Choix d'interprétation à confirmer : « viser le général pendant qu'il fait la technique ». Pas de zone à viser sur l'arme elle-même, car les tirs ne touchent que le corps ;
-- aucun signe à l'écran quand l'arme encaisse ; seule sa destruction a un effet visible, et le général disparaît aussitôt, quelle que soit sa vie restante.
+- quand l'âme est touchée : bruit métallique (demande de l'auteur, 26/12), sans texte ; à sa destruction le général disparaît aussitôt, quelle que soit sa vie restante.
+- barre de vie (auteur, 26/12) : en haut la vie du général, rouge pour tous les généraux ; juste en dessous, dans le même cadre, la vie de son âme à la couleur de sa flamme (orange pour Volcane), sans libellé.
 La barre de vie de Volcane a été raccourcie pour ne plus recouvrir le panneau du joueur.
