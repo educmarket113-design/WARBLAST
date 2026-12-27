@@ -107,7 +107,7 @@ Le plus fort des généraux (Ardent parmi les fidèles, un suprême parmi les qu
 - À faire : nommer l'île-prison flottante au-dessus du monde du feu et la montrer sur la carte.
 
 ## L'arme est l'âme (règle de l'auteur, 25/12/2026, appliquée à Volcane le 26/12)
-Règle de l'auteur, valable pour tous les gardiens et généraux (pas pour le boss, qui n'a pas d'arme) : l'arme retient la vie du général. Il revient tant qu'elle n'est pas détruite. Aucune indication au joueur. L'arme reste sortie un temps avant et après la technique, et c'est pendant ce temps qu'on peut l'atteindre.
+Règle de l'auteur, valable pour les généraux du feu seulement (ni les gardiens des niveaux précédents, ni le boss, qui n'a pas d'arme) : l'arme retient la vie du général. Il revient tant qu'elle n'est pas détruite. Aucune indication au joueur. L'arme reste sortie un temps avant et après la technique, et c'est pendant ce temps qu'on peut l'atteindre.
 
 Appliqué à Volcane (valeurs PROVISOIRES, à valider) :
 - vie de l'âme (l'arme) : 1,5 fois la vie du général (14250 en solo), conservée d'une résurrection à l'autre ;
