@@ -179,22 +179,33 @@ window.WB = window.WB || {};
     }
     for (let i = 0; i < 3; i++) { const y = -9 + i * 3.6; S(c, 'M -7.4 ' + y + ' L 7.4 ' + (y - 1.6) + ' L 7.2 ' + (y + 2) + ' L -7.2 ' + (y + 3.6) + ' Z', i % 2 ? '#cfc8c2' : '#ebe6df', INK, 0.6); }
   }
-  // ---------- marche : un cycle par jambe. 60 % pied au sol (talon, plat, pointe), 40 % en l'air, genou plié ----------
-  const ease = u => u * u * (3 - 2 * u), mod1 = v => ((v % 1) + 1) % 1;
-  function gait(p) {                            // x : +1 pied devant, -1 pied derrière ; lift : hauteur du pied ; roll : bascule du pied
-    p = mod1(p);
-    if (p < 0.6) { const u = p / 0.6; return { x: 1 - 2 * u, lift: 0, roll: u < 0.16 ? -0.32 * (1 - u / 0.16) : (u > 0.68 ? 0.62 * ease((u - 0.68) / 0.32) : 0) }; }
-    const u = (p - 0.6) / 0.4; return { x: -1 + 2 * ease(u), lift: Math.sin(Math.PI * Math.pow(u, 0.85)), roll: 0.62 + (-0.32 - 0.62) * ease(u) };
+  // ---------- marche : angles articulaires d'un homme qui marche (% du cycle, degrés), à partir du talon qui se pose ----------
+  // hanche : + cuisse en avant ; genou : + jambe pliée ; cheville : + pointe relevée. Appui 0-60 %, balancement 60-100 %.
+  const HIP = [[0, 22], [10, 20], [20, 12], [30, 3], [40, -5], [50, -9], [60, -1], [70, 15], [80, 25], [90, 27]];
+  const KNEE = [[0, 3], [5, 11], [13, 18], [22, 13], [30, 6], [40, 7], [50, 20], [60, 40], [72, 60], [80, 46], [90, 12], [95, 3]];
+  const ANKLE = [[0, 0], [7, -7], [15, 0], [30, 7], [45, 10], [55, -4], [62, -18], [70, -9], [80, 0], [90, 1]];
+  const mod1 = v => ((v % 1) + 1) % 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function track(T, p) {                        // courbe lisse et cyclique passant par les points
+    const n = T.length, u = mod1(p) * 100;
+    let i = n - 1; while (i > 0 && T[i][0] > u) i--;
+    const at = k => { const m = ((k % n) + n) % n; return [T[m][0] + 100 * Math.floor(k / n), T[m][1]]; };
+    const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), w = c[0] - b[0], v = (u - b[0]) / w, v2 = v * v, v3 = v2 * v;
+    const m1 = (c[1] - a[1]) / (c[0] - a[0]) * w, m2 = (d[1] - b[1]) / (d[0] - b[0]) * w;
+    return (2 * v3 - 3 * v2 + 1) * b[1] + (v3 - 2 * v2 + v) * m1 + (-2 * v3 + 3 * v2) * c[1] + (v3 - v2) * m2;
+  }
+  function gait(p) {                            // angles + x (-1 pied derrière, +1 devant) et lift (petit : on ne lève le pied que de quelques cm)
+    const h = track(HIP, p), k = track(KNEE, p), d = track(ANKLE, p);
+    return { h: h, k: k, d: d, x: clamp((h - 8) / 19, -1, 1), lift: 0.3 * clamp((k - 15) / 45, 0, 1), sole: h - k < -30 };
   }
   FX.cendrarGait = gait;
-  const STILL = { x: 0, lift: 0, roll: 0 };
+  const STILL = { h: 0, k: 3, d: 0, x: 0, lift: 0, sole: false };
   // jambe de face ou de dos : la cuisse, le genou et le tibia se déforment ; g : état du pas
   function legFront(c, s, g, view, bob) {
     const fwd = view === 'f' ? 1 : -1, l = g.lift;                                    // de face, avancer = venir vers nous (plus bas, plus grand)
     const ay = fwd * g.x * 6.5 - l * 27, ax = -3 * l, kx = 6 * l, ky = -20 * l + fwd * g.x * 2;
     c.save(); c.scale(s, 1);
     c.save(); c.translate(26 + ax, 27 + ay); const k = 1 + fwd * g.x * 0.13; c.scale(k, k);
-    if (view === 'b' && l > 0.25) {                                                   // de dos, pied levé : on voit la plante
+    if (view === 'b' && g.sole) {                                                   // de dos, pied levé : on voit la plante
       skin(c, 'M -8 -6 L 8 -6 C 11 0 11 9 6 12 L -6 12 C -11 9 -11 0 -8 -6 Z');
       shade(c, 'M -6 0 C -2 -3 3 -3 6 0 C 7 5 4 9 0 9 C -4 9 -7 5 -6 0 Z', 0.45);
       for (const x of [-5, 0, 5]) { c.fillStyle = '#d9d2cd'; c.beginPath(); c.ellipse(x, 11.6, 2.4, 2.8, 0, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.7; c.stroke(); S(c, 'M ' + (x - 1) + ' 13.6 L ' + (x + 1) + ' 13.6 L ' + x + ' 17 Z', CLAW); }
@@ -372,20 +383,21 @@ window.WB = window.WB || {};
     c.fillStyle = 'rgba(0,0,0,.38)'; c.beginPath(); c.ellipse(view === 's' ? 4 : 0, 45, view === 's' ? 40 : 50, 9, 0, 0, TAU); c.fill();
     aura(c, 0, -70, 92, 130, 0.17 + 0.03 * br);
     backFlames(c, t, view === 's');
-    const bob = mv ? 1.6 + 3 * Math.cos(ph * TAU * 2) : br * 1.1;                  // le corps descend quand le talon se pose, remonte sur la jambe d'appui
+    const bob = mv ? hipHeight(gait(ph), gait(ph + 0.5)) + 62 : br * 1.1;            // le corps monte sur la jambe d'appui, redescend au double appui
     if (view === 's') {
-      const gN = mv ? gait(ph) : { x: -0.1, lift: 0, roll: 0 }, gF = mv ? gait(ph + 0.5) : { x: 0.2, lift: 0, roll: 0 };
-      const aN = mv ? -gN.x * 0.5 - 0.1 : -0.06, aF = mv ? -gF.x * 0.5 - 0.1 : 0.08;           // le bras part à l'opposé du pied du même côté
-      const armAt = a => { c.translate(0, -121); c.rotate(-a); c.translate(0, 121); }, elbow = a => -(0.12 + 0.6 * Math.max(0, a));
+      const gN = mv ? gait(ph) : { h: -3, k: 2, d: 0 }, gF = mv ? gait(ph + 0.5) : { h: 6, k: 3, d: 0 };
+      const swing = g => -(g.h - 8) * Math.PI / 180 * 1.4 - 0.05;                  // bras souple, à l'opposé de la cuisse du même côté
+      const aN = mv ? swing(gN) : -0.06, aF = mv ? swing(gF) : 0.08;           // le bras part à l'opposé du pied du même côté
+      const armAt = a => { c.translate(0, -121); c.rotate(-a); c.translate(0, 121); }, elbow = a => -(0.1 + 0.55 * Math.max(0, a));
       c.save(); c.translate(8, bob); c.scale(0.92, 0.95); c.translate(0, -6); armAt(aF); c.translate(-2, 0); FAR = 1; armSide(c, { eb: elbow(aF), curl: 0.3 }); FAR = 0; c.restore();
       legSide(c, gF, true, bob);
       backFan(c, t, 's');
       legSide(c, gN, false, bob);
       c.save(); c.translate(0, bob);
-      if (mv) { c.translate(0, -70); c.rotate(0.07); c.translate(0, 70); }          // buste penché vers l'avant
+      if (mv) { c.translate(0, -70); c.rotate(0.02); c.translate(0, 70); }          // buste droit, à peine porté vers l'avant
       torsoSide(c); sash(c, 's', t);
-      neck(c); c.save(); c.translate(7, -156); c.scale(1.2, 1.2); headSide(c, t, o.mouth); c.restore();
-      armAt(aN); armSide(c, { eb: elbow(aN), curl: 0.34 + 0.05 * br });
+      neck(c); c.save(); c.translate(5, -158); c.scale(1.2, 1.2); headSide(c, t, o.mouth); c.restore();
+      armAt(aN); armSide(c, { eb: elbow(aN), curl: 0.24 + 0.05 * br });
       c.restore();
     } else {
       const g = {}; for (const s of [-1, 1]) g[s] = mv ? gait(ph + (s > 0 ? 0.5 : 0)) : STILL;
@@ -439,17 +451,18 @@ window.WB = window.WB || {};
     c.restore();
   }
   // jambe de profil : deux segments (cuisse, tibia), le genou plie vers l'avant
-  const TH = 45, SH = 45, STRIDE = 29;
+  const TH = 45, SH = 45, SOLE = [[-7, 15], [16, 16], [21, 11]];
   function legSideGeo(g, hx, hy) {
-    const r = g.roll, cs = Math.cos(r), sn = Math.sin(r), px = r >= 0 ? 16 : -8, py = 16;          // le pied bascule sur la pointe (ou sur le talon)
-    const air = g.lift > 0.02, ox = air ? 0 : px - (px * cs - py * sn), oy = air ? 0 : py - (px * sn + py * cs);
-    let ax = 3 + g.x * STRIDE + ox, ay = 28 - g.lift * 31 + oy;
-    let dx = ax - hx, dy = ay - hy, d = Math.hypot(dx, dy); const max = TH + SH - 0.4; if (d > max) { ax = hx + dx * max / d; ay = hy + dy * max / d; d = max; }
-    const a = Math.atan2(ay - hy, ax - hx), b = Math.acos(Math.max(-1, Math.min(1, (TH * TH + d * d - SH * SH) / (2 * TH * d))));
-    return { h: [hx, hy], k: [hx + Math.cos(a - b) * TH, hy + Math.sin(a - b) * TH], a: [ax, ay], bend: b * 2, roll: r };
+    const R = Math.PI / 180, th = g.h * R, sh = (g.h - g.k) * R, r = -sh - g.d * R;
+    const k = [hx + Math.sin(th) * TH, hy + Math.cos(th) * TH], a = [k[0] + Math.sin(sh) * SH, k[1] + Math.cos(sh) * SH];
+    let low = -1e9; for (const [x, y] of SOLE) low = Math.max(low, a[1] + x * Math.sin(r) + y * Math.cos(r));
+    return { h: [hx, hy], k: k, a: a, bend: g.k * R, roll: r, low: low };
   }
+  // hauteur du bassin : le pied le plus bas touche le sol (la jambe d'appui porte le corps, presque droite)
+  function hipHeight(g1, g2) { return 44 - Math.max(legSideGeo(g1, 0, 0).low, legSideGeo(g2, 0, 0).low); }
+  FX.cendrarLegGeo = legSideGeo; FX.cendrarHip = hipHeight;
   function legSide(c, g, far, bob) {
-    const q = legSideGeo(g, far ? 4 : -2, -59 + bob), H = q.h, K = q.k, A = q.a;
+    const q = legSideGeo(g, far ? 4 : -2, -62 + bob), H = q.h, K = q.k, A = q.a;
     const unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], n = Math.hypot(x, y) || 1; return [x / n, y / n]; };
     const u1 = unit(H, K), u2 = unit(K, A), n1 = [u1[1], -u1[0]], n2 = [u2[1], -u2[0]], nm = unit([0, 0], [n1[0] + n2[0], n1[1] + n2[1]]);
     const P_ = (p, n, w) => [p[0] + n[0] * w * 0.82, p[1] + n[1] * w * 0.82], mid = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
