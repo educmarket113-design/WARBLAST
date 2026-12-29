@@ -364,20 +364,255 @@ window.WB = window.WB || {};
 
   // ---------- flammes placées sur la silhouette ----------
   const UP = -Math.PI / 2;
-  function backFlames(c, t, side) {
+  function backFlames(c, t, side, fl, wind) {
     const list = side ? [[-13, -122, -122, 56, 9], [-16, -106, -142, 48, 8], [-14, -84, -156, 40, 7], [-18, -56, -150, 38, 7], [-16, -22, -138, 30, 6], [-4, -140, -100, 46, 7], [14, -110, -74, 30, 5]]
       : [[-40, -124, -112, 58, 10], [40, -124, -68, 58, 10], [-26, -130, -100, 50, 8], [26, -130, -80, 50, 8], [-52, -96, -132, 40, 7], [52, -96, -48, 40, 7], [-58, -64, -122, 34, 6], [58, -64, -58, 34, 6], [-40, -56, -134, 34, 6], [40, -56, -46, 34, 6], [-42, -12, -128, 28, 5], [42, -12, -52, 28, 5], [-10, -156, -96, 40, 7], [10, -156, -84, 40, 7]];
-    for (let i = 0; i < list.length; i++) { const e = list[i]; wisp(c, e[0], e[1], e[2] * D + Math.sin(t * 1.9 + i) * 0.09, e[3], e[4], t, i * 2.3, 0.95); }
+    for (let i = 0; i < list.length; i++) { const e = list[i]; wisp(c, e[0], e[1], e[2] * D + Math.sin(t * 1.9 + i) * 0.09 + (wind || 0), e[3] * (fl || 1), e[4] * (0.5 + 0.5 * (fl || 1)), t, i * 2.3, 0.95); }
   }
-  function frontFlames(c, t, side) {
+  function frontFlames(c, t, side, fl, wind) {
     const list = side ? [[4, -122, -104, 26, 3.6], [8, -62, -96, 24, 3.4], [2, -14, -92, 18, 3]]
       : [[-41, -126, -96, 30, 4.2], [41, -126, -84, 30, 4.2], [-52, -74, -100, 24, 3.4], [52, -74, -80, 24, 3.4], [-57, -38, -94, 18, 2.8], [57, -38, -86, 18, 2.8], [-17, -82, -100, 16, 2.4], [30, -6, -86, 18, 2.6]];
-    for (let i = 0; i < list.length; i++) { const e = list[i]; wisp(c, e[0], e[1], e[2] * D, e[3], e[4], t * 1.15, 40 + i * 1.9, 0.82); }
+    for (let i = 0; i < list.length; i++) { const e = list[i]; wisp(c, e[0], e[1], e[2] * D + (wind || 0), e[3] * (fl || 1), e[4], t * 1.15, 40 + i * 1.9, 0.82); }
   }
+
+  // ---------- animations des techniques : TOUT le corps bouge (jambes, bassin, buste, tête, deux bras, arme, flammes) ----------
+  // act = { n, u } : n = geste, u = avancement 0..1. Chaque geste est une suite d'images clés ; entre deux clés on interpole.
+  const ez = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, mixn = (a, b, u) => a + (b - a) * u;
+  // de face / de dos. dp : bassin qui descend ; jy : saut ; hx : bassin vers le côté de l'arme ; ln : buste penché vers ce côté ;
+  // tw : largeur du buste (torsion) ; sq : étirement vertical ; hr, hy : tête ; aw / ao : [écartement, coude, doigts, taille de main] bras de l'arme / autre bras ;
+  // fw / fo : [x, y] pied côté arme / autre pied ; wa : angle de l'arme (+ vers l'extérieur) ; op : ouverture ; bl : 0 au dos, 1 en main.
+  const F0 = { hx: 0, dp: 0, jy: 0, ln: 0, tw: 1, sq: 1, hr: 0, hy: 0, mo: 0, aw: [0.2, 0.12, 0.3, 1], ao: [0.2, 0.12, 0.3, 1], fw: [26, 0], fo: [26, 0], wa: 0.6, op: 0, bl: 0, fl: 1, sp: 0, gl: 0 };
+  // de profil (tourné vers la droite). sx : le corps avance ; ln : buste penché en avant ; ll / lr : [hanche, genou, cheville] jambe avant / arrière ;
+  // aw : bras proche [balancement, coude, doigts] ; ao : bras du fond ; wa : angle de l'arme (+ vers l'avant).
+  const S0 = { sx: 0, jy: 0, ln: 0, tw: 1, sq: 1, hr: 0, hy: 0, mo: 0, aw: [-0.06, -0.1, 0.25], ao: [0.08, -0.1, 0.3], ll: [6, 3, -3], lr: [-3, 2, 1], wa: -0.23, op: 0, bl: 0, fl: 1, sp: 0, gl: 0 };
+  const K = (base, prev, o) => Object.assign({}, base, prev, o);
+  function chain(base, list) { const out = []; let prev = {}; for (const [u, o, e] of list) { prev = K(base, prev, o || {}); if (!o) prev = K(base, {}, {}); out.push([u, prev, e || 'io']); } return out; }
+  const EASE = { io: ez, in: u => u * u, out: u => 1 - (1 - u) * (1 - u), snap: u => 1 - Math.pow(1 - u, 4), lin: u => u };
+  function sample(list, u) {
+    let i = 0; while (i < list.length - 2 && u > list[i + 1][0]) i++;
+    const a = list[i], b = list[i + 1], e = EASE[b[2]](clamp((u - a[0]) / (b[0] - a[0] || 1), 0, 1)), out = {};
+    for (const k in a[1]) { const x = a[1][k], y = b[1][k]; out[k] = Array.isArray(x) ? x.map((v, j) => mixn(v, y[j], e)) : mixn(x, y, e); }
+    return out;
+  }
+  const KF = {};
+  // --- Mur de cendres ---
+  const F_DRAWN = { hx: -8, dp: 6, ln: -0.17, tw: 1.07, sq: 1.05, hr: -0.14, hy: -5, aw: [2.55, 0.18, 0.75, 1.12], ao: [1.15, 0.35, -0.1, 1.15], fw: [36, 0], fo: [46, 0], wa: 0.45, bl: 1, fl: 1.25 };
+  const S_DRAWN = { sx: -8, ln: -0.2, hr: -0.16, hy: -3, aw: [2.85, 0.1, 0.75], ao: [1.5, 0.2, -0.1], ll: [20, 14, -6], lr: [-24, 16, 30], wa: -0.55, bl: 1, fl: 1.25 };
+  KF.draw = {                                     // il se ramasse, saisit l'éventail dans son dos puis se redresse d'un coup en le levant
+    f: chain(F0, [[0, null], [0.34, { hx: 11, dp: 26, ln: 0.22, tw: 0.84, sq: 0.94, hr: 0.28, hy: 5, aw: [0.34, 0.06, 0.6, 1], ao: [1.35, 0.3, -0.1, 1.2], fw: [40, 0], fo: [36, 0] }, 'out'],
+      [0.62, { hx: 4, dp: 18, ln: 0.06, tw: 0.92, aw: [1.55, 0.25, 0.75, 1.12], wa: 0.95, bl: 0.75, hy: 2 }, 'in'], [1, F_DRAWN, 'snap']]),
+    s: chain(S0, [[0, null], [0.34, { sx: -4, ln: 0.34, hr: 0.2, hy: 4, aw: [-0.42, -0.08, 0.6], ao: [1.15, -0.3, -0.1], ll: [36, 52, 16], lr: [-20, 40, 26], fl: 1 }, 'out'],
+      [0.62, { sx: -2, ln: 0.08, aw: [1.3, -0.2, 0.75], wa: 0.6, bl: 0.75, ll: [28, 34, 6], lr: [-20, 26, 28] }, 'in'], [1, S_DRAWN, 'snap']])
+  };
+  const F_STANCE = { hx: -6, dp: 24, jy: 0, ln: -0.11, tw: 1.09, sq: 0.97, hr: -0.08, hy: 3, aw: [1.95, 0.28, 0.75, 1.15], ao: [1.3, 0.75, -0.1, 1.25], fw: [46, 0], fo: [52, 0], wa: 0.28, op: 1, bl: 1, fl: 1.35, sp: 1 };
+  const S_STANCE = { sx: -4, ln: -0.1, hr: -0.1, hy: 2, aw: [2.35, -0.15, 0.75], ao: [1.3, -0.5, -0.1], ll: [40, 50, 10], lr: [-32, 32, 34], wa: -0.3, op: 1, bl: 1, fl: 1.35, sp: 1 };
+  KF.open = {                                     // tour complet sur un pied, réception en position basse, puis les lames s'ouvrent une à une
+    f: chain(F0, [[0, F_DRAWN], [0.13, { jy: 16, dp: 0, ln: 0.12, tw: 0.95, sq: 1.04, aw: [1.75, 0.15, 0.75, 1.12], ao: [1.75, 0.1, -0.1, 1.15], fw: [24, 0], fo: [20, -42], wa: 1.55, sp: 0.3 }, 'out'],
+      [0.27, { jy: 22, ln: -0.12, aw: [2.35, 0.2, 0.75, 1.12], ao: [1.4, 0.8, -0.1, 1.1], fw: [20, -30], fo: [28, -10], wa: 0.1, sp: 0.75 }, 'lin'],
+      [0.36, { jy: 0, dp: 34, ln: 0, tw: 1.14, sq: 0.9, hy: 7, aw: [1.75, 0.2, 0.75, 1.15], ao: [1.0, 1.25, 0.4, 1.1], fw: [50, 0], fo: [50, 0], wa: 0.35, sp: 1, fl: 1.5 }, 'in'],
+      [0.48, { dp: 26, sq: 0.98, hy: 2 }, 'out'], [1, F_STANCE, 'io']]),
+    s: chain(S0, [[0, S_DRAWN], [0.13, { jy: 16, ln: 0.14, aw: [2.2, -0.2, 0.75], ao: [1.8, -0.1, -0.1], ll: [66, 96, 10], lr: [-6, 8, -20], wa: 0.9, sp: 0.3 }, 'out'],
+      [0.27, { jy: 22, ln: -0.12, aw: [2.9, 0.2, 0.75], ll: [44, 80, 6], lr: [-20, 46, 0], wa: -0.6, sp: 0.75 }, 'lin'],
+      [0.36, { jy: 0, sx: 2, ln: 0.2, sq: 0.92, aw: [2.0, -0.3, 0.75], ao: [0.9, -1.2, 0.3], ll: [48, 68, 16], lr: [-34, 40, 34], wa: 0.1, sp: 1, fl: 1.5 }, 'in'],
+      [0.48, { ln: 0.04, sq: 0.99, ll: [42, 56, 12] }, 'out'], [1, S_STANCE, 'io']])
+  };
+  const F_FOLLOW = { hx: -20, dp: 36, ln: -0.4, tw: 1.18, sq: 0.95, hr: -0.24, hy: 7, mo: 1.4, aw: [-0.3, 0.95, 0.75, 1.15], ao: [2.15, 0.2, -0.1, 1.3], fw: [30, 0], fo: [58, 0], wa: -2.0, op: 1, bl: 1, fl: 1.7, sp: 1 };
+  const S_FOLLOW = { sx: 24, ln: 0.5, hr: 0.14, hy: 5, mo: 1.4, aw: [0.55, -0.25, 0.75], ao: [-1.25, -0.3, -0.1], ll: [54, 64, 10], lr: [-44, 22, 16], wa: 2.05, op: 1, bl: 1, fl: 1.7, sp: 1 };
+  KF.sweep = {                                    // armé (poids en arrière, jambe levée), pas en avant qui claque, le corps entier fouette
+    f: chain(F0, [[0, F_STANCE], [0.3, { hx: 18, dp: 16, jy: 0, ln: 0.3, tw: 0.78, sq: 1.02, hr: 0.2, hy: 0, aw: [2.8, -0.15, 0.75, 1.1], ao: [1.45, 0.15, -0.2, 1.35], fw: [34, 0], fo: [26, -38], wa: 1.3 }, 'out'],
+      [0.56, { hx: -16, dp: 34, ln: -0.3, tw: 1.2, sq: 0.93, hr: -0.14, hy: 8, mo: 1.6, aw: [1.0, 1.15, 0.75, 1.18], ao: [1.85, 0.3, -0.1, 1.3], fw: [30, 0], fo: [58, 0], wa: -0.9, fl: 1.8 }, 'snap'], [1, F_FOLLOW, 'out']]),
+    s: chain(S0, [[0, S_STANCE], [0.3, { sx: -18, ln: -0.34, hr: -0.14, aw: [3.5, 0.55, 0.75], ao: [1.55, 0, -0.2], ll: [64, 84, 0], lr: [-4, 22, -16], wa: -1.25 }, 'out'],
+      [0.56, { sx: 18, ln: 0.38, hr: 0.1, hy: 4, mo: 1.6, aw: [1.6, -0.2, 0.75], ao: [-0.8, -0.35, -0.1], ll: [50, 58, 8], lr: [-38, 16, 20], wa: 1.2, fl: 1.8 }, 'snap'], [1, S_FOLLOW, 'out']])
+  };
+  const F_HEAVY = { hx: -10, dp: 40, ln: -0.2, tw: 1.1, sq: 0.95, hr: -0.08, hy: 11, mo: 0.6, aw: [0.8, 0.3, 0.75, 1.12], ao: [0.55, 0.95, 0.4, 1.05], fw: [46, 0], fo: [56, 0], wa: 1.9, op: 1, bl: 1, fl: 0.85, sp: 1 };
+  const S_HEAVY = { sx: 14, ln: 0.54, hr: 0.16, hy: 7, mo: 0.6, aw: [0.85, -0.25, 0.75], ao: [0.75, -0.95, 0.4], ll: [58, 80, 18], lr: [-30, 46, 26], wa: 1.8, op: 1, bl: 1, fl: 0.85, sp: 1 };
+  KF.hold = { f: chain(F0, [[0, F_FOLLOW], [0.22, F_HEAVY, 'out'], [1, { dp: 32, ln: -0.1, hy: 4, hr: 0, aw: [0.85, 0.3, 0.75, 1.12], mo: 0.2 }]]),
+    s: chain(S0, [[0, S_FOLLOW], [0.22, S_HEAVY, 'out'], [1, { ln: 0.38, hy: 3, hr: 0, ll: [52, 66, 14], lr: [-30, 34, 30], mo: 0.2 }]]) };
+  KF.stow = {                                     // il se relève, referme en levant l'arme, la glisse dans son dos et rassemble les pieds
+    f: chain(F0, [[0, K(F0, F_HEAVY, { dp: 32, ln: -0.1, hy: 4, hr: 0, aw: [0.85, 0.3, 0.75, 1.12], mo: 0.2 })],
+      [0.4, { hx: 2, dp: 4, ln: 0.08, tw: 1, sq: 1.06, hr: 0.05, hy: -5, mo: 0, aw: [2.6, 0.2, 0.75, 1.1], ao: [0.9, 0.3, 0.1, 1.1], fw: [34, 0], fo: [34, 0], wa: 0.45, op: 0, fl: 1.1 }, 'io'],
+      [0.7, { hx: 8, dp: 14, ln: 0.14, tw: 0.9, sq: 0.98, hr: 0.2, hy: 3, aw: [0.34, 0.06, 0.6, 1], wa: 0.7, bl: 0.1, ao: [0.6, 0.3, 0.3, 1] }], [0.82, { bl: 0 }, 'lin'], [1, null, 'io']]),
+    s: chain(S0, [[0, K(S0, S_HEAVY, { ln: 0.38, hy: 3, hr: 0, ll: [52, 66, 14], lr: [-30, 34, 30], mo: 0.2 })],
+      [0.4, { sx: -4, ln: -0.14, hr: -0.1, hy: -4, mo: 0, aw: [2.75, 0, 0.75], ao: [0.9, -0.3, 0.1], ll: [16, 14, -2], lr: [-16, 10, 18], wa: -0.5, op: 0, fl: 1.1 }, 'io'],
+      [0.7, { sx: -2, ln: 0.2, hr: 0.16, hy: 3, aw: [-0.42, -0.08, 0.6], ll: [18, 28, 8], lr: [-12, 24, 18], wa: -0.1, bl: 0.1 }], [0.82, { bl: 0 }, 'lin'], [1, null, 'io']])
+  };
+  // --- Tourbillon blanc ---
+  const F_THRUST = { hx: -12, dp: 30, ln: -0.17, tw: 1.17, sq: 0.95, hr: -0.1, hy: 5, mo: 1, aw: [1.15, 0.2, 0.3, 1.1], ao: [1.45, -0.06, -0.25, 1.75], fw: [34, 0], fo: [56, 0], fl: 1.35, gl: 1 };
+  const S_THRUST = { sx: 18, ln: 0.3, hr: 0.04, hy: 3, mo: 1, aw: [1.62, 0.03, -0.2], ao: [-1.0, -0.35, 0.3], ll: [50, 58, 6], lr: [-38, 14, 22], fl: 1.35, gl: 1 };
+  KF.cast = {                                     // il ramène la main à la poitrine en se tassant, puis fente et bras projeté
+    f: chain(F0, [[0, null], [0.52, { hx: 12, dp: 28, ln: 0.24, tw: 0.8, sq: 0.95, hr: 0.16, hy: 6, aw: [0.9, 0.9, 0.5, 1], ao: [0.85, 2.3, 0.6, 1.15], fw: [42, 0], fo: [32, 0], gl: 0.5 }, 'out'], [1, F_THRUST, 'snap']]),
+    s: chain(S0, [[0, null], [0.52, { sx: -12, ln: -0.24, hr: -0.06, hy: 3, aw: [-0.7, -2.3, 0.6], ao: [1.2, -0.4, -0.1], ll: [22, 40, 18], lr: [-24, 42, 30], gl: 0.5 }, 'out'], [1, S_THRUST, 'snap']])
+  };
+  KF.lift = {                                     // la paume se retourne et monte : il se dresse sur la pointe des pieds, tête rejetée
+    f: chain(F0, [[0, F_THRUST], [0.45, { hx: 0, dp: 2, jy: 9, ln: 0.05, tw: 1.02, sq: 1.08, hr: 0.02, hy: -9, mo: 1.8, aw: [0.85, 0.35, -0.1, 1.15], ao: [2.55, 0.12, -0.35, 1.55], fw: [30, 0], fo: [30, 0], fl: 1.9 }, 'out'], [0.72, { jy: 7, fl: 1.6 }], [1, null]]),
+    s: chain(S0, [[0, S_THRUST], [0.45, { sx: 2, jy: 9, ln: -0.18, hr: -0.24, hy: -5, mo: 1.8, aw: [2.6, 0.12, -0.3], ao: [-0.7, -0.3, -0.1], ll: [8, 4, -16], lr: [-12, 4, -8], fl: 1.9 }, 'out'], [0.72, { jy: 7, fl: 1.6 }], [1, null]])
+  };
+  // --- Phalènes ardentes ---
+  const F_BURST = { dp: 36, ln: 0, tw: 1.08, sq: 0.9, hy: 12, mo: 3.2, aw: [1.6, 0.25, -0.2, 1.3], ao: [1.6, 0.25, -0.2, 1.3], fw: [50, 0], fo: [50, 0], fl: 1.7 };
+  const S_BURST = { sx: 16, ln: 0.44, hr: 0.2, hy: 7, mo: 3.2, aw: [-1.35, -0.3, -0.1], ao: [-1.55, -0.2, -0.1], ll: [48, 60, 10], lr: [-32, 32, 30], fl: 1.7 };
+  KF.spit = {                                     // grande inspiration (il se cambre), puis il se jette en avant pour cracher
+    f: chain(F0, [[0, null], [0.36, { dp: 20, ln: 0, tw: 1.14, sq: 1.11, hy: -12, mo: 0.7, aw: [0.85, 1.75, 0.6, 1], ao: [0.85, 1.75, 0.6, 1], fw: [38, 0], fo: [38, 0], fl: 1.2 }, 'out'],
+      [0.48, F_BURST, 'snap'], [0.8, { dp: 31, hy: 9, mo: 2.6 }], [1, null]]),
+    s: chain(S0, [[0, null], [0.36, { sx: -12, ln: -0.4, hr: -0.5, hy: -5, mo: 0.7, aw: [-0.5, -1.7, 0.6], ao: [-0.9, -0.8, 0.6], ll: [24, 34, 8], lr: [-18, 32, 26], fl: 1.2 }, 'out'],
+      [0.48, S_BURST, 'snap'], [0.8, { sx: 13, ln: 0.36, mo: 2.6 }], [1, null]])
+  };
+  // --- à terre : il tombe à genoux, puis se relève ---
+  const F_KNEEL = { dp: 56, ln: 0.09, tw: 1.02, sq: 0.93, hr: 0.3, hy: 19, mo: 0.8, aw: [0.34, 0.1, 0.55, 1], ao: [0.24, -0.05, 0.55, 1], fw: [36, 0], fo: [38, 0], fl: 0.4 };
+  const S_KNEEL = { sx: 0, ln: 0.42, hr: 0.45, hy: 9, mo: 0.8, aw: [0.55, -0.05, 0.55], ao: [0.35, -0.05, 0.55], ll: [86, 90, 4], lr: [4, 96, -10], fl: 0.4 };
+  KF.fall = { f: chain(F0, [[0, null], [0.2, F_KNEEL, 'in'], [0.76, { hy: 21 }], [1, null]]), s: chain(S0, [[0, null], [0.2, S_KNEEL, 'in'], [0.76, { hy: 11 }], [1, null]]) };
+
+  // pose complète à l'instant donné. view : vue demandée ('f','s','b'). Le tour sur lui-même (sp) fait défiler les vues.
+  function poseAt(a, view) {
+    const k = KF[a.n]; if (!k) return null;
+    const u = clamp(a.u || 0, 0, 1); let v = view, mir = 1, pinch = 1;
+    if (a.n === 'open') {
+      const sp = sample(k[view === 's' ? 's' : 'f'], u).sp;
+      if (sp > 0.001 && sp < 0.999) {
+        const seq = view === 's' ? [['s', 1], ['b', 1], ['s', -1], ['f', 1], ['s', 1]] : view === 'b' ? [['b', 1], ['s', -1], ['f', 1], ['s', 1], ['b', 1]] : [['f', 1], ['s', 1], ['b', 1], ['s', -1], ['f', 1]];
+        const x = sp * 4, i = Math.min(4, Math.round(x)); v = seq[i][0]; mir = seq[i][1];
+        pinch = 1 - 0.3 * Math.pow(Math.abs(x - i) * 2, 2);                     // le corps s'amincit entre deux vues
+      }
+    }
+    const P = sample(k[v === 's' ? 's' : 'f'], u);
+    if (a.n === 'open') {                                                     // les lames s'ouvrent une à une : petit à-coup de tout le corps à chaque claquement
+      const o = clamp((u - 0.42) / 0.54, 0, 1), x = o * 8, st = Math.floor(x), f = x - st;
+      P.op = o >= 1 ? 1 : (st + ez(f * 1.8)) / 8;
+      if (o > 0 && o < 1) { const pulse = Math.sin(Math.min(1, f * 2.2) * Math.PI); if (v === 's') { P.ln -= 0.05 * pulse; P.ll = [P.ll[0], P.ll[1] + 7 * pulse, P.ll[2]]; P.lr = [P.lr[0], P.lr[1] + 7 * pulse, P.lr[2]]; } else { P.dp += 6 * pulse; P.ln -= 0.03 * pulse; } P.hy += 4 * pulse; }
+    }
+    if (a.n === 'hold') { const br = Math.sin(u * TAU * 3) * ez(u * 3); if (v === 's') { P.ln += 0.035 * br; P.hy += 2 * br; } else { P.dp += 3 * br; P.hy += 2.5 * br; P.tw += 0.025 * br; } }   // il souffle
+    return { n: a.n, u: u, view: v, mir: mir, pinch: pinch, P: P };
+  }
+  // place de l'arme (pivot, angle, taille, ouverture) dans le repère du buste
+  function wpOf(q) {
+    const P = q.P, side = q.view === 's', w = q.view === 'b' ? 1 : -1; if (P.bl <= 0.001 && P.op <= 0.001) return null;
+    const a = P.aw, B = BACK[q.view], e = ez(P.bl);
+    const hx = side ? -3 + Math.sin(a[0]) * 47 + Math.sin(a[0] - a[1]) * 55 : w * (33 + Math.sin(a[0]) * 47 + Math.sin(a[0] - a[1]) * 55), hy = -121 + Math.cos(a[0]) * 47 + Math.cos(a[0] - a[1]) * 55;
+    const tgt = side ? P.wa : w * P.wa, spinW = q.n === 'open' ? (side ? 1 : -w) * ez(clamp(q.u / 0.36, 0, 1)) * TAU * 2 : 0;   // l'éventail tournoie pendant le tour
+    const r = { x: mixn(B.x, hx, e), y: mixn(B.y, hy, e), ang: mixn(B.ang, tgt, e) + spinW, k: mixn(0.72, 0.93, e), open: P.op };
+    if (P.op > 0.02) {                                                          // ouvert, l'éventail ne traverse pas le sol : son angle est limité
+      const F = frame(q), piv = toBody(F, r.x, r.y), world = Math.atan2(Math.sin(r.ang + F.rot), Math.cos(r.ang + F.rot));
+      const max = Math.max(0.2, Math.acos(clamp(-(58 - piv[1]) / (200 * r.k), -1, 1)) - 78 * D * P.op);
+      if (Math.abs(world) > max) r.ang += (Math.sign(world) * max - world) * clamp(P.op * 2.5, 0, 1);
+    }
+    return r;
+  }
+  const BACK = { f: { x: -50, y: -54, ang: 42 * D }, b: { x: 42, y: -54, ang: -36 * D }, s: { x: -27, y: -60, ang: -13 * D } };
+  // transformation du buste : repère du buste -> repère du personnage
+  function frame(q) {
+    const P = q.P, w = q.view === 'b' ? 1 : -1;
+    if (q.view === 's') { const gl = { h: P.ll[0], k: P.ll[1], d: P.ll[2] }, gr = { h: P.lr[0], k: P.lr[1], d: P.lr[2] }, bob = hipHeight(gl, gr) + 62; return { tx: P.sx, ty: bob - P.jy, rot: P.ln, sx: 1, sy: P.sq, oy: -66, gl: gl, gr: gr, bob: bob, w: w }; }
+    return { tx: w * P.hx, ty: P.dp - P.jy, rot: w * P.ln, sx: P.tw, sy: P.sq, oy: -76, w: w };
+  }
+  function toBody(F, x, y) { let X = x * F.sx, Y = (y - F.oy) * F.sy; const c = Math.cos(F.rot), s = Math.sin(F.rot); return [F.tx + X * c - Y * s, F.ty + F.oy + X * s + Y * c]; }
+  // points réels de l'arme (repère du personnage, sol à y = 44) : sert aux zones que les coups peuvent toucher
+  FX.cendrarWeapon = function (a, view) {
+    const q = a && a.n ? poseAt(a, view) : null; if (!q) return null; const wp = wpOf(q); if (!wp) return null; const F = frame(q);
+    const pts = [[0, 135, 27], [0, 58, 23]]; if (wp.open > 0.4) pts.push([-0.95, 122, 25], [0.95, 122, 25]);
+    return pts.map(([da, d, r]) => { const p = toBody(F, wp.x + Math.sin(wp.ang + da) * d * wp.k, wp.y - Math.cos(wp.ang + da) * d * wp.k); return [p[0] * q.mir * q.pinch, p[1], r]; });
+  };
+
+  // jambe de face ou de dos à partir de la hanche et du pied : le genou plie et s'écarte
+  function legPose(c, s, F, foot_, view) {
+    const hip = toBody(F, s * 13, -72), ax = s * foot_[0], ay = 27 + foot_[1];
+    const H = [hip[0], hip[1]], A = [ax, ay], dx = A[0] - H[0], dy = A[1] - H[1], d = Math.hypot(dx, dy) || 1, L2 = 50;
+    const half = Math.min(d / 2, L2), bend = Math.sqrt(Math.max(0, L2 * L2 - half * half));
+    const Kn = [(H[0] + A[0]) / 2 + s * bend * 0.8, (H[1] + A[1]) / 2 - (foot_[1] < -6 ? bend * 0.35 : 0)];
+    const unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], n = Math.hypot(x, y) || 1; return [x / n, y / n]; };
+    const u1 = unit(H, Kn), u2 = unit(Kn, A), out = u => [u[1] * s, -u[0] * s], n1 = out(u1), n2 = out(u2), nm = unit([0, 0], [n1[0] + n2[0], n1[1] + n2[1]]);
+    const at = (p, n, w) => [p[0] + n[0] * w, p[1] + n[1] * w], mid = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    // pied : sous la jambe, tourné vers l'extérieur quand la position est large ; pointe basse quand il est levé
+    c.save(); c.translate(A[0], A[1]); c.scale(s, 1); c.rotate(foot_[1] < -6 ? 0.35 : -clamp((foot_[0] - 26) / 110, -0.1, 0.22)); foot(c, view); c.restore();
+    const pts = [[H[0] - s * 2, H[1] - 16], at(H, n1, 16), at(mid(H, Kn, 0.55), n1, 20), at(Kn, nm, 17), at(mid(Kn, A, 0.4), n2, 17), at(mid(Kn, A, 0.92), n2, 9),
+      at(mid(Kn, A, 0.92), n2, -9), at(mid(Kn, A, 0.4), n2, -13), at(Kn, nm, -12), at(mid(H, Kn, 0.55), n1, -15), [H[0] - s * 16, H[1] + 2], [H[0] - s * 13, H[1] - 14]];
+    FX.smooth(c, pts); c.fillStyle = CLOTH(c); c.fill(); c.strokeStyle = '#050406'; c.lineWidth = 1.4; c.stroke();
+    c.save(); FX.smooth(c, pts); c.clip(); c.lineCap = 'round';
+    const curve = (a, m, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.stroke(); };
+    const hi = 0.3 + Math.min(0.55, bend / 60);
+    curve(at(mid(H, Kn, 0.2), n1, 8), at(mid(H, Kn, 0.7), n1, 14), at(Kn, nm, 8), 'rgba(196,186,214,' + hi + ')', 3);
+    curve(at(mid(H, Kn, 0.85), n1, -4), at(Kn, nm, 11), at(mid(Kn, A, 0.2), n2, 1), 'rgba(196,186,214,' + hi * 0.7 + ')', 2.2);
+    curve(at(Kn, nm, -11), at(Kn, nm, -2), at(mid(Kn, A, 0.14), n2, 6), '#000', 2.4);
+    curve(at(mid(H, Kn, 0.15), n1, -8), at(mid(H, Kn, 0.5), n1, -4), at(mid(H, Kn, 0.85), n1, -9), 'rgba(155,145,170,.24)', 1.8);
+    c.restore();
+    c.save(); c.translate(A[0], A[1]); c.rotate(Math.atan2(u2[1], u2[0]) - Math.PI / 2);
+    S(c, 'M -11 -13 L 11 -14 L 10 -3 L 6 -7 L 2 -1 L -2 -7 L -7 -3 L -11 -8 Z', '#141117', '#050406', 0.9);
+    c.restore();
+  }
+  // traînée blanche laissée par l'éventail pendant le grand coup
+  function smear(c, a, view) {
+    if (a.n !== 'sweep' || a.u < 0.34 || a.u > 0.82) return;
+    const pts = [];                                                            // trajet récent du bout de l'éventail, repère du personnage
+    for (let i = 0; i <= 8; i++) {
+      const q = poseAt({ n: 'sweep', u: Math.max(0.3, a.u - i * 0.022) }, view), wp = wpOf(q); if (!wp) return; const F = frame(q);
+      const at = d => toBody(F, wp.x + Math.sin(wp.ang) * d * wp.k, wp.y - Math.cos(wp.ang) * d * wp.k);
+      pts.push([at(196), at(112)]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const A = pts[i], B = pts[i + 1];
+      c.fillStyle = 'rgba(255,246,232,' + 0.3 * Math.pow(1 - i / 8, 1.6) + ')'; c.beginPath();
+      c.moveTo(A[0][0], A[0][1]); c.lineTo(B[0][0], B[0][1]); c.lineTo(B[1][0], B[1][1]); c.lineTo(A[1][0], A[1][1]); c.closePath(); c.fill();
+    }
+  }
+  // dessin d'une technique
+  function posed(c, o) {
+    const t = o.t || 0, q = poseAt(o.act, o.view || 'f'); if (!q) return;
+    const P = q.P, view = q.view, side = view === 's', F = frame(q), wp = wpOf(q), w = F.w, br = Math.sin(t * 2.1);
+    const torso = fn => { c.save(); c.translate(F.tx, F.ty); c.translate(0, F.oy); c.rotate(F.rot); c.scale(F.sx, F.sy); c.translate(0, -F.oy); fn(); c.restore(); };
+    const heldFan = () => { if (!wp) return; c.save(); c.translate(wp.x, wp.y); c.rotate(wp.ang); c.scale(wp.k, wp.k); cineraire(c, t, wp.open); c.restore(); };
+    const stowed = !wp, wind = side ? -F.rot * 0.9 - (P.sx > 8 ? 0.35 : 0) : -F.rot * 1.2, flare = P.fl;
+    c.save(); c.scale(q.mir * q.pinch, 1);
+    c.fillStyle = 'rgba(0,0,0,' + 0.38 * (1 - P.jy / 60) + ')'; c.beginPath(); c.ellipse(side ? 4 + P.sx : F.tx * 0.6, 45, (side ? 42 : 52) + (side ? 14 : P.tw * 8), 9, 0, 0, TAU); c.fill();
+    aura(c, F.tx, -70 + F.ty * 0.6, 92 * (0.85 + 0.15 * flare), 130 * (0.85 + 0.15 * flare), 0.17 * flare + 0.02 * br);
+    torso(() => { backFlames(c, t, side, flare, wind); });
+    smear(c, o.act, view);
+    if (side) {
+      const armAt = a => { c.translate(0, -121); c.rotate(-a); c.translate(0, 121); };
+      const fanBehind = wp && wp.open > 0.15;                                   // ouvert, il passe derrière le corps pour le laisser voir
+      if (fanBehind) torso(heldFan);
+      torso(() => { c.save(); c.translate(8, 0); c.scale(0.92, 0.95); c.translate(0, -6); armAt(P.ao[0]); c.translate(-2, 0); FAR = 1; armSide(c, { eb: P.ao[1], curl: P.ao[2] }); FAR = 0; c.restore(); });
+      c.save(); c.translate(P.sx, -P.jy); legSide(c, F.gl, true, F.bob); c.restore();
+      if (stowed) torso(() => backFan(c, t, 's'));
+      c.save(); c.translate(P.sx, -P.jy); legSide(c, F.gr, false, F.bob); c.restore();
+      torso(() => {
+        torsoSide(c); sash(c, 's', t);
+        neck(c); c.save(); c.translate(5, -158 + P.hy); c.rotate(P.hr); c.scale(1.2, 1.2); headSide(c, t, P.mo); c.restore();
+        if (!fanBehind) heldFan();
+        armAt(P.aw[0]); armSide(c, { eb: P.aw[1], curl: P.aw[2] });
+      });
+      if (P.gl > 0.05) torso(() => handGlow(c, -3 + Math.sin(P.aw[0]) * 47 + Math.sin(P.aw[0] - P.aw[1]) * 60, -121 + Math.cos(P.aw[0]) * 47 + Math.cos(P.aw[0] - P.aw[1]) * 60, t, P.gl));
+    } else {
+      const armP = a => ({ sa: a[0], eb: a[1], curl: a[2], hs: a[3] });
+      if (view === 'f') torso(() => { if (stowed) backFan(c, t, 'f'); else heldFan(); });
+      else if (wp) torso(heldFan);
+      const lw = w, footFor = s => s === lw ? P.fw : P.fo;
+      const order = footFor(-1)[1] > footFor(1)[1] ? [1, -1] : [-1, 1];
+      for (const s of order) legPose(c, s, F, footFor(s), view);
+      torso(() => {
+        // entrejambe : relie les deux cuisses quel que soit l'écart
+        S(c, 'M -27 -82 L 27 -82 C 26 -68 14 -62 6 -52 L 0 -46 L -6 -52 C -14 -62 -26 -68 -27 -82 Z', CLOTH(c), null);
+        if (view === 'f') { S(c, 'M -9 -78 L 9 -78 C 11 -58 8 -42 11 -26 L 7 -29 L 9 -10 L 3 -20 L 1 -2 L -3 -18 L -8 -6 L -7 -27 L -11 -22 C -8 -42 -12 -60 -9 -78 Z', CLOTH(c), '#050406', 1.2); L(c, 'M -2 -72 C -4 -52 0 -38 -2 -24', 'rgba(155,145,170,.3)', 1.8); }
+        else L(c, 'M 0 -74 C -2 -58 1 -48 0 -40', '#000', 2.4);
+        hipCloth(c, -1, t); hipCloth(c, 1, t);
+        neck(c);
+        if (view === 'f') { torsoFront(c, t); emblem(c, t); } else torsoBack(c);
+        sash(c, view, t);
+        c.save(); c.translate(0, -150); c.rotate(w * P.hr); c.translate(0, -6 + P.hy); if (view === 'f') { c.save(); c.translate(0, 156); collar(c, t); c.restore(); c.scale(1.22, 1.22); headFront(c, t, P.mo); } else { c.scale(1.22, 1.22); headBack(c, t); } c.restore();
+        for (const s of [-1, 1]) arm(c, s, armP(s === w ? P.aw : P.ao), t);
+        if (view === 'b' && stowed) backFan(c, t, 'b');
+        if (P.gl > 0.05) { const a = P.ao, s = -w; handGlow(c, s * (33 + Math.sin(a[0]) * 47 + Math.sin(a[0] - a[1]) * 60), -121 + Math.cos(a[0]) * 47 + Math.cos(a[0] - a[1]) * 60, t, P.gl); }
+      });
+    }
+    torso(() => { frontFlames(c, t, side, flare, wind); });
+    c.restore();
+  }
+  FX.cendrarPose = poseAt;
+  // flamme blanche au creux de la main tendue
+  function handGlow(c, x, y, t, k) { c.save(); c.globalAlpha *= k; aura(c, x, y, 26, 26, 0.8); wisp(c, x, y + 3, -Math.PI / 2, 30, 6, t * 1.4, 7.7, 1); c.restore(); }
 
   // ---------- assemblage. view : 'f' face, 's' profil (vers la droite), 'b' dos. Origine = position du combattant, sol à y = 44 ----------
   FX.cendrar = function (c, o) {
     const t = o.t || 0, view = o.view || 'f', mv = !!o.moving, br = Math.sin(t * 2.1);
+    if (o.act && o.act.n) { posed(c, o); return; }                                  // technique : tout le corps suit une animation
+    const mouth = o.mouth;
     const ph = mod1(o.walk != null ? o.walk : t * 0.95);                             // phase du pas (0..1) ; en jeu, à lier à la distance parcourue
     c.save();
     c.fillStyle = 'rgba(0,0,0,.38)'; c.beginPath(); c.ellipse(view === 's' ? 4 : 0, 45, view === 's' ? 40 : 50, 9, 0, 0, TAU); c.fill();
@@ -396,7 +631,7 @@ window.WB = window.WB || {};
       c.save(); c.translate(0, bob);
       if (mv) { c.translate(0, -70); c.rotate(0.02); c.translate(0, 70); }          // buste droit, à peine porté vers l'avant
       torsoSide(c); sash(c, 's', t);
-      neck(c); c.save(); c.translate(5, -158); c.scale(1.2, 1.2); headSide(c, t, o.mouth); c.restore();
+      neck(c); c.save(); c.translate(5, -158); c.scale(1.2, 1.2); headSide(c, t, mouth); c.restore();
       armAt(aN); armSide(c, { eb: elbow(aN), curl: 0.24 + 0.05 * br });
       c.restore();
     } else {
@@ -419,7 +654,7 @@ window.WB = window.WB || {};
       neck(c);
       if (view === 'f') { torsoFront(c, t); emblem(c, t); } else torsoBack(c);
       sash(c, view, t);
-      if (view === 'f') { collar(c, t); c.save(); c.translate(0, -156); c.scale(1.22, 1.22); headFront(c, t, o.mouth); c.restore(); }
+      if (view === 'f') { collar(c, t); c.save(); c.translate(0, -156); c.scale(1.22, 1.22); headFront(c, t, mouth); c.restore(); }
       else { c.save(); c.translate(0, -156); c.scale(1.22, 1.22); headBack(c, t); c.restore(); }
       for (const s of [-1, 1]) if (!behind(s)) drawArm(s);
       if (view === 'b') backFan(c, t, 'b');
