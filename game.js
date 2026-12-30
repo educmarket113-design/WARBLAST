@@ -1017,6 +1017,7 @@
     // trous noirs
     for (const h of G.holes) { if (WB.vfxHole && WB.vfxHole(ctx, h, time)) continue; const u = Math.min(1, (1.7 - h.life) / 0.4), r = h.r * u; ctx.save(); ctx.translate(h.x, h.y); const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(24,6,50,.9)'); g.addColorStop(1, 'rgba(140,80,240,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, PI2); ctx.fill(); ctx.strokeStyle = 'rgba(210,170,255,.7)'; ctx.lineWidth = 2.5; ctx.rotate(time * 5); for (let k = 0; k < 3; k++) { ctx.rotate(PI2 / 3); ctx.beginPath(); for (let a = 0; a < 4.2; a += 0.15) { const rr = 6 + a * r * 0.2; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); } ctx.restore(); }
     WB.drawTrails(ctx, G, time);
+    if (WB.roadYList) WB.roadYList(list, G, time);   // effets debout des boss, rangés par profondeur
     list.sort((a, b) => a.y - b.y);
     for (const o of list) {
       if (o.tree != null) { if (S.trees[o.tree]) ctx.drawImage(S.trees[o.tree], o.x + TS / 2 - 64, o.yy + TS / 2 - 66); }
@@ -1028,6 +1029,7 @@
       else if (o.turret) drawTurret(ctx, o.turret, time);
       else if (o.spider) drawSpider(ctx, o.spider, time);
       else if (o.wall) drawWall(ctx, o.wall);
+      else if (o.draw) o.draw(ctx);
     }
     // projectiles
     for (const p of G.projs) drawProj(ctx, p, time);
@@ -1062,6 +1064,7 @@
   };
 
   function drawFighter(ctx, f, G, time) {
+    if (f.whirl) return;   // pris dans un tourbillon : on ne voit que son ombre
     if (f.road && WB.roadDrawFoe) { WB.roadDrawFoe(ctx, f, G, time); return; }
     const me = G.player, st = f.st; let alpha = 1; if (f.cl && f.cl.skel && WB.drawSkelUnit) { WB.drawSkelUnit(ctx, f, G, time); return; } if (f.necForm && WB.drawDeathKing) { WB.drawDeathKing(ctx, f, G, time); return; } if (f.clone && f.clone.abs && WB.drawAbsorber) { WB.drawAbsorber(ctx, f, G, time); return; } if (f.ghost) return;
     if (st.invis > 0) alpha = (f.team === me.team) ? 0.35 : 0.05;

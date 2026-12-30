@@ -443,10 +443,16 @@ window.WB = window.WB || {};
     f: chain(F0, [[0, null], [0.52, { hx: 12, dp: 28, ln: 0.24, tw: 0.8, sq: 0.95, hr: 0.16, hy: 6, aw: [0.9, 0.9, 0.5, 1], ao: [0.85, 2.3, 0.6, 1.15], fw: [42, 0], fo: [32, 0], gl: 0.5 }, 'out'], [1, F_THRUST, 'snap']]),
     s: chain(S0, [[0, null], [0.52, { sx: -12, ln: -0.24, hr: -0.06, hy: 3, aw: [-0.7, -2.3, 0.6], ao: [1.2, -0.4, -0.1], ll: [22, 40, 18], lr: [-24, 42, 30], gl: 0.5 }, 'out'], [1, S_THRUST, 'snap']])
   };
-  KF.lift = {                                     // la paume se retourne et monte : il se dresse sur la pointe des pieds, tête rejetée
-    f: chain(F0, [[0, F_THRUST], [0.45, { hx: 0, dp: 2, jy: 9, ln: 0.05, tw: 1.02, sq: 1.08, hr: 0.02, hy: -9, mo: 1.8, aw: [0.85, 0.35, -0.1, 1.15], ao: [2.55, 0.12, -0.35, 1.55], fw: [30, 0], fo: [30, 0], fl: 1.9 }, 'out'], [0.72, { jy: 7, fl: 1.6 }], [1, null]]),
-    s: chain(S0, [[0, S_THRUST], [0.45, { sx: 2, jy: 9, ln: -0.18, hr: -0.24, hy: -5, mo: 1.8, aw: [2.6, 0.12, -0.3], ao: [-0.7, -0.3, -0.1], ll: [8, 4, -16], lr: [-12, 4, -8], fl: 1.9 }, 'out'], [0.72, { jy: 7, fl: 1.6 }], [1, null]])
+  // posture tenue tant que la tornade dure : jambes très écartées, bassin bas, bras tendu vers la cible, la main tourne
+  const F_GRIP = { hx: -10, dp: 44, ln: -0.16, tw: 1.14, sq: 0.95, hr: -0.1, hy: 9, mo: 1.2, aw: [0.8, 1.55, 0.6, 1.05], ao: [1.78, -0.02, -0.3, 1.85], fw: [62, 0], fo: [70, 0], fl: 1.7, gl: 1 };
+  const S_GRIP = { sx: 14, ln: 0.24, hr: -0.08, hy: 7, mo: 1.2, aw: [1.8, 0.1, -0.25], ao: [-0.85, -1.7, 0.6], ll: [66, 76, 8], lr: [-48, 12, 30], fl: 1.7, gl: 1 };
+  KF.lift = {                                     // il arrache le feu du sol : la paume monte, puis il retombe d'un coup en position basse, jambes écartées
+    f: chain(F0, [[0, F_THRUST], [0.42, { hx: 2, dp: 12, ln: 0.1, tw: 1.02, sq: 1.08, hr: 0.04, hy: -9, mo: 1.8, aw: [0.85, 0.35, -0.1, 1.15], ao: [2.6, 0.1, -0.35, 1.6], fw: [52, 0], fo: [58, 0], fl: 1.9 }, 'out'], [0.62, { fl: 1.7 }], [1, F_GRIP, 'snap']]),
+    s: chain(S0, [[0, S_THRUST], [0.42, { sx: 4, ln: -0.24, hr: -0.24, hy: -5, mo: 1.8, aw: [2.75, 0.12, -0.3], ao: [-0.8, -0.4, -0.1], ll: [40, 36, 0], lr: [-30, 14, 20], fl: 1.9 }, 'out'], [0.62, { fl: 1.7 }], [1, S_GRIP, 'snap']])
   };
+  KF.grip = { f: chain(F0, [[0, F_GRIP], [1, {}]]), s: chain(S0, [[0, S_GRIP], [1, {}]]) };
+  KF.loose = { f: chain(F0, [[0, F_GRIP], [0.35, { dp: 24, ln: -0.04, hy: 2, mo: 0.3, aw: [0.6, 0.5, 0.4, 1], ao: [0.9, 0.4, 0.2, 1.2], fw: [44, 0], fo: [48, 0], gl: 0.2, fl: 1.2 }, 'out'], [1, null]]),
+    s: chain(S0, [[0, S_GRIP], [0.35, { sx: 6, ln: 0.14, hy: 3, mo: 0.3, aw: [0.9, -0.3, 0.2], ao: [-0.4, -0.7, 0.4], ll: [36, 40, 4], lr: [-28, 18, 22], gl: 0.2, fl: 1.2 }, 'out'], [1, null]]) };
   // --- Phalènes ardentes ---
   const F_BURST = { dp: 36, ln: 0, tw: 1.08, sq: 0.9, hy: 12, mo: 3.2, aw: [1.6, 0.25, -0.2, 1.3], ao: [1.6, 0.25, -0.2, 1.3], fw: [50, 0], fo: [50, 0], fl: 1.7 };
   const S_BURST = { sx: 16, ln: 0.44, hr: 0.2, hy: 7, mo: 3.2, aw: [-1.35, -0.3, -0.1], ao: [-1.55, -0.2, -0.1], ll: [48, 60, 10], lr: [-32, 32, 30], fl: 1.7 };
@@ -478,6 +484,12 @@ window.WB = window.WB || {};
       const o = clamp((u - 0.42) / 0.54, 0, 1), x = o * 8, st = Math.floor(x), f = x - st;
       P.op = o >= 1 ? 1 : (st + ez(f * 1.8)) / 8;
       if (o > 0 && o < 1) { const pulse = Math.sin(Math.min(1, f * 2.2) * Math.PI); if (v === 's') { P.ln -= 0.05 * pulse; P.ll = [P.ll[0], P.ll[1] + 7 * pulse, P.ll[2]]; P.lr = [P.lr[0], P.lr[1] + 7 * pulse, P.lr[2]]; } else { P.dp += 6 * pulse; P.ln -= 0.03 * pulse; } P.hy += 4 * pulse; }
+    }
+    if (a.n === 'grip') {                                                     // il pétrit la tornade : le poids passe d'un appui à l'autre, la main décrit un cercle
+      const c1 = Math.sin(u * TAU), c2 = Math.cos(u * TAU);
+      if (v === 's') { P.aw = [P.aw[0] + 0.2 * c1, P.aw[1] + 0.3 * c2, P.aw[2]]; P.ln += 0.06 * c1; P.sx += 5 * c1; P.hy += 2.5 * c2; P.ll = [P.ll[0] + 3 * c1, P.ll[1] + 8 * c1, P.ll[2]]; }
+      else { P.ao = [P.ao[0] + 0.2 * c1, P.ao[1] + 0.28 * c2, P.ao[2], P.ao[3]]; P.hx += 9 * c1; P.dp += 4 * c2; P.ln += 0.05 * c1; P.hy += 2.5 * c2; }
+      P.fl += 0.18 * Math.sin(u * TAU * 3);
     }
     if (a.n === 'hold') { const br = Math.sin(u * TAU * 3) * ez(u * 3); if (v === 's') { P.ln += 0.035 * br; P.hy += 2 * br; } else { P.dp += 3 * br; P.hy += 2.5 * br; P.tw += 0.025 * br; } }   // il souffle
     return { n: a.n, u: u, view: v, mir: mir, pinch: pinch, P: P };

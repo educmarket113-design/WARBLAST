@@ -243,6 +243,7 @@
           c.restore();
         }
       }
+      if (f.whirl) continue;   // caché dans un tourbillon : aucun marqueur au-dessus de lui
       // états : brûlure, silence, racines, invisibilité
       if (f.dots && f.dots.some(d => d.ab === 'fire')) { add(c); for (let i = 0; i < 5; i++) { const ph = (t * 1.8 + i / 5) % 1, x = f.x + (hs(i + 2) - 0.5) * f.r * 1.5, y = f.y + f.r * 0.5 - ph * (f.r + 28); glow(c, x, y, 10 * (1 - ph) + 3, ph < 0.4 ? '#ffe14a' : '#ff4a00', 0.85 * (1 - ph * 0.6)); } c.restore(); }
       if (f.st.silence > 0) { c.save(); c.strokeStyle = 'rgba(255,230,0,.95)'; c.lineWidth = 3; c.setLineDash([5, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(f.x, f.y - f.r - 22, 11, 0, PI2); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(f.x - 8, f.y - f.r - 14); c.lineTo(f.x + 8, f.y - f.r - 30); c.stroke(); c.restore(); }

@@ -342,7 +342,7 @@
       for (const o of G.F) {
         if (!o.alive || (o.ghost && o !== f && o.kind === 'thrall')) continue; let col = null, r = 2.8; const cl = o.road && o.road.cls;
         if (o === f) { col = '#2f8bff'; r = 4; }
-        else if (cl === 'crate' || cl === 'gen' || cl === 'feu_ame') continue;
+        else if (cl === 'crate' || cl === 'gen' || cl === 'feu_ame' || cl === 'feu_moth') continue;
         else if (o.team === f.team) { if (o.kind === 'player' || o.kind === 'bot' || o.kind === 'thrall' || cl) col = '#37d96a'; }
         else if (cl && WB.isBoss(cl) && !MINI_CLS[cl]) { col = '#b45cff'; r = 4.2; }
         else if (cl && (MINI_CLS[cl] || (WB.FOE[cl] && WB.FOE[cl].mini))) { col = '#ffd93a'; r = 3.6; }

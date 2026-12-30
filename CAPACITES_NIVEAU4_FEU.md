@@ -16,11 +16,13 @@ Le général le plus brutal. Gantelets de basalte aussi gros que son torse, dém
 - **Poing du cratère.** Corps : il recule le bras, le gantelet devient rouge puis blanc, son dos fume. Effet : un seul coup en avant très long (charge de trois pas) ; le sol sous le point d'impact s'enfonce en cratère. Après : toute personne au bord est repoussée et brûlée, et le cratère garde de la lave au fond. Fenêtre : poing coincé dans le cratère.
 - **Avalanche de basalte.** Corps : il saute haut, disparaît de l'écran, une ombre grandit. Effet : il retombe sur la cible, des blocs de basalte enflammés tombent en éventail tout autour. Après : les blocs restent comme obstacles brûlants qui se brisent avec le temps et dégagent des étincelles. Fenêtre : longue, le temps qu'il se dégage.
 
-### 2. Cendrar, la Danse des Cendres (éventails de fer)
-Silhouette fine, deux éventails de fer qui se déploient comme des lames.
-- **Éventails jumeaux.** Corps : il lance les deux éventails en croix, les mains se rouvrent en rappel. Effet : les éventails décrivent une grande boucle et reviennent vers lui en frappant à l'aller et au retour. Après : ils laissent une traînée de braises qui brûle faiblement le long de leur trajet. Fenêtre : il est sans arme jusqu'au rappel.
-- **Mur de cendres.** Corps : il bat les éventails comme un grand coup d'aile. Effet : une muraille de cendre brûlante avance lentement en ligne droite, avec un trou de la largeur d'un personnage. Après : la cendre assombrit la zone derrière le mur et réduit la visibilité un moment. Fenêtre : il recule et reprend sa garde.
-- **Pas du phalène.** Corps : il tourne sur lui-même, les éventails ouverts comme une fleur. Effet : trois bonds courts et rapides vers le joueur, chacun terminé par une taillade en croix. Après : chaque taillade laisse une croix de flammes qui explose légèrement après un instant. Fenêtre : essoufflé après le troisième bond.
+### 2. Cendrar, général à la flamme blanche (grand éventail de fer porté dans le dos)
+Version codée le 30/12/2026 (roadfeu_cendrar.js, roadfeu_cendrar_feu.js, roadfeu_cendrar_jeu.js). Elle remplace la proposition du 24/12. Pas encore placé dans un niveau de la campagne. Toutes les valeurs de combat sont provisoires.
+- **Mur de cendres.** Il tire l'éventail de son dos, l'ouvre et le balaie : un grand mur de flammes blanches avance, avec un passage. C'est le seul moment où l'arme (son âme) peut être touchée.
+- **Tornade blanche.** Il tend la main, jambes écartées ; un point trace un cercle sous le joueur et une tornade de feu jaillit. Le joueur pris disparaît, seule son ombre tourne. Il sort en tournant le stick dans le sens des chevrons, sinon il brûle. Le général garde sa posture tant qu'elle dure.
+- **Phalènes ardentes.** Il les crache ; elles tournent autour de lui. Un joueur qui entre dans le rayon visible est poursuivi, même s'il en ressort, pendant un temps limité. Elles explosent et laissent des flammes au sol.
+
+Style des flammes : dessin « cel » d'après une image de référence envoyée par l'auteur (pied éclatant, colonne torsadée, volutes de fumée trouées, étincelles).
 
 ### 3. Ardent, le Sabre du Zénith (odachi, calme et le plus fort des trois)
 Posé, immobile, regard fixe. Un très long sabre rouge sombre qu'il tient presque toujours rengainé.
