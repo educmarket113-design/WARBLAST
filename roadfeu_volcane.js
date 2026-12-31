@@ -55,6 +55,9 @@ window.WB = window.WB || {};
       case 'c1r': e = u;                                                                       // essoufflé, poings plantés, épaules qui se soulèvent
         P0.dy = 30 - 12 * ease(Math.max(0, u - 0.6) * 2.5) + 2 * Math.sin(t * 9); P0.sq = 0.92 + 0.02 * Math.sin(t * 9); P0.hy = 8 - 6 * u; P0.plate = 0.15;
         L = A(0.4 + 0.04 * Math.sin(t * 9), 0.1, 1 - 0.4 * u, 1 - 0.7 * u, 1); Rr = A(L.sa, 0.1, L.fw, L.heat, 1); break;
+      case 'die': { const h = ease(Math.min(1, u / 0.2)), k = ease(Math.max(0, (u - 0.2) / 0.8)), j = h * (1 - k);   // rejeté en arrière, puis il s'affaisse, bras morts
+        P0.dy = -8 * j + 48 * k; P0.sq = 1 + 0.05 * j - 0.13 * k; P0.lean = -0.2 * j + 0.13 * k; P0.tw = 1 + 0.06 * j - 0.04 * k; P0.hy = -8 * j + 20 * k; P0.hx = 0;
+        L = A(lerp(0.5, Math.abs(fx) > 0.62 ? 0.75 : 1.5, j) * (1 - (Math.abs(fx) > 0.62 ? 0.9 : 0.55) * k), lerp(0.45, -0.3, j) * (1 - 0.8 * k), 0, 1 - k, 0); Rr = A(L.sa, L.eb, 0, 1 - k, 0); break; }
       case 'c2w': e = ease(u);                                                                // le poing droit recule et se charge, le gauche garde, le corps se tourne
         P0.dy = 10 * e; P0.lean = -0.16 * e; P0.tw = 1 - 0.14 * e; P0.sq = 1 - 0.05 * e; P0.hx = -fx * 3; P0.hy = 3 * e;
         Rr = A(lerp(0.5, 1.5, e), lerp(0.45, 1.7, e), 0, u, u > 0.2 ? 1 : 0); L = A(lerp(0.5, 0.9, e), lerp(0.45, 1.0, e), 0.3 * e, 0.5 + 0.3 * u, 1); break;
@@ -198,25 +201,25 @@ window.WB = window.WB || {};
     if (R.st === 'fall') { const x = R.sd - R.tm, u = Math.min(1, x / 0.9) * Math.min(1, R.tm / 0.9) * 0.6; drawCorpse(c, P, Math.max(0, Math.min(1, u)), t); return; }
     if (o.corpse != null) { drawCorpse(c, P, Math.max(0, Math.min(1, o.corpse)), t); return; }
     const fx = R.fx == null ? 0 : R.fx, fy = R.fy == null ? 1 : R.fy, view = fy < -0.55 ? 'b' : (Math.abs(fx) > 0.62 ? 's' : 'f'), mir = view === 's' && fx < 0 ? -1 : 1;
-    const po = pose(R, o), sx = (view === 's' ? 0.62 : 1) * po.tw, air = R.air || 0, bob = Math.sin(t * 2.1) * 4;
+    const po = pose(R, o), sx = (view === 's' ? 0.62 : 1) * po.tw, air = R.air || 0, bob = Math.sin(t * 2.1) * 4 * (1 - (R.quench || 0));
     if (air > 0.98) return;
-    c.save(); c.globalAlpha *= 1 - air * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,' + 0.3 * (1 - air) + ')'; c.beginPath(); c.ellipse(0, 22, 58 - bob * 1.5, 13, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.globalAlpha *= 1 - air * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,' + (R.noW ? 0 : 0.3 * (1 - air)) + ')'; c.beginPath(); c.ellipse(0, 22, 58 - bob * 1.5, 13, 0, 0, TAU); c.fill(); c.restore();
     c.translate(0, -60 + bob + po.dy - air * 900); c.scale(mir, 1); c.rotate(po.lean * (view === 's' ? 1 : 0.6)); c.translate(0, 40); c.scale(1 + (1 - po.sq) * 0.7, po.sq); c.translate(0, -40);
-    c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -20, 10, 0, -20, 150); g.addColorStop(0, 'rgba(255,110,20,' + (0.28 + 0.1 * Math.sin(t * 3)) + ')'); g.addColorStop(1, 'rgba(255,40,0,0)'); c.fillStyle = g; c.fillRect(-160, -170, 320, 340); c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -20, 10, 0, -20, 150); g.addColorStop(0, 'rgba(255,110,20,' + (R.noW ? 0 : 0.28 + 0.1 * Math.sin(t * 3)) + ')'); g.addColorStop(1, 'rgba(255,40,0,0)'); c.fillStyle = g; c.fillRect(-160, -170, 320, 340); c.restore();
     shards(c, t, 0.3);
-    if (po.wm === 'back' && view !== 'b') backWeapon(c, t, 0, view);
+    if (po.wm === 'back' && !R.noW && view !== 'b') backWeapon(c, t, 0, view);
     if (view === 's') drawArm(c, P, -1, view, sx, po.L, t);
     for (let i = 0; i < 7; i++) drawPlate(c, P, i, t, sx, po.plate);
     c.save(); c.scale(sx, 1); FX.drawPart(c, view === 'b' ? P.torsoB : P.torsoF, t, 0.9); c.restore();
     drawBelt(c, t, sx);
-    if (po.wm === 'back' && view === 'b') backWeapon(c, t, 0, view);
+    if (po.wm === 'back' && !R.noW && view === 'b') backWeapon(c, t, 0, view);
     for (const s of view === 's' ? [0] : [-1, 1]) { c.save(); c.translate(s * 66 * sx, -54); FX.drawPart(c, P.paul, t + s, 0.6); FX.tuft(c, 0, -14, 26, t, s * 2 + 1, 2); c.restore(); }
     if (view === 's') { c.save(); c.translate(0, -54); FX.drawPart(c, P.paul, t, 0.6); FX.tuft(c, 0, -14, 26, t, 1, 2); c.restore(); }
     c.save(); c.translate(po.hx, po.hy); drawHead(c, P, view, sx, t, po.L.heat); c.restore();
-    flames(c, t, po, view, sx, R);
+    if ((R.quench || 0) < 1) { c.save(); c.globalAlpha *= 1 - (R.quench || 0); flames(c, t, po, view, sx, R); c.restore(); }
     if (po.wm === 'draw') backWeapon(c, t, po.out, view);
     if (view !== 's') { drawArm(c, P, -1, view, sx, po.L, t); drawArm(c, P, 1, view, sx, po.R, t); } else drawArm(c, P, 1, view, sx, po.R, t);
-    FX.embers(c, 0, -20, 90, 190, t, 34, 0.2); FX.embers(c, 0, 40, 60, 140, t * 1.4, 18, 0.7);
+    if (!(R.quench > 0.5)) { FX.embers(c, 0, -20, 90, 190, t, 34, 0.2); FX.embers(c, 0, 40, 60, 140, t * 1.4, 18, 0.7); }
     c.restore();
   };
   function drawCorpse(c, P, u, t) {                    // s'effrite en blocs de basalte qui retombent, la lave s'éteint

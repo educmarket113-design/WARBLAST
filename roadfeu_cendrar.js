@@ -93,6 +93,7 @@ window.WB = window.WB || {};
   }
   FX.weapons = FX.weapons || {}; FX.weapons.cendrar = cineraire;
   function backFan(c, t, view) {
+    if (FX.cendrarNoW) return;                        // mort : l'arme est brisée
     c.save();
     if (view === 'f') { c.translate(-50, -54); c.rotate(42 * D); }
     else if (view === 'b') { c.translate(42, -54); c.rotate(-36 * D); }
@@ -572,8 +573,8 @@ window.WB = window.WB || {};
     const heldFan = () => { if (!wp) return; c.save(); c.translate(wp.x, wp.y); c.rotate(wp.ang); c.scale(wp.k, wp.k); cineraire(c, t, wp.open); c.restore(); };
     const stowed = !wp, wind = side ? -F.rot * 0.9 - (P.sx > 8 ? 0.35 : 0) : -F.rot * 1.2, flare = P.fl;
     c.save(); c.scale(q.mir * q.pinch, 1);
-    c.fillStyle = 'rgba(0,0,0,' + 0.38 * (1 - P.jy / 60) + ')'; c.beginPath(); c.ellipse(side ? 4 + P.sx : F.tx * 0.6, 45, (side ? 42 : 52) + (side ? 14 : P.tw * 8), 9, 0, 0, TAU); c.fill();
-    aura(c, F.tx, -70 + F.ty * 0.6, 92 * (0.85 + 0.15 * flare), 130 * (0.85 + 0.15 * flare), 0.17 * flare + 0.02 * br);
+    c.fillStyle = 'rgba(0,0,0,' + (FX.cendrarNoW ? 0 : 0.38 * (1 - P.jy / 60)) + ')'; c.beginPath(); c.ellipse(side ? 4 + P.sx : F.tx * 0.6, 45, (side ? 42 : 52) + (side ? 14 : P.tw * 8), 9, 0, 0, TAU); c.fill();
+    if (!FX.cendrarNoW) aura(c, F.tx, -70 + F.ty * 0.6, 92 * (0.85 + 0.15 * flare), 130 * (0.85 + 0.15 * flare), 0.17 * flare + 0.02 * br);
     torso(() => { backFlames(c, t, side, flare, wind); });
     smear(c, o.act, view);
     if (side) {

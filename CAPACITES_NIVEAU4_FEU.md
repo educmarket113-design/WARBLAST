@@ -120,3 +120,10 @@ Appliqué à Volcane (valeurs PROVISOIRES, à valider) :
 - quand l'âme est touchée : bruit métallique (demande de l'auteur, 26/12), sans texte ; à sa destruction le général disparaît aussitôt, quelle que soit sa vie restante.
 - barre de vie (auteur, 26/12) : en haut la vie du général, rouge pour tous les généraux ; juste en dessous, dans le même cadre, la vie de son âme à la couleur de sa flamme (orange pour Volcane), sans libellé.
 La barre de vie de Volcane a été raccourcie pour ne plus recouvrir le panneau du joueur.
+
+## Mort et coup reçu (Volcane et Cendrar) — `roadfeu_morts.js`, 31/12, à valider
+
+- Coup sur le corps : recul à l'opposé de l'attaquant, écrasement bref, éclats (basalte pour Volcane, cendre pour Cendrar). Pas plus d'une réaction toutes les 0,3 s ; les dégâts continus (brûlure) n'en déclenchent pas. Un coup sur l'arme (l'âme) ne montre rien.
+- Mort (âme détruite), environ 5 s : l'arme se fissure puis éclate (0,55 s), sa flamme monte et s'éteint, le général tombe à genoux ; Volcane se refroidit et s'écroule en blocs taillés dans son corps ; Cendrar part en cendre blanche de la tête aux pieds et laisse un tas de cendre.
+- Sons : ceux du jeu (métal, explosion, mur, disparition), aucun son nouveau.
+- Durées et tailles provisoires. Non testé sur téléphone ni en partie à deux.
